@@ -195,7 +195,7 @@ export function Settings() {
                   ) : (
                     <button className="mod plus" onClick={() => setForm("new")}>
                       <Icon k="plus" />
-                      {ais.length ? "Add another AI" : "Add an AI key"}
+                      {ais.length ? "Add another AI model" : "Add an AI model"}
                     </button>
                   )}
                 </div>
