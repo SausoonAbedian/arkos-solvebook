@@ -1,0 +1,10 @@
+# Notes, plan and design live in a private repository of their own
+/private/
+/graphify-out/
+node_modules/
+bin/
+obj/
+dist/
+.env
+*.log
+/.claude/

@@ -1,0 +1,36 @@
+# Arkos Solvebook
+
+A notebook for learning and doing math on a Windows PC. Everything is made with a toolbox: geometry with real instruments, formulas, written arithmetic and charts. An AI checks your steps and gives hints, but never gives anything away unasked.
+
+**You need your own AI key.** The app asks for it when it first opens. Keys from Anthropic, OpenAI and Google work, and each check or hint is paid from your own account.
+
+This is an early version. There is no installer yet.
+
+| Folder | What's in it |
+| --- | --- |
+| `ui` | The screens: React, TypeScript, Vite |
+| `src/Solvebook.Core` | Storage and AI, a .NET library that knows nothing about Windows |
+| `src/Solvebook.App` | The Windows app: a thin window that shows the screens |
+| `tests` | Tests of the .NET part. Those of the screens are beside their code |
+
+## Run it
+
+You need .NET 10 or newer and Node 22 or newer.
+
+```
+cd ui && npm install && npm run build
+dotnet run --project src/Solvebook.App
+```
+
+Your work is kept in `%LOCALAPPDATA%\Arkos Solvebook`. Keys are encrypted for your Windows account and never leave the PC, except to the company they belong to.
+
+## Test it
+
+```
+cd ui && npm test
+dotnet test --project tests/Solvebook.Tests
+```
+
+## License
+
+The code is under the [GNU Affero General Public License 3.0](LICENSE). The Arkos name and logo are not part of it.
