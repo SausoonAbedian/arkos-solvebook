@@ -168,8 +168,6 @@
 }
 .setp {
   position: relative;
-  max-width: 820px;
-  margin: 0 auto;
 }
 .setp .panel + .panel {
   margin-top: 24px;

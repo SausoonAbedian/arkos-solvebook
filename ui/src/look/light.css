@@ -320,9 +320,6 @@
 .light .wrapp {
   padding-inline: 98px 40px;
 }
-.light .setp {
-  margin: 0;
-}
 .light {
   --hole: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Ccircle cx='10' cy='10' r='7.5' fill='%23dfe7e3'/%3E%3Cpath d='M2.9 9.500a7.1 7.1 0 0 1 14.2 0' fill='none' stroke='%2394a59c' stroke-width='1.5'/%3E%3Cpath d='M2.9 10.500a7.1 7.1 0 0 0 14.2 0' fill='none' stroke='%23c9d4ce' stroke-width='1.1'/%3E%3C/svg%3E");
 }
