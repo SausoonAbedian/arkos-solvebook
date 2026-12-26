@@ -259,11 +259,6 @@ export function CurriculumFromAi() {
             <div className="chattop">
               <Back t="Curriculums" to={{ p: "curs" }} />
               <span className="plate">New curriculum from AI</span>
-              {paper.l.length > 0 && (
-                <Btn c="quiet" i="check" disabled={busy || !left} onClick={keep}>
-                  Keep this curriculum
-                </Btn>
-              )}
             </div>
             <div className="talk" ref={said} role="log" aria-label="The conversation">
               {!talk.length && (
@@ -301,6 +296,11 @@ export function CurriculumFromAi() {
                       <Words row={textFromTex(t.say)} />
                     </p>
                     {t.same && <small>No line of the curriculum was changed.</small>}
+                    {i == sel && !busy && (
+                      <Btn c="keepit" i="check" disabled={!left} onClick={keep}>
+                        Keep this curriculum
+                      </Btn>
+                    )}
                     {t.bad && i == talk.length - 1 && !busy && (
                       <Btn c="quiet" i="refresh-cw" onClick={() => void send((talk[i - 1] as { me: string }).me)}>
                         Try again
