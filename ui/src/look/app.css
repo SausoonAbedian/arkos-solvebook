@@ -325,9 +325,6 @@ body:not(.small) .onep .ai .plate {
 .its.bad > div > p {
   color: var(--red);
 }
-.its.undone > div > p {
-  opacity: 0.5;
-}
 .its small {
   color: var(--mute);
 }
@@ -380,6 +377,26 @@ body:not(.small) .onep .ai .plate {
 }
 .outline .cname input {
   font-size: 18px;
+}
+.oname {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+}
+.oname b {
+  font-size: 18px;
+}
+/* a version that is not selected is only there to be read */
+.outline.off :is(.tr, .oname) > b,
+.outline.off small {
+  opacity: 0.5;
+}
+.its.busy .outline.off :is(.tr, .oname) > b {
+  opacity: 1;
+}
+.its.busy .outline .tg {
+  display: none;
 }
 .chatp > .ask.ask {
   flex: none;

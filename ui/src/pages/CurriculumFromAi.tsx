@@ -37,9 +37,9 @@ export function toggle(l: Line[], out: Set<number>, i: number): Set<number> {
   return now;
 }
 
-/** The curriculum as it is on the paper. fresh: which lines the last answer brought. */
+/** One version of the curriculum. out: what was unticked, fresh: which lines came with this version. */
 type Paper = { name: string; l: Line[]; out: Set<number>; fresh: Set<number> };
-type Turn = { me: string } | { say: string; thought: string; secs: number; open: boolean; bad?: boolean; was?: Paper; undone?: boolean };
+type Turn = { me: string } | { say: string; thought: string; secs: number; open: boolean; bad?: boolean; paper?: Paper; same?: boolean };
 type Doc = { name: string; text: string };
 const EMPTY: Paper = { name: "", l: [], out: new Set(), fresh: new Set() };
 
@@ -48,7 +48,7 @@ export const question = (p: Paper, talk: Turn[], doc: Doc | null, wish: string) 
   [
     doc && `Document:\n${doc.text.slice(0, 150_000)}`,
     p.l.length > 0 && `The curriculum now, “${p.name}”, every line with its depth:\n${p.l.filter((_, i) => !p.out.has(i)).map((x) => `${x.depth} ${x.name}`).join("\n")}`, // prettier-ignore
-    talk.length > 0 && `What was said before:\n${talk.map((t) => ("me" in t ? `The person: ${t.me}` : t.bad ? "" : `You: ${t.say}${t.undone ? " (The person undid this.)" : ""}`)).filter(Boolean).join("\n")}`, // prettier-ignore
+    talk.length > 0 && `What was said before:\n${talk.map((t) => ("me" in t ? `The person: ${t.me}` : t.bad ? "" : `You: ${t.say}`)).filter(Boolean).join("\n")}`, // prettier-ignore
     `The person says: ${wish || "Take over the curriculum from this document."}`,
   ]
     .filter(Boolean)
@@ -85,51 +85,64 @@ const Its = ({ c = "", children }: { c?: string; children: ReactNode }) => (
   </div>
 );
 const line = (x: Line) => `${x.depth} ${x.name}`;
-/** The curriculum in the middle of the conversation. set: how it can be changed by hand, not while it is being written. */
-function Outline({ p, set }: { p: Paper; set?: (p: Paper) => void }) {
+const freshOf = (l: Line[], before: string[]) => new Set(before.length ? l.flatMap((x, i) => (before.includes(line(x)) ? [] : [i])) : []);
+/** A version of the curriculum in the conversation. Only the selected one can be changed by hand, by set; any other can be selected again, by select. */
+function Outline({ p, on, set, select }: { p: Paper; on: boolean; set?: (p: Paper) => void; select?: () => void }) {
   return (
-    <div className="outline">
-      {set && (
+    <div className={`outline ${on ? "" : "off"}`}>
+      {set ? (
         <label className="field cname">
           <input aria-label="Name of the curriculum" value={p.name} onChange={(e) => set({ ...p, name: e.target.value })} />
         </label>
+      ) : (
+        p.name && (
+          <div className="oname">
+            <b>{p.name}</b>
+            {select && (
+              <Btn c="quiet" onClick={select}>
+                Select this version
+              </Btn>
+            )}
+          </div>
+        )
       )}
-      {p.l.map((x, i) => (
-        <div
-          key={i}
-          className={`tr d${x.depth} ${p.out.has(i) ? "out" : ""} ${p.fresh.has(i) ? "fresh" : ""}`}
-          style={{ "--d": x.depth } as CSSProperties}
-        >
-          <b>{x.name}</b>
-          {p.fresh.has(i) && <small>new</small>}
-          {set && (
+      {p.l.map((x, i) => {
+        const ticked = on && !p.out.has(i);
+        return (
+          <div
+            key={i}
+            className={`tr d${x.depth} ${p.out.has(i) ? "out" : ""} ${p.fresh.has(i) ? "fresh" : ""}`}
+            style={{ "--d": x.depth } as CSSProperties}
+          >
+            <b>{x.name}</b>
+            {p.fresh.has(i) && <small>new</small>}
             <span className="tg">
               <button
-                className={`tk ${p.out.has(i) ? "" : "on"}`}
-                aria-pressed={!p.out.has(i)}
+                className={`tk ${ticked ? "on" : ""}`}
+                disabled={!set}
+                aria-pressed={ticked}
                 aria-label={`Keep ${x.name}`}
-                onClick={() => set({ ...p, out: toggle(p.l, p.out, i) })}
+                onClick={() => set?.({ ...p, out: toggle(p.l, p.out, i) })}
               >
-                {!p.out.has(i) && <Icon k="check" />}
+                {ticked && <Icon k="check" />}
               </button>
             </span>
-          )}
-        </div>
-      ))}
+          </div>
+        );
+      })}
     </div>
   );
 }
 
-/** A curriculum is made and changed in one conversation: it stands under the answer that brought it, and grows there while it is written. */
+/** A curriculum is made and changed in one conversation. Every answer brings the whole curriculum again; the newest version is selected, the ones before stay to be read. */
 export function CurriculumFromAi() {
   const go = useGo(),
     file = useRef<HTMLInputElement>(null),
     said = useRef<HTMLDivElement>(null),
     [wish, setWish] = useState(""),
     [doc, setDoc] = useState<Doc | null>(null),
-    [paper, setPaper] = useState(EMPTY),
-    // under which answer the curriculum stands
-    [place, setPlace] = useState(-1),
+    // the answer whose version is selected
+    [sel, setSel] = useState(-1),
     [talk, setTalk] = useState<Turn[]>([]),
     [live, setLive] = useState<{ who: string; thought: string; text: string } | null>(null),
     [secs, setSecs] = useState(0),
@@ -138,9 +151,10 @@ export function CurriculumFromAi() {
     [bad, setBad] = useState(""),
     busy = !!live,
     now = live && soFar(live.text),
-    kept = paper.l.filter((_, i) => !paper.out.has(i)).map(line),
-    // as long as only what is there already is written once more, it stays where it is
-    growing = !!now && now.groups.some((g, i) => line(g) != kept[i]);
+    chosen = talk[sel],
+    paper = (chosen && "paper" in chosen && chosen.paper) || EMPTY,
+    kept = paper.l.filter((_, i) => !paper.out.has(i)).map(line);
+  const setPaper = (p: Paper) => setTalk(talk.map((t, i) => (i == sel ? { ...t, paper: p } : t)));
   const here = useRef({ busy, open, on: true });
   Object.assign(here.current, { busy, open });
   useEffect(() => {
@@ -199,25 +213,18 @@ export function CurriculumFromAi() {
       });
       const lines = a.groups.filter((g) => g.name.trim()),
         after = lines.map(line),
-        same = !lines.length || (after.join("\n") == kept.join("\n") && a.name == paper.name);
-      if (!same && here.current.on) {
-        setPaper({
-          name: a.name,
-          l: lines,
-          out: new Set(),
-          fresh: new Set(kept.length ? after.flatMap((x, i) => (kept.includes(x) ? [] : [i])) : []),
-        });
-        setPlace(talk.length + 1);
-      }
-      done({ say: a.say.trim() || "Complete.", thought: l.thought, secs: took(), open: here.current.open, was: same ? undefined : paper });
+        same = after.join("\n") == kept.join("\n") && a.name == paper.name;
+      if (lines.length && here.current.on) setSel(talk.length + 1);
+      done({
+        say: a.say.trim() || "Complete.",
+        thought: l.thought,
+        secs: took(),
+        open: here.current.open,
+        ...(lines.length ? { paper: { name: a.name, l: lines, out: new Set(), fresh: freshOf(lines, kept) }, same } : {}),
+      });
     } catch (e) {
       done({ say: stopped(e) ? "Stopped." : (e as Error).message, thought: l.thought, secs: took(), open: here.current.open, bad: true });
     }
-  };
-  const undo = (i: number, was: Paper) => {
-    setPaper(was);
-    setPlace(i);
-    setTalk(talk.map((t, j) => (j == i ? { ...t, undone: true } : t)));
   };
   const keep = () => {
     let k = 0;
@@ -242,8 +249,7 @@ export function CurriculumFromAi() {
       setBad((e as Error).message);
     }
   };
-  const last = talk.findLastIndex((t) => !("me" in t) && !!t.was && !t.undone),
-    left = paper.l.length - paper.out.size;
+  const left = paper.l.length - paper.out.size;
   return (
     <>
       <Head on="bank" />
@@ -272,7 +278,7 @@ export function CurriculumFromAi() {
                     {t.me}
                   </p>
                 ) : (
-                  <Its key={i} c={`${t.bad ? "bad" : ""} ${t.undone ? "undone" : ""}`}>
+                  <Its key={i} c={t.bad ? "bad" : ""}>
                     {t.thought ? (
                       <Thought
                         t={t.thought}
@@ -283,17 +289,18 @@ export function CurriculumFromAi() {
                     ) : (
                       !t.bad && <small>No reasoning received.</small>
                     )}
-                    {!t.undone && i == place && !growing && paper.l.length > 0 && <Outline p={paper} set={busy ? undefined : setPaper} />}
+                    {t.paper && (
+                      <Outline
+                        p={t.paper}
+                        on={i == sel}
+                        set={i == sel && !busy ? setPaper : undefined}
+                        select={i != sel && !busy ? () => setSel(i) : undefined}
+                      />
+                    )}
                     <p>
                       <Words row={textFromTex(t.say)} />
                     </p>
-                    {t.undone && <small>Reverted</small>}
-                    {t.undone && i == place && !growing && paper.l.length > 0 && <Outline p={paper} set={busy ? undefined : setPaper} />}
-                    {i == last && !busy && (
-                      <Btn c="quiet" i="undo-2" onClick={() => undo(i, (t as { was: Paper }).was)}>
-                        Undo
-                      </Btn>
-                    )}
+                    {t.same && <small>No line of the curriculum was changed.</small>}
                     {t.bad && i == talk.length - 1 && !busy && (
                       <Btn c="quiet" i="refresh-cw" onClick={() => void send((talk[i - 1] as { me: string }).me)}>
                         Try again
@@ -308,15 +315,7 @@ export function CurriculumFromAi() {
                     {live.text ? "Writing" : live.thought ? "Reasoning" : "Starting"}… {clock(secs)}
                   </b>
                   {live.thought && <Thought t={live.thought} now={live.text ? "Reasoning" : "Reasoning…"} open={open} set={setOpen} />}
-                  {growing && (
-                    <Outline
-                      p={{
-                        ...EMPTY,
-                        l: now.groups,
-                        fresh: new Set(kept.length ? now.groups.flatMap((g, i) => (kept.includes(line(g)) ? [] : [i])) : []),
-                      }}
-                    />
-                  )}
+                  {now.groups.length > 0 && <Outline p={{ ...EMPTY, l: now.groups, fresh: freshOf(now.groups, kept) }} on={false} />}
                   {now.say && (
                     <p>
                       <Words row={textFromTex(now.say)} />
