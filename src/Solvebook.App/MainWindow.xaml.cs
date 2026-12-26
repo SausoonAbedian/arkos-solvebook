@@ -72,7 +72,7 @@ public partial class MainWindow : Window
         object answer;
         try
         {
-            answer = new { message.Id, Value = await Do(message.Name, message.Args) };
+            answer = new { message.Id, Value = await Do(message.Id, message.Name, message.Args) };
         }
         catch (OperationCanceledException)
         {
@@ -86,7 +86,13 @@ public partial class MainWindow : Window
         if (!_saved) View.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(answer, Json));
     }
 
-    private async Task<object?> Do(string name, JsonElement args)
+    /// <summary>A piece of an answer, for the screens to show while the rest is still coming.</summary>
+    private void Tell(int id, Piece piece)
+    {
+        if (!_saved) View.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(new { id, piece }, Json));
+    }
+
+    private async Task<object?> Do(int id, string name, JsonElement args)
     {
         switch (name)
         {
@@ -112,7 +118,7 @@ public partial class MainWindow : Window
             case "ask":
                 var ask = args.Deserialize<AskArgs>(Json)!;
                 _asking = new CancellationTokenSource();
-                return await _ais.Ask(ask.Task, ask.Text, ask.Pictures ?? [], _asking.Token);
+                return await _ais.Ask(ask.Task, ask.Text, ask.Pictures ?? [], _asking.Token, ask.Watch ? p => Tell(id, p) : null);
             case "stop":
                 await _asking.CancelAsync();
                 return null;
@@ -169,7 +175,7 @@ public partial class MainWindow : Window
     private sealed record SaveArgs(Dictionary<string, string> Set, List<string> Del);
     private sealed record AddArgs(string Key, string? Address, string? Id, string? Name);
     private sealed record SetArgs(string Id, string Do, string? Model);
-    private sealed record AskArgs(string Task, string Text, List<Picture>? Pictures);
+    private sealed record AskArgs(string Task, string Text, List<Picture>? Pictures, bool Watch);
     private sealed record FileArgs(string Name, string Data, bool Text);
     private sealed record PdfArgs(string Name, double Width, double Height);
 }

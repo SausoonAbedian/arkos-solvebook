@@ -253,3 +253,123 @@ body:not(.small) .onep .ai .plate {
   height: 28px;
   margin: -3px;
 }
+/* the conversation beside a curriculum: what was said above, where one writes below */
+.aib:has(> .talk) {
+  overflow: hidden;
+  padding-bottom: 6px;
+}
+.talk {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.talk > .mine {
+  align-self: flex-end;
+  max-width: 88%;
+  padding: 7px 12px;
+  color: #143a94;
+  background: #eef3fd;
+  border-radius: 12px 12px 3px 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.talk .its {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  overflow-wrap: anywhere;
+}
+.talk .its.bad > p {
+  color: var(--red);
+}
+.talk .its.undone > p {
+  opacity: 0.5;
+}
+.talk small {
+  color: var(--mute);
+}
+.talk .its > .btn {
+  margin-left: -10px;
+}
+.thought {
+  width: 100%;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--mute);
+}
+.thought .link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  font-size: 13px;
+  color: var(--mute);
+}
+.thought .link .ico {
+  width: 13px;
+  height: 13px;
+}
+.thought p {
+  white-space: pre-wrap;
+  border-left: 2px solid var(--line2);
+  padding-left: 10px;
+  margin-top: 4px;
+}
+.thought p.live {
+  max-height: 116px;
+  overflow: hidden;
+  mask-image: linear-gradient(transparent, #000 34px);
+}
+.aib > .ask.ask {
+  flex: none;
+  margin: 0 5px 5px;
+  padding: 10px 10px 6px;
+}
+.aib > .ask textarea {
+  width: 100%;
+  padding: 0 4px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.aib > .ask .askb {
+  display: flex;
+  padding: 0;
+  margin-left: -8px;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+.aib > .ask .askb > .btn.sq {
+  margin-left: 0;
+}
+.light.handmade .aib > .ask .btn:not(:disabled) {
+  color: var(--ink);
+}
+.aib > .ask .chip {
+  display: inline-flex;
+  max-width: 100%;
+  margin-bottom: 6px;
+}
+.solo.grown {
+  max-width: none;
+  margin: 0;
+}
+.cname.field {
+  margin: 4px 18px 12px;
+  height: 44px;
+}
+.cname input {
+  font-size: 18px;
+}
+.tr.fresh b {
+  color: #143a94;
+}
+.tr.fresh small {
+  color: var(--blue);
+}

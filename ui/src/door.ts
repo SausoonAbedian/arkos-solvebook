@@ -1,6 +1,8 @@
 /** The one door between the screens and the outside: storage, files and the AIs. The Windows app stands behind it; in a browser, a stand-in for working on the screens. */
 export type Ai = { id: string; name: string; tail: string; model: string; models: string[]; address?: string | null };
 export type Picture = { type: string; data: string };
+/** A piece of an answer while it comes: an AI begins (its name), its thoughts, or the answer itself. */
+export type Piece = { kind: "begin" | "think" | "text"; text: string };
 export type Door = {
   load(): Promise<Record<string, string>>;
   save(args: { set: Record<string, string>; del: string[] }): Promise<void>;
@@ -9,8 +11,8 @@ export type Door = {
   addAi(args: { key: string; address?: string; id?: string; name?: string }): Promise<Ai[]>;
   setAi(args: { id: string; do: "first" | "delete" | "model"; model?: string }): Promise<Ai[]>;
   testAi(args: { id: string }): Promise<void>;
-  /** Asks the first AI that answers. What comes back is JSON in the shape of the task. */
-  ask(args: { task: string; text: string; pictures?: Picture[] }): Promise<string>;
+  /** Asks the first AI that answers. What comes back is JSON in the shape of the task. With watch, every piece is told to listen() before. */
+  ask(args: { task: string; text: string; pictures?: Picture[]; watch?: boolean }): Promise<string>;
   stop(): Promise<void>;
   saveFile(args: { name: string; data: string; text?: boolean }): Promise<boolean>;
   savePdf(args: { name: string; width: number; height: number }): Promise<boolean>;
@@ -19,20 +21,23 @@ export type Door = {
   opened(): Promise<string | null>;
 };
 
+let hearing: ((p: Piece) => void) | null = null;
+export const listen = (f: typeof hearing) => void (hearing = f);
 let closing = () => Promise.resolve();
 /** What has to be done before the window closes. */
 export const beforeClosing = (f: () => Promise<void>) => void (closing = f);
 
 type Host = {
   postMessage(m: unknown): void;
-  addEventListener(t: "message", f: (e: { data: { id: number; value?: unknown; error?: string } }) => void): void;
+  addEventListener(t: "message", f: (e: { data: { id: number; value?: unknown; error?: string; piece?: Piece } }) => void): void;
 };
 const host = (globalThis as unknown as { chrome?: { webview?: Host } }).chrome?.webview;
 
 function windows(host: Host): Door {
   const waiting = new Map<number, [(v: unknown) => void, (e: Error) => void]>();
   let next = 1;
-  host.addEventListener("message", ({ data: { id, value, error } }) => {
+  host.addEventListener("message", ({ data: { id, value, error, piece } }) => {
+    if (piece) return hearing?.(piece);
     // the window is about to close
     if (!id) return void closing().finally(() => host.postMessage({ id: 0, name: "closed", args: null }));
     const w = waiting.get(id);
@@ -62,12 +67,13 @@ function browser(): Door {
     a.click();
     return true;
   };
+  let asked = 0;
   const SAY: Record<string, unknown> = {
     check: { state: "right", wrong_step: 0, say: "", shorter: null },
     hint: { say: "Look at the numbers you know. Which one is missing?" },
     solve: { steps: [{ kind: "formula", body: "x = \\frac{6}{4}", why: "Divide both sides by 4." }, { kind: "formula", body: "x = 1.5", why: "Work it out." }] }, // prettier-ignore
     problems: { problems: [1, 2, 3].map((i) => ({ name: `Missing side ${i}`, level: 2, steps: [{ kind: "text", body: `A right triangle has legs of ${3 * i} cm and ${4 * i} cm. How long is its third side?` }], end: `${5 * i}` })) }, // prettier-ignore
-    curriculum: { name: "Five weeks of fractions", groups: [["Week 1: What a fraction is", 0], ["Halves, quarters and more", 1], ["Which one is bigger?", 1], ["Week 2: Adding", 0], ["The same bottom number", 1]].map(([name, depth]) => ({ name, depth })) }, // prettier-ignore
+    curriculum: { say: "Five weeks, two of them written out so far. Shall I go on with multiplying in week 3?", name: "Five weeks of fractions", groups: [["Week 1: What a fraction is", 0], ["Halves, quarters and more", 1], ["Which one is bigger?", 1], ["Week 2: Adding", 0], ["The same bottom number", 1]].map(([name, depth]) => ({ name, depth })) }, // prettier-ignore
   };
   return {
     load: async () =>
@@ -109,8 +115,30 @@ function browser(): Door {
       return keep(l);
     },
     testAi: () => wait(400).then(() => {}),
-    ask: ({ task }) => wait(900).then(() => JSON.stringify(SAY[task])),
-    stop: async () => {},
+    ask: async ({ task, text, watch }) => {
+      const a = structuredClone(SAY[task]) as { say: string; groups: { name: string; depth: number }[] },
+        id = ++asked;
+      if (task == "curriculum" && text.includes("The curriculum now")) {
+        a.say = "I added a small test at the end.";
+        a.groups.push({ name: "Week 3: A small test", depth: 0 });
+      }
+      const t = JSON.stringify(a);
+      if (!watch) return wait(900).then(() => t);
+      hearing?.({ kind: "begin", text: "Test AI" });
+      const think = "The person wants something short. Halves and quarters come first, because they can be seen. Then comparing, then adding with the same bottom number. ".repeat(3); // prettier-ignore
+      for (const [kind, all] of [
+        ["think", think],
+        ["text", t],
+      ] as const)
+        // prettier-ignore
+        for (let i = 0; i < all.length; i += 6) {
+          await wait(16);
+          if (id != asked) throw new Error("STOPPED");
+          hearing?.({ kind, text: all.slice(i, i + 6) });
+        }
+      return t;
+    },
+    stop: async () => void asked++,
     saveFile: async ({ name, data, text }) => download(name, new Blob([text ? data : Uint8Array.from(atob(data), (c) => c.charCodeAt(0))])),
     savePdf: async () => (window.print(), true),
     wordText: async () => "",

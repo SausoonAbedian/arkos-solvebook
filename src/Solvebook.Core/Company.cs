@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json.Nodes;
 
 namespace Solvebook.Core;
@@ -8,6 +9,9 @@ namespace Solvebook.Core;
 public sealed class AiException(string message) : Exception(message);
 
 public sealed record Picture(string Type, string Data);
+
+/// <summary>A piece of an answer while it comes. Kind: "begin" when an AI starts, with its name, "think" for its thoughts, "text" for the answer itself.</summary>
+public sealed record Piece(string Kind, string Text);
 
 /// <summary>How one AI company is spoken to. The company shows in how its keys begin; a key is never tried out at another one.</summary>
 public abstract class Company(HttpClient http, string address)
@@ -21,6 +25,15 @@ public abstract class Company(HttpClient http, string address)
     protected abstract IEnumerable<string> Models(JsonNode answer);
     protected abstract (string Path, JsonObject Body) Question(string model, AiTask task, string text, IReadOnlyList<Picture> pictures);
     protected abstract string Answer(JsonNode answer);
+    /// <summary>Changes a question so that its answer comes piece by piece, with the thoughts where the company shares them.</summary>
+    protected virtual string Flowing(string path, string model, JsonObject body)
+    {
+        body["stream"] = true;
+        return path;
+    }
+    /// <summary>What one event of such an answer brings, and how the answer ended once it has.</summary>
+    protected abstract (string? Thought, string? Text, string? End) Read(JsonNode e);
+    protected abstract string Whole { get; }
 
     public static Company Of(HttpClient http, string key, string? address)
     {
@@ -42,14 +55,16 @@ public abstract class Company(HttpClient http, string address)
     /// <summary>The models this key can use, the one to begin with first. It costs nothing, so it is also the test of a key.</summary>
     public async Task<List<string>> ModelsFor(string key, CancellationToken stop)
     {
-        var models = Models(await Send(new HttpRequestMessage(HttpMethod.Get, address + ModelsPath), key, stop)).ToList();
+        var models = Models(await Send(new HttpRequestMessage(HttpMethod.Get, address + ModelsPath), key, r => Json(r, stop), stop)).ToList();
         return models.Count > 0 ? models : throw new AiException("This key works, but no model is open to it.");
     }
 
-    public async Task<string> Ask(string key, string model, AiTask task, string text, IReadOnlyList<Picture> pictures, CancellationToken stop)
+    public async Task<string> Ask(string key, string model, AiTask task, string text, IReadOnlyList<Picture> pictures, CancellationToken stop, Action<Piece>? heard = null)
     {
         var (path, body) = Question(model, task, text, pictures);
-        var answer = Answer(await Send(new HttpRequestMessage(HttpMethod.Post, address + path) { Content = JsonContent.Create(body) }, key, stop));
+        if (heard is not null) path = Flowing(path, model, body);
+        var request = new HttpRequestMessage(HttpMethod.Post, address + path) { Content = JsonContent.Create(body) };
+        var answer = heard is null ? Answer(await Send(request, key, r => Json(r, stop), stop)) : await Send(request, key, r => Hear(r, heard, stop), stop);
         try
         {
             return JsonNode.Parse(answer) is JsonObject o ? o.ToJsonString() : throw new AiException("The AI's answer could not be read.");
@@ -60,15 +75,42 @@ public abstract class Company(HttpClient http, string address)
         }
     }
 
-    private async Task<JsonNode> Send(HttpRequestMessage request, string key, CancellationToken stop)
+    private static async Task<JsonNode> Json(HttpResponseMessage response, CancellationToken stop) =>
+        await response.Content.ReadFromJsonAsync<JsonNode>(stop) ?? throw new AiException("The AI sent an empty answer.");
+
+    /// <summary>Hands on every piece as it comes, and gives back the whole answer.</summary>
+    private async Task<string> Hear(HttpResponseMessage response, Action<Piece> heard, CancellationToken stop)
+    {
+        var answer = new StringBuilder();
+        string? end = null;
+        using var lines = new StreamReader(await response.Content.ReadAsStreamAsync(stop));
+        while (await lines.ReadLineAsync(stop) is { } line)
+        {
+            if (!line.StartsWith("data:", StringComparison.Ordinal) || line[5..].Trim() is "" or "[DONE]") continue;
+            var e = JsonNode.Parse(line[5..])!;
+            if (e["error"] is not null) throw new AiException("The AI stopped with an error.");
+            var (thought, text, ended) = Read(e);
+            if (!string.IsNullOrEmpty(thought)) heard(new("think", thought));
+            if (!string.IsNullOrEmpty(text))
+            {
+                answer.Append(text);
+                heard(new("text", text));
+            }
+            end = ended ?? end;
+        }
+        return end == Whole ? answer.ToString() : throw new AiException("The AI did not finish its answer.");
+    }
+
+    private async Task<T> Send<T>(HttpRequestMessage request, string key, Func<HttpResponseMessage, Task<T>> read, CancellationToken stop)
     {
         using (request)
         {
             Sign(request, key);
             try
             {
-                using var response = await http.SendAsync(request, stop);
-                if (response.IsSuccessStatusCode) return await response.Content.ReadFromJsonAsync<JsonNode>(stop) ?? throw new AiException("The AI sent an empty answer.");
+                // the time limit of the client counts until the answer begins; how long it takes after that is seen and can be stopped
+                using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, stop);
+                if (response.IsSuccessStatusCode) return await read(response);
                 var said = await response.Content.ReadAsStringAsync(stop);
                 throw new AiException(response.StatusCode switch
                 {
@@ -81,7 +123,7 @@ public abstract class Company(HttpClient http, string address)
                     _ => $"The AI turned the question down ({(int)response.StatusCode}).",
                 });
             }
-            catch (HttpRequestException)
+            catch (Exception e) when (e is HttpRequestException or IOException)
             {
                 throw new AiException("The AI can't be reached. Is this PC connected to the internet?");
             }
@@ -125,6 +167,15 @@ public abstract class Company(HttpClient http, string address)
         protected override string Answer(JsonNode answer) => (string?)answer["stop_reason"] == "end_turn"
             ? string.Concat(answer["content"]!.AsArray().Where(b => (string?)b!["type"] == "text").Select(b => (string?)b!["text"]))
             : throw new AiException("The AI did not finish its answer.");
+        protected override string Whole => "end_turn";
+        protected override string Flowing(string path, string model, JsonObject body)
+        {
+            // the models of 4.5 don't know this way of thinking and would refuse the question
+            if (!model.Contains("-4-5", StringComparison.Ordinal)) body["thinking"] = new JsonObject { ["type"] = "adaptive", ["display"] = "summarized" };
+            return base.Flowing(path, model, body);
+        }
+        protected override (string?, string?, string?) Read(JsonNode e) =>
+            ((string?)e["delta"]?["thinking"], (string?)e["delta"]?["text"], (string?)e["delta"]?["stop_reason"]);
     }
 
     private sealed class OpenAi(HttpClient http, string address, string name) : Company(http, address)
@@ -154,6 +205,13 @@ public abstract class Company(HttpClient http, string address)
         protected override string Answer(JsonNode answer) => (string?)answer["choices"]?[0]?["finish_reason"] == "stop"
             ? (string?)answer["choices"]![0]!["message"]?["content"] ?? throw new AiException("The AI did not answer this.")
             : throw new AiException("The AI did not finish its answer.");
+        protected override string Whole => "stop";
+        /// <summary>OpenAI keeps the thoughts to itself; an AI on this PC sends them as reasoning.</summary>
+        protected override (string?, string?, string?) Read(JsonNode e)
+        {
+            var c = e["choices"]?.AsArray().FirstOrDefault();
+            return ((string?)(c?["delta"]?["reasoning_content"] ?? c?["delta"]?["reasoning"]), (string?)c?["delta"]?["content"], (string?)c?["finish_reason"]);
+        }
     }
 
     private sealed class Google(HttpClient http, string address) : Company(http, address)
@@ -181,5 +239,18 @@ public abstract class Company(HttpClient http, string address)
         protected override string Answer(JsonNode answer) => (string?)answer["candidates"]?[0]?["finishReason"] == "STOP"
             ? string.Concat(answer["candidates"]![0]!["content"]!["parts"]!.AsArray().Where(p => (bool?)p!["thought"] != true).Select(p => (string?)p!["text"]))
             : throw new AiException("The AI did not finish its answer.");
+        protected override string Whole => "STOP";
+        protected override string Flowing(string path, string model, JsonObject body)
+        {
+            if (!model.StartsWith("gemini-1", StringComparison.Ordinal) && !model.StartsWith("gemini-2.0", StringComparison.Ordinal))
+                body["generationConfig"]!["thinkingConfig"] = new JsonObject { ["includeThoughts"] = true };
+            return path.Replace(":generateContent", ":streamGenerateContent?alt=sse", StringComparison.Ordinal);
+        }
+        protected override (string?, string?, string?) Read(JsonNode e)
+        {
+            var c = e["candidates"]?.AsArray().FirstOrDefault();
+            string Of(bool thought) => string.Concat((c?["content"]?["parts"]?.AsArray() ?? []).Where(p => ((bool?)p!["thought"] == true) == thought).Select(p => (string?)p!["text"]));
+            return (Of(true), Of(false), (string?)c?["finishReason"]);
+        }
     }
 }

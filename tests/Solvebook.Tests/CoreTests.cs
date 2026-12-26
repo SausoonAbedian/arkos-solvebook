@@ -139,6 +139,43 @@ public sealed class CoreTests : IDisposable
     }
 
     [Theory]
+    [InlineData("sk-ant-key-1", null, """
+        event: content_block_delta
+        data: {"type":"content_block_delta","delta":{"type":"thinking_delta","thinking":"Hm. "}}
+
+        data: {"type":"content_block_delta","delta":{"type":"text_delta","text":"{\"say\":"}}
+        data: {"type":"content_block_delta","delta":{"type":"text_delta","text":"\"Hi\"}"}}
+        data: {"type":"message_delta","delta":{"stop_reason":"end_turn"}}
+        """)]
+    [InlineData("local-key-1", "http://localhost:1234/v1", """
+        data: {"choices":[{"delta":{"role":"assistant","reasoning_content":"Hm. "},"finish_reason":null}]}
+        data: {"choices":[{"delta":{"content":"{\"say\":"}}]}
+        data: {"choices":[{"delta":{"content":"\"Hi\"}"}}]}
+        data: {"choices":[{"delta":{},"finish_reason":"stop"}]}
+        data: {"choices":[],"usage":{}}
+        data: [DONE]
+        """)]
+    [InlineData("AIza-key-1", null, """
+        data: {"candidates":[{"content":{"parts":[{"thought":true,"text":"Hm. "}]}}]}
+        data: {"candidates":[{"content":{"parts":[{"text":"{\"say\":"}]}}]}
+        data: {"candidates":[{"content":{"parts":[{"text":"\"Hi\"}"}]},"finishReason":"STOP"}]}
+        """)]
+    public async Task An_answer_is_heard_piece_by_piece(string key, string? address, string stream)
+    {
+        var models = key.StartsWith("AIza", StringComparison.Ordinal) ? """{"models":[{"name":"models/gemini-3-pro","supportedGenerationMethods":["generateContent"]}]}""" : Models;
+        var web = new Web((r, _) => (HttpStatusCode.OK, r.Method == HttpMethod.Get ? models : stream));
+        var list = List(web);
+        await list.Add(key, address, null, Now);
+        List<Piece> heard = [];
+        Assert.Equal("Hi", (string?)JsonNode.Parse(await list.Ask("curriculum", "x", [], Now, heard.Add))!["say"]);
+        Assert.Equal(["begin", "think", "text", "text"], heard.Select(p => p.Kind));
+        Assert.Equal("Hm. ", heard[1].Text);
+        // what breaks off is not an answer
+        var half = List(new Web((r, _) => (HttpStatusCode.OK, r.Method == HttpMethod.Get ? models : string.Join('\n', stream.Split('\n').Where(l => !l.Contains("stop", StringComparison.OrdinalIgnoreCase))))));
+        await Assert.ThrowsAsync<AiException>(() => half.Ask("curriculum", "x", [], Now, heard.Add));
+    }
+
+    [Theory]
     [InlineData("""{"state":"right"}""", "max_tokens")]
     [InlineData("not json", "end_turn")]
     [InlineData("[]", "end_turn")]
@@ -150,7 +187,7 @@ public sealed class CoreTests : IDisposable
     }
 
     [Theory]
-    [InlineData("check"), InlineData("hint"), InlineData("solve"), InlineData("problems"), InlineData("curriculum"), InlineData("suggest")]
+    [InlineData("check"), InlineData("hint"), InlineData("solve"), InlineData("problems"), InlineData("curriculum")]
     public void Every_shape_is_closed_all_the_way_down(string task)
     {
         static void Look(JsonNode? n)

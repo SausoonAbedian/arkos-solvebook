@@ -77,7 +77,7 @@ public sealed class AiList(string file, IKeyLock locks, HttpClient http)
         return Company.Of(http, key, a.Address).ModelsFor(key, stop);
     }
 
-    public async Task<string> Ask(string task, string text, IReadOnlyList<Picture> pictures, CancellationToken stop)
+    public async Task<string> Ask(string task, string text, IReadOnlyList<Picture> pictures, CancellationToken stop, Action<Piece>? heard = null)
     {
         var what = AiTask.Find(task);
         AiException? first = null;
@@ -86,7 +86,8 @@ public sealed class AiList(string file, IKeyLock locks, HttpClient http)
             try
             {
                 var key = locks.Open(a.Key);
-                return await Company.Of(http, key, a.Address).Ask(key, a.Model, what, text, pictures, stop);
+                heard?.Invoke(new("begin", a.Name));
+                return await Company.Of(http, key, a.Address).Ask(key, a.Model, what, text, pictures, stop, heard);
             }
             catch (AiException e)
             {
