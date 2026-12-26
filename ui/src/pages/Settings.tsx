@@ -44,7 +44,7 @@ function KeyForm({ id, was, go, cancel, done }: { id?: string; was?: string | nu
           />
           {key && <Sq i={see ? "eye-off" : "eye"} t={see ? "Hide the key" : "Show the key"} onClick={() => setSee(!see)} />}
         </label>
-        <Btn c="go" disabled={busy} onClick={send}>
+        <Btn c="quiet" disabled={busy} onClick={send}>
           {busy ? "Trying it…" : go}
         </Btn>
         {cancel && (
@@ -209,7 +209,7 @@ export function Settings() {
                     </small>
                   </div>
                   <Btn
-                    i="archive"
+                    c="quiet"
                     onClick={async () =>
                       (await door
                         .saveFile({ name: `Solvebook ${new Date().toISOString().slice(0, 10)}.arkos`, data: packAll(), text: true })
