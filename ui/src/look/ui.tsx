@@ -172,12 +172,15 @@ export const Search = ({ q, set, hint }: { q: string; set: (q: string) => void; 
     </label>
   );
 };
-/** A small menu. It closes with a click anywhere else and with Escape, and opens upward where it would leave the window. */
+/** A small menu. It closes with a click anywhere else and with Escape, opens upward where it would leave the window, and to the left where it would leave the paper. */
 export function Menu({ close, children, c = "" }: { close: () => void; children: ReactNode; c?: string }) {
   const at = useRef<HTMLDivElement>(null);
-  const [up, setUp] = useState(false);
+  const [up, setUp] = useState(false),
+    [left, setLeft] = useState(false);
   useLayoutEffect(() => {
-    if (at.current!.getBoundingClientRect().bottom > innerHeight - 8) setUp(true);
+    const r = at.current!.getBoundingClientRect();
+    if (r.bottom > innerHeight - 8) setUp(true);
+    if (r.right > (at.current!.closest("#view")?.getBoundingClientRect().right ?? innerWidth) - 8) setLeft(true);
   }, []);
   const end = useRef(close);
   end.current = close;
@@ -195,7 +198,7 @@ export function Menu({ close, children, c = "" }: { close: () => void; children:
     };
   }, []);
   return (
-    <div className={`menu ${up ? "up" : ""} ${c}`} ref={at}>
+    <div className={`menu ${up ? "up" : ""} ${left ? "toleft" : ""} ${c}`} ref={at}>
       {children}
     </div>
   );

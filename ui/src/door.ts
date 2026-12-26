@@ -5,8 +5,8 @@ export type Door = {
   load(): Promise<Record<string, string>>;
   save(args: { set: Record<string, string>; del: string[] }): Promise<void>;
   ais(): Promise<Ai[]>;
-  /** Tries the key first and keeps it only if it works. With an id it takes the place of that AI's key. */
-  addAi(args: { key: string; address?: string; id?: string }): Promise<Ai[]>;
+  /** Tries the key first and keeps it only if it works. With an id it changes that AI; without a key only its name. */
+  addAi(args: { key: string; address?: string; id?: string; name?: string }): Promise<Ai[]>;
   setAi(args: { id: string; do: "first" | "delete" | "model"; model?: string }): Promise<Ai[]>;
   testAi(args: { id: string }): Promise<void>;
   /** Asks the first AI that answers. What comes back is JSON in the shape of the task. */
@@ -82,11 +82,20 @@ function browser(): Door {
       for (const k of del) localStorage.removeItem(K + "doc:" + k);
     },
     ais: async () => list(),
-    addAi: async ({ key, address, id }) => {
+    addAi: async ({ key, address, id, name }) => {
       await wait(500);
+      const was = list().find((x) => x.id == id);
+      if (was && !key) return keep(list().map((x) => (x.id == id ? { ...x, name: name || x.name } : x)));
       if (key.length < 8) throw new Error("This key was not accepted. Did you copy all of it?");
       const l = list(),
-        a: Ai = { id: id ?? String(Date.now()), name: "Test AI", tail: key.slice(-4), model: "stand-in", models: ["stand-in"], address },
+        a: Ai = {
+          id: id ?? String(Date.now()),
+          name: name || (was?.name ?? "Test AI"),
+          tail: key.slice(-4),
+          model: "stand-in",
+          models: ["stand-in"],
+          address,
+        },
         i = l.findIndex((x) => x.id == id);
       if (i < 0) l.push(a);
       else l[i] = a;

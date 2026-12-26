@@ -90,6 +90,27 @@ public sealed class CoreTests : IDisposable
     }
 
     [Fact]
+    public async Task An_AI_can_be_renamed_without_its_key_and_the_key_goes_to_no_other_address()
+    {
+        var web = new Web((_, _) => (HttpStatusCode.OK, Models));
+        var list = List(web);
+        await list.Add("sk-ant-key-1111", null, null, Now);
+        var id = list.All[0].Id;
+        web.Sent.Clear();
+        await list.Add("", null, id, Now, " Mine ");
+        Assert.Contains("paste the key", (await Assert.ThrowsAsync<AiException>(() => list.Add("", "https://example.com/v1", id, Now, "Mine"))).Message, StringComparison.Ordinal);
+        Assert.Empty(web.Sent);
+        Assert.Equal(("Mine", "1111"), (List(web).All[0].Name, List(web).All[0].Tail));
+        await list.Add("sk-ant-key-2222", null, id, Now);
+        Assert.Equal(("Mine", "2222"), (list.All[0].Name, list.All[0].Tail));
+        await list.Add("", null, id, Now, "Claude");
+        await list.Add("local-key-3333", "http://localhost:1234/v1", id, Now);
+        Assert.Equal("AI", list.All[0].Name);
+        await list.Add("local-key-4444", "http://localhost:1234/v1", null, Now, "Nemotron");
+        Assert.Equal("Nemotron", list.All[1].Name);
+    }
+
+    [Fact]
     public async Task An_address_without_an_AI_is_said_plainly()
     {
         var list = List(new Web((_, _) => (HttpStatusCode.OK, """{"error":"Unexpected endpoint or method. (GET /models)"}""")));

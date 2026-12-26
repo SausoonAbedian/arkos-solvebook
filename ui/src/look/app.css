@@ -146,3 +146,11 @@
 .handmade .way:disabled::after {
   display: none;
 }
+/* twice, so that it wins over the place each menu has of its own */
+.menu.toleft.toleft {
+  left: auto;
+  right: 0;
+}
+.keyrow .ainame {
+  flex: 0 1 220px;
+}

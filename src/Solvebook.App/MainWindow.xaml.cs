@@ -98,7 +98,7 @@ public partial class MainWindow : Window
             case "ais": return _ais.All;
             case "addAi":
                 var add = args.Deserialize<AddArgs>(Json)!;
-                await _ais.Add(add.Key, add.Address, add.Id, CancellationToken.None);
+                await _ais.Add(add.Key, add.Address, add.Id, CancellationToken.None, add.Name);
                 return _ais.All;
             case "setAi":
                 var set = args.Deserialize<SetArgs>(Json)!;
@@ -167,7 +167,7 @@ public partial class MainWindow : Window
 
     private sealed record Message(int Id, string Name, JsonElement Args);
     private sealed record SaveArgs(Dictionary<string, string> Set, List<string> Del);
-    private sealed record AddArgs(string Key, string? Address, string? Id);
+    private sealed record AddArgs(string Key, string? Address, string? Id, string? Name);
     private sealed record SetArgs(string Id, string Do, string? Model);
     private sealed record AskArgs(string Task, string Text, List<Picture>? Pictures);
     private sealed record FileArgs(string Name, string Data, bool Text);

@@ -5,18 +5,19 @@ import { bank, change, db, removeAll, tell, useDb } from "../store";
 import { bringIn, packAll } from "./bundle";
 
 /** A key is all it takes: the company shows in how the key begins. Only an AI on this PC, or one the app doesn't know, needs its address too. */
-function KeyForm({ id, was, go, cancel, done }: { id?: string; was?: string | null; go: string; cancel?: () => void; done: (l: Ai[]) => void }) {
+function KeyForm({ was, go, cancel, done }: { was?: Ai; go: string; cancel?: () => void; done: (l: Ai[]) => void }) {
   const [key, setKey] = useState(""),
+    [name, setName] = useState(was?.name ?? ""),
     [see, setSee] = useState(false),
-    [address, setAddress] = useState(was ?? ""),
+    [address, setAddress] = useState(was?.address ?? ""),
     [busy, setBusy] = useState(false),
     [bad, setBad] = useState("");
   const send = async () => {
-    if (!key.trim() || busy) return;
+    if ((!key.trim() && !was) || busy) return;
     setBusy(true);
     setBad("");
     try {
-      const l = await door.addAi({ key, id, ...(address.trim() ? { address } : {}) });
+      const l = await door.addAi({ key, id: was?.id, ...(address.trim() ? { address } : {}), ...(name.trim() != was?.name ? { name } : {}) });
       setKey("");
       done(l);
     } catch (e) {
@@ -29,15 +30,28 @@ function KeyForm({ id, was, go, cancel, done }: { id?: string; was?: string | nu
   return (
     <>
       <div className="keyrow">
+        <label className="field ainame">
+          <input
+            placeholder="Name"
+            aria-label="Name of the AI"
+            autoComplete="off"
+            spellCheck={false}
+            maxLength={40}
+            autoFocus={!!was}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={enter}
+          />
+        </label>
         <label className={`field ${bad ? "bad" : ""}`}>
           <Icon k="key-round" />
           <input
             type={see ? "text" : "password"}
-            placeholder="Paste your key"
+            placeholder={was ? `•••• ${was.tail} stays, or paste another key` : "Paste your key"}
             aria-label="Your key"
             autoComplete="off"
             spellCheck={false}
-            autoFocus
+            autoFocus={!was}
             value={key}
             onChange={(e) => (setKey(e.target.value), setBad(""))}
             onKeyDown={enter}
@@ -195,12 +209,12 @@ export function Settings() {
                             onClick={() => setMenu(menu == a.id ? null : a.id)}
                           />
                           {menu == a.id && (
-                            <Menu close={() => setMenu(null)} c="r">
+                            <Menu close={() => setMenu(null)}>
                               <Entry i="zap" onClick={() => tryIt(a.id)}>
                                 Test it now
                               </Entry>
-                              <Entry i="key-round" onClick={() => (setMenu(null), setForm(a.id))}>
-                                Change the key
+                              <Entry i="pencil" onClick={() => (setMenu(null), setForm(a.id))}>
+                                Edit
                               </Entry>
                               {i > 0 && (
                                 <Entry i="chevron-up" onClick={() => act(a.id, "first")}>
@@ -217,7 +231,7 @@ export function Settings() {
                       </div>
                       {form == a.id && (
                         <div className="mod form">
-                          <KeyForm id={a.id} was={a.address} go="Change the key" cancel={() => setForm(null)} done={keep} />
+                          <KeyForm was={a} go="Save" cancel={() => setForm(null)} done={keep} />
                         </div>
                       )}
                     </div>

@@ -14,6 +14,7 @@ public abstract class Company(HttpClient http, string address)
 {
     protected const int MostTokens = 32000;
 
+    public static readonly string[] Names = ["Claude", "OpenAI", "Gemini", "AI"];
     public abstract string Name { get; }
     protected abstract void Sign(HttpRequestMessage request, string key);
     protected abstract string ModelsPath { get; }

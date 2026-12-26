@@ -21,19 +21,31 @@ public sealed class AiList(string file, IKeyLock locks, HttpClient http)
 
     public IReadOnlyList<AiInfo> All => [.. _all.Select(a => new AiInfo(a.Id, a.Name, a.Tail, a.Model, a.Models, a.Address))];
 
-    /// <summary>Keeps a key once it has been shown to work. With an id it takes the place of that AI's key.</summary>
-    public async Task Add(string key, string? address, string? id, CancellationToken stop)
+    /// <summary>Keeps a key once it has been shown to work. With an id it changes that AI; without a key only its name.</summary>
+    public async Task Add(string key, string? address, string? id, CancellationToken stop, string? name = null)
     {
-        key = key.Trim();
+        (key, name) = (key.Trim(), name?.Trim());
+        if (key.Length == 0 && id is not null)
+        {
+            var a = Find(id);
+            // the key kept here never goes to an address it was not given for
+            if ((address?.Trim() ?? "") != (a.Address?.Trim() ?? "")) throw new AiException("To change the address, paste the key again.");
+            if (!string.IsNullOrEmpty(name)) _all[_all.IndexOf(a)] = a with { Name = name };
+            Write();
+            return;
+        }
         if (key.Length < 8 || key.Any(c => c is < '!' or > '~')) throw new AiException("This key was not accepted. Did you copy all of it?");
         var company = Company.Of(http, key, address);
         var models = await company.ModelsFor(key, stop);
         var old = _all.FindIndex(a => a.Id == id);
         var model = old >= 0 && models.Contains(_all[old].Model) ? _all[old].Model : models[0];
-        var kept = new Kept(old >= 0 ? id! : Guid.NewGuid().ToString("N"), company.Name, locks.Lock(key), key[^4..], model, models, address);
+        var kept = new Kept(old >= 0 ? id! : Guid.NewGuid().ToString("N"), Named(), locks.Lock(key), key[^4..], model, models, address);
         if (old >= 0) _all[old] = kept;
         else _all.Add(kept);
         Write();
+
+        // a name one gave stays with a new key, the name of a company does not
+        string Named() => !string.IsNullOrEmpty(name) ? name : old >= 0 && !Company.Names.Contains(_all[old].Name) ? _all[old].Name : company.Name;
     }
 
     public void First(string id)
