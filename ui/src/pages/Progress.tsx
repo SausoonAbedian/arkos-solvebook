@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Btn, Folder, H1, Head, Panel, Seg, Stat, useGo } from "../look/ui";
 import { count, inside, many, percent, solved, stateOf, type Group } from "../model";
 import { bank, db, newSheet, useDb } from "../store";
-import { Crumbs, Finder, Pages, lookup, named, useView } from "./Tree";
+import { lookup, named } from "../find";
+import { Crumbs, Finder, Pages, useView } from "./Tree";
 
 const STATES = ["Without help", "With hints", "Failed", "Not solved yet"],
   ALL = -3;

@@ -5,7 +5,7 @@ import { fromTex, toTex } from "../math/tex";
 import { STATUS, TOP, inside, pathTo, put, under, type Entry, type Step, type StepKind } from "../model";
 import { Picker, Side } from "../pages/Bank";
 import { Places } from "../pages/Places";
-import { LEVEL } from "../pages/Tree";
+import { LEVEL } from "../find";
 import { change, db, newEntry, newId, newProblem, numberOf, undoable, useDb, type Draft } from "../store";
 import { useAi } from "./AiPanel";
 import { SaveAs } from "./SaveAs";

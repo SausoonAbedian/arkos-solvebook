@@ -5,7 +5,7 @@ import { groupsOf, when } from "../model";
 import { change, db, newEntry, newSheet, numberOf, undoable, useDb } from "../store";
 import { StepBox } from "../sheet/Steps";
 import { Back, Fact, Framed, Side } from "./Bank";
-import { LEVEL, curriculumsOf } from "./Tree";
+import { LEVEL, curriculumsOf } from "../find";
 
 /** How hard, as three slits. */
 export const Level = ({ d }: { d: number }) => (

@@ -23,7 +23,7 @@ export const packAll = (): string =>
     groups: db.groups,
   } satisfies Bundle);
 
-/** Adds what is in a file to what is here. Everything gets new numbers, so nothing that is here is ever overwritten. Returns the first sheet. */
+/** Adds what is in a file to what is here. Everything gets new numbers, so nothing that is here is ever overwritten. Returns the sheet if there is only one. */
 export function bringIn(text: string): number | null {
   let b: Bundle;
   try {
@@ -65,5 +65,5 @@ export function bringIn(text: string): number | null {
       }
     }
   });
-  return first;
+  return b.sheets.length == 1 ? first : null;
 }

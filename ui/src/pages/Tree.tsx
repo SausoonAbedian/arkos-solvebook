@@ -1,36 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { Arrow, Entry, Folder, Icon, Menu, Search } from "../look/ui";
-import { CURS, TOP, inside, many, pathTo, under, type Group, type Problem } from "../model";
-import { bank, db } from "../store";
+import { curriculumsOf, here, named, type View } from "../find";
+import { CURS, inside, many, pathTo, type Group, type Problem } from "../model";
 
-export const LEVEL = ["", "Easy", "Medium", "Hard"];
-export const named = (g: Group) => g.n || (db.curs.kids.includes(g) ? "New curriculum" : "No name yet");
-/** The curriculums a problem stands in. */
-export const curriculumsOf = (no: number) => db.curs.kids.filter((c) => inside(c).includes(no)).map(named);
-
-/** What is seen of a tree: the group one is in, the search, and the page. */
-export type View = { at: number; q: string; from: number };
 export const useView = (at: number) => {
   const [v, set] = useState<View>({ at, q: "", from: 0 });
   return { ...v, set: (x: Partial<View>) => set((v) => ({ ...v, ...x })) };
 };
 export type Seen = ReturnType<typeof useView>;
-export const here = (root: Group, v: { at: number }) => pathTo(root, v.at)?.at(-1) ?? root;
-
-/** The groups and problems to list: those in the group one is in, or with a search all below it that fit. At the root of one's own groups the problems stand that are in none. */
-export function lookup(root: Group, v: View, all = bank()) {
-  const x = here(root, v),
-    q = v.q.trim().toLowerCase(),
-    top = x.k == TOP,
-    within = new Set(top || q ? inside(x) : x.l);
-  const fits = (p: Problem) => [p.t, p.src, LEVEL[p.d], ...(q ? curriculumsOf(p.no) : [])].join(" ").toLowerCase().includes(q);
-  const list = all.filter((p) => (top ? q || !within.has(p.no) : within.has(p.no)) && fits(p));
-  return {
-    x,
-    groups: q ? under(x).filter((g) => named(g).toLowerCase().includes(q)) : x.kids,
-    problems: list.sort((a, b) => (top || q ? b.no - a.no : x.l.indexOf(a.no) - x.l.indexOf(b.no))),
-  };
-}
 
 /** The way from the root to where one is. Every name but the last leads back there. */
 export function Crumbs({ root, v, tail, drop }: { root: Group; v: Seen; tail?: ReactNode; drop?: (k: number) => DropProps }) {

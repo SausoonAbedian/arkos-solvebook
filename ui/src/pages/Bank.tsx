@@ -2,24 +2,8 @@ import { useState, type ReactNode } from "react";
 import { Btn, Entry, Head, Icon, Menu, Plate, Seg, Sign, Socket, Sq, useGo, type Page, H1 } from "../look/ui";
 import { CURS, TOP, drop, groupsOf, inside, many, moveGroup, pathTo, put, under, type Group } from "../model";
 import { bank, change, db, needsAi, newId, tell, undoable, useDb } from "../store";
-import {
-  Crumbs,
-  Dots,
-  Finder,
-  GroupRow,
-  NameField,
-  Pages,
-  ProblemRow,
-  Stepper,
-  draggable,
-  dropOn,
-  here,
-  lookup,
-  named,
-  useClosed,
-  useView,
-  type Seen,
-} from "./Tree";
+import { here, lookup, named } from "../find";
+import { Crumbs, Dots, Finder, GroupRow, NameField, Pages, ProblemRow, Stepper, draggable, dropOn, useClosed, useView, type Seen } from "./Tree";
 import { ask } from "../ask";
 
 /** A page with a frame in the middle and a panel at the right, as beside a sheet. */

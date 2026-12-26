@@ -24,6 +24,14 @@ dotnet run --project src/Solvebook.App
 
 Your work is kept in `%LOCALAPPDATA%\Arkos Solvebook`. Keys are encrypted for your Windows account and never leave the PC, except to the company they belong to.
 
+To see it full, with thousands of made-up problems and months of sheets:
+
+```
+npm --prefix ui run sample
+```
+
+The sample has a folder of its own, `%LOCALAPPDATA%\Arkos Solvebook sample`, and never touches your work. Delete that folder to begin anew.
+
 ## Test it
 
 ```

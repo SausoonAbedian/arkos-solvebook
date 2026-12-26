@@ -3,7 +3,8 @@ import { Icon, Sq } from "../look/ui";
 import { TOP, pathTo, type Group } from "../model";
 import { change, db } from "../store";
 import { newGroup } from "./Bank";
-import { Stepper, named } from "./Tree";
+import { named } from "../find";
+import { Stepper } from "./Tree";
 
 /** One place a problem is in: the name at the top, and below it the way down. */
 const Placed = ({ way, out }: { way: Group[]; out: () => void }) => (

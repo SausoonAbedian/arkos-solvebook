@@ -9,7 +9,7 @@ import { endOf, heard, tell as said, type Told } from "../words";
 import { Back, Fact, Framed, Side } from "./Bank";
 import { Level } from "./OneProblem";
 import { Places } from "./Places";
-import { LEVEL } from "./Tree";
+import { LEVEL } from "../find";
 
 type Found = { name: string; level: number; steps: Told[]; end: string };
 type Card = { t: string; d: 1 | 2 | 3; steps: Step[]; end: string; no?: number };

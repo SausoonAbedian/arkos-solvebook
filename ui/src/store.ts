@@ -20,6 +20,8 @@ export const needsAi = () => (db.ais.length ? {} : { disabled: true, title: "Put
 export const newId = () => db.next++;
 
 let version = 0;
+/** Grows with every change, so that what was worked out before can be kept until then. */
+export const changes = () => version;
 const listeners = new Set<() => void>();
 export const useDb = () => {
   useSyncExternalStore(

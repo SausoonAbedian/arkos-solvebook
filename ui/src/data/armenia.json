@@ -1,624 +1,532 @@
 [
- [
-  "Grade 1: First numbers",
   [
-   [
-    "First ideas",
+    "Grade 1: First numbers",
     [
-     "Alike and different",
-     "Sorting into groups",
-     "Continue the pattern",
-     "One and many",
-     "Longer, thicker, wider",
-     "More, fewer, the same",
-     "Where is it?",
-     "Earlier and later",
-     "Points and lines",
-     "Flat shapes",
-     "Solid shapes"
+      [
+        "First ideas",
+        [
+          "Alike and different",
+          "Sorting into groups",
+          "Continue the pattern",
+          "One and many",
+          "Longer, thicker, wider",
+          "More, fewer, the same",
+          "Where is it?",
+          "Earlier and later",
+          "Points and lines",
+          "Flat shapes",
+          "Solid shapes"
+        ]
+      ],
+      [
+        "Numbers 0 to 10",
+        [
+          "Numbers 1 to 5",
+          "Numbers 6 to 10",
+          "Zero",
+          "Counting both ways",
+          "Comparing numbers",
+          "Splitting numbers",
+          "Adding to 10",
+          "Subtracting to 10",
+          "The unknown part",
+          "First problems",
+          "Polygons",
+          "Days of the week"
+        ]
+      ],
+      [
+        "Numbers to 20",
+        [
+          "Tens and ones",
+          "Counting by 1, 2 and 5",
+          "Round numbers",
+          "Adding and subtracting to 20",
+          "Adding across ten",
+          "Subtracting across ten",
+          "Problems with two steps",
+          "Length",
+          "Mass and volume",
+          "The hour"
+        ]
+      ]
     ]
-   ],
-   [
-    "Numbers 0 to 10",
-    [
-     "Numbers 1 to 5",
-     "Numbers 6 to 10",
-     "Zero",
-     "Counting both ways",
-     "Comparing numbers",
-     "Splitting numbers",
-     "Adding to 10",
-     "Subtracting to 10",
-     "The unknown part",
-     "First problems",
-     "Polygons",
-     "Days of the week"
-    ]
-   ],
-   [
-    "Numbers to 20",
-    [
-     "Tens and ones",
-     "Counting by 1, 2 and 5",
-     "Round numbers",
-     "Adding and subtracting to 20",
-     "Adding across ten",
-     "Subtracting across ten",
-     "Problems with two steps",
-     "Length",
-     "Mass and volume",
-     "The hour"
-    ]
-   ]
-  ]
- ],
- [
-  "Grade 2: Tens, hundreds and the times table",
+  ],
   [
-   [
-    "Two-digit numbers",
+    "Grade 2: Tens, hundreds and the times table",
     [
-     "Numbers to 100",
-     "Counting by 1, 2, 5 and 10",
-     "Comparing and rounding",
-     "Adding two-digit numbers",
-     "Subtracting two-digit numbers",
-     "Order and grouping in adding",
-     "Adding in columns",
-     "Subtracting in columns",
-     "The unknown in adding and subtracting",
-     "More, fewer, altogether"
+      [
+        "Two-digit numbers",
+        [
+          "Numbers to 100",
+          "Counting by 1, 2, 5 and 10",
+          "Comparing and rounding",
+          "Adding two-digit numbers",
+          "Subtracting two-digit numbers",
+          "Order and grouping in adding",
+          "Adding in columns",
+          "Subtracting in columns",
+          "The unknown in adding and subtracting",
+          "More, fewer, altogether"
+        ]
+      ],
+      [
+        "Multiplying and dividing",
+        [
+          "What multiplying is",
+          "What dividing is",
+          "Multiplying and dividing belong together",
+          "Table of 1, 2 and 3",
+          "Table of 4, 5 and 6",
+          "Table of 7, 8 and 9",
+          "Order doesn't matter",
+          "Grouping doesn't matter",
+          "0 and 1 in multiplying and dividing",
+          "The unknown in multiplying and dividing",
+          "Times more, times fewer"
+        ]
+      ],
+      ["Measuring", ["Units of length", "Hours and minutes", "Armenian money"]],
+      [
+        "Geometry and data",
+        ["Segments and broken lines", "Triangle, square, rectangle", "Splitting shapes", "Shapes on solids", "Bar charts", "Statements"]
+      ],
+      ["Three-digit numbers", ["Numbers to 1,000"]]
     ]
-   ],
-   [
-    "Multiplying and dividing",
-    [
-     "What multiplying is",
-     "What dividing is",
-     "Multiplying and dividing belong together",
-     "Table of 1, 2 and 3",
-     "Table of 4, 5 and 6",
-     "Table of 7, 8 and 9",
-     "Order doesn't matter",
-     "Grouping doesn't matter",
-     "0 and 1 in multiplying and dividing",
-     "The unknown in multiplying and dividing",
-     "Times more, times fewer"
-    ]
-   ],
-   [
-    "Measuring",
-    [
-     "Units of length",
-     "Hours and minutes",
-     "Armenian money"
-    ]
-   ],
-   [
-    "Geometry and data",
-    [
-     "Segments and broken lines",
-     "Triangle, square, rectangle",
-     "Splitting shapes",
-     "Shapes on solids",
-     "Bar charts",
-     "Statements"
-    ]
-   ],
-   [
-    "Three-digit numbers",
-    [
-     "Numbers to 1,000"
-    ]
-   ]
-  ]
- ],
- [
-  "Grade 3: Large numbers",
+  ],
   [
-   [
-    "Large numbers",
+    "Grade 3: Large numbers",
     [
-     "Four to six digits",
-     "Comparing and rounding large numbers",
-     "Armenian numerals",
-     "Roman numerals",
-     "First symmetry"
+      ["Large numbers", ["Four to six digits", "Comparing and rounding large numbers", "Armenian numerals", "Roman numerals", "First symmetry"]],
+      [
+        "Operations",
+        [
+          "Adding and subtracting large numbers",
+          "Times 10, 100 and 1,000",
+          "Multiplying by one digit",
+          "Dividing by one digit",
+          "Remainders",
+          "Order of operations",
+          "Laws of adding and multiplying",
+          "The unknown part",
+          "Even and odd",
+          "Units of length, mass and time",
+          "Estimate, then measure",
+          "Perimeter",
+          "Box and pyramid",
+          "Price, quantity, cost",
+          "Smart shopping"
+        ]
+      ],
+      [
+        "Data and problems",
+        ["True and false", "Collecting data", "Patterns", "All the possibilities", "Algorithms", "Taking a problem apart", "Puzzles"]
+      ]
     ]
-   ],
-   [
-    "Operations",
-    [
-     "Adding and subtracting large numbers",
-     "Times 10, 100 and 1,000",
-     "Multiplying by one digit",
-     "Dividing by one digit",
-     "Remainders",
-     "Order of operations",
-     "Laws of adding and multiplying",
-     "The unknown part",
-     "Even and odd",
-     "Units of length, mass and time",
-     "Estimate, then measure",
-     "Perimeter",
-     "Box and pyramid",
-     "Price, quantity, cost",
-     "Smart shopping"
-    ]
-   ],
-   [
-    "Data and problems",
-    [
-     "True and false",
-     "Collecting data",
-     "Patterns",
-     "All the possibilities",
-     "Algorithms",
-     "Taking a problem apart",
-     "Puzzles"
-    ]
-   ]
-  ]
- ],
- [
-  "Grade 4: Operations, parts and speed",
+  ],
   [
-   [
-    "Operations",
+    "Grade 4: Operations, parts and speed",
     [
-     "Classes and places",
-     "Longer expressions",
-     "Multiplying by two and three digits",
-     "Dividing by two and three digits",
-     "The unknown part",
-     "Divisible by 2, 5 and 10 (extra)"
+      [
+        "Operations",
+        [
+          "Classes and places",
+          "Longer expressions",
+          "Multiplying by two and three digits",
+          "Dividing by two and three digits",
+          "The unknown part",
+          "Divisible by 2, 5 and 10 (extra)"
+        ]
+      ],
+      ["Fractions", ["Part and whole", "Same bottom number", "Same top number", "A part of a number", "The number from its part"]],
+      [
+        "Quantities",
+        [
+          "Distance, time, speed",
+          "Solving and making problems",
+          "Area",
+          "Measuring length",
+          "Converting distance and mass",
+          "Centuries and years",
+          "Time between events",
+          "My budget",
+          "Coin and die",
+          "Data and patterns"
+        ]
+      ]
     ]
-   ],
-   [
-    "Fractions",
-    [
-     "Part and whole",
-     "Same bottom number",
-     "Same top number",
-     "A part of a number",
-     "The number from its part"
-    ]
-   ],
-   [
-    "Quantities",
-    [
-     "Distance, time, speed",
-     "Solving and making problems",
-     "Area",
-     "Measuring length",
-     "Converting distance and mass",
-     "Centuries and years",
-     "Time between events",
-     "My budget",
-     "Coin and die",
-     "Data and patterns"
-    ]
-   ]
-  ]
- ],
- [
-  "Grade 5: Divisibility and fractions",
+  ],
   [
-   [
-    "Natural numbers",
+    "Grade 5: Divisibility and fractions",
     [
-     "Place value",
-     "Laws of adding and multiplying",
-     "All four operations",
-     "Comparing incomes",
-     "Units"
+      ["Natural numbers", ["Place value", "Laws of adding and multiplying", "All four operations", "Comparing incomes", "Units"]],
+      [
+        "Measuring and geometry",
+        [
+          "Line, ray, segment",
+          "Number ray",
+          "Circle",
+          "Measuring angles",
+          "Polygons",
+          "Area of a rectangle",
+          "Box and cube",
+          "Volume of a box",
+          "Splitting areas and volumes (extra)"
+        ]
+      ],
+      [
+        "Divisibility",
+        [
+          "Factors and multiples",
+          "Rules for 2, 5 and 10",
+          "Rules for 3, 9 and 4",
+          "Prime numbers",
+          "Greatest common divisor",
+          "Least common multiple",
+          "Reading a fraction"
+        ]
+      ],
+      ["Fractions", ["Equal fractions", "Common denominator", "Adding and subtracting fractions", "Multiplying fractions", "Dividing fractions"]],
+      ["Mixed numbers", ["What a mixed number is", "Adding and subtracting mixed numbers", "Multiplying and dividing mixed numbers", "Average"]]
     ]
-   ],
-   [
-    "Measuring and geometry",
-    [
-     "Line, ray, segment",
-     "Number ray",
-     "Circle",
-     "Measuring angles",
-     "Polygons",
-     "Area of a rectangle",
-     "Box and cube",
-     "Volume of a box",
-     "Splitting areas and volumes (extra)"
-    ]
-   ],
-   [
-    "Divisibility",
-    [
-     "Factors and multiples",
-     "Rules for 2, 5 and 10",
-     "Rules for 3, 9 and 4",
-     "Prime numbers",
-     "Greatest common divisor",
-     "Least common multiple",
-     "Reading a fraction"
-    ]
-   ],
-   [
-    "Fractions",
-    [
-     "Equal fractions",
-     "Common denominator",
-     "Adding and subtracting fractions",
-     "Multiplying fractions",
-     "Dividing fractions"
-    ]
-   ],
-   [
-    "Mixed numbers",
-    [
-     "What a mixed number is",
-     "Adding and subtracting mixed numbers",
-     "Multiplying and dividing mixed numbers",
-     "Average"
-    ]
-   ]
-  ]
- ],
- [
-  "Grade 6: Below zero, percents and decimals",
+  ],
   [
-   [
-    "Ratio, proportion, percent",
+    "Grade 6: Below zero, percents and decimals",
     [
-     "Letters in expressions",
-     "Ratio",
-     "Dividing in a ratio",
-     "Proportion",
-     "Direct proportion",
-     "Inverse proportion",
-     "Percent",
-     "Percent more, percent less",
-     "Scale",
-     "Symmetry"
+      [
+        "Ratio, proportion, percent",
+        [
+          "Letters in expressions",
+          "Ratio",
+          "Dividing in a ratio",
+          "Proportion",
+          "Direct proportion",
+          "Inverse proportion",
+          "Percent",
+          "Percent more, percent less",
+          "Scale",
+          "Symmetry"
+        ]
+      ],
+      ["Data and chance", ["Charts and graphs", "Probability", "Number patterns", "Family budget", "Statements and puzzles"]],
+      [
+        "Whole numbers with negatives",
+        ["Below zero", "Absolute value", "Adding and subtracting negatives", "Multiplying and dividing negatives", "Coordinate plane"]
+      ],
+      [
+        "Rational numbers and equations",
+        ["Rational numbers", "Operations with rational numbers", "Opening brackets", "Equations", "Problems with equations"]
+      ],
+      [
+        "Decimals",
+        [
+          "What a decimal is",
+          "Decimals and fractions",
+          "Rounding",
+          "Adding and subtracting decimals",
+          "Multiplying decimals",
+          "Dividing decimals",
+          "Units with decimals"
+        ]
+      ]
     ]
-   ],
-   [
-    "Data and chance",
-    [
-     "Charts and graphs",
-     "Probability",
-     "Number patterns",
-     "Family budget",
-     "Statements and puzzles"
-    ]
-   ],
-   [
-    "Whole numbers with negatives",
-    [
-     "Below zero",
-     "Absolute value",
-     "Adding and subtracting negatives",
-     "Multiplying and dividing negatives",
-     "Coordinate plane"
-    ]
-   ],
-   [
-    "Rational numbers and equations",
-    [
-     "Rational numbers",
-     "Operations with rational numbers",
-     "Opening brackets",
-     "Equations",
-     "Problems with equations"
-    ]
-   ],
-   [
-    "Decimals",
-    [
-     "What a decimal is",
-     "Decimals and fractions",
-     "Rounding",
-     "Adding and subtracting decimals",
-     "Multiplying decimals",
-     "Dividing decimals",
-     "Units with decimals"
-    ]
-   ]
-  ]
- ],
- [
-  "Grade 7: Algebra begins",
+  ],
   [
-   [
-    "Algebra",
+    "Grade 7: Algebra begins",
     [
-     "Expressions with letters",
-     "Powers",
-     "Monomials",
-     "Adding polynomials",
-     "Multiplying polynomials",
-     "Linear equations",
-     "Percent problems",
-     "Word problems",
-     "Simple interest",
-     "Square formulas",
-     "Cube formulas",
-     "Factorising",
-     "Sets",
-     "What a function is",
-     "Proportion and linear graphs",
-     "Direct and inverse proportion",
-     "Stem-and-leaf charts",
-     "Probability",
-     "Currencies"
+      [
+        "Algebra",
+        [
+          "Expressions with letters",
+          "Powers",
+          "Monomials",
+          "Adding polynomials",
+          "Multiplying polynomials",
+          "Linear equations",
+          "Percent problems",
+          "Word problems",
+          "Simple interest",
+          "Square formulas",
+          "Cube formulas",
+          "Factorising",
+          "Sets",
+          "What a function is",
+          "Proportion and linear graphs",
+          "Direct and inverse proportion",
+          "Stem-and-leaf charts",
+          "Probability",
+          "Currencies"
+        ]
+      ],
+      [
+        "Geometry",
+        [
+          "Points, lines, segments",
+          "Angles",
+          "Equal figures",
+          "Midpoint, bisector, perpendicular",
+          "Triangles",
+          "What a proof is",
+          "Equal triangles",
+          "Medians, bisectors, heights",
+          "Isosceles triangle",
+          "Circle and its parts",
+          "Compass and ruler",
+          "Parallel lines",
+          "Angles of a triangle",
+          "Longer side, larger angle",
+          "Triangle inequality",
+          "Right triangles",
+          "Distance",
+          "Points at equal distance",
+          "Harder proofs (extra)"
+        ]
+      ]
     ]
-   ],
-   [
-    "Geometry",
-    [
-     "Points, lines, segments",
-     "Angles",
-     "Equal figures",
-     "Midpoint, bisector, perpendicular",
-     "Triangles",
-     "What a proof is",
-     "Equal triangles",
-     "Medians, bisectors, heights",
-     "Isosceles triangle",
-     "Circle and its parts",
-     "Compass and ruler",
-     "Parallel lines",
-     "Angles of a triangle",
-     "Longer side, larger angle",
-     "Triangle inequality",
-     "Right triangles",
-     "Distance",
-     "Points at equal distance",
-     "Harder proofs (extra)"
-    ]
-   ]
-  ]
- ],
- [
-  "Grade 8: Roots, quadratics and Pythagoras",
+  ],
   [
-   [
-    "Algebra",
+    "Grade 8: Roots, quadratics and Pythagoras",
     [
-     "Two equations, two unknowns",
-     "How many solutions?",
-     "Problems with systems",
-     "Whole exponents",
-     "Rational expressions",
-     "Compound interest",
-     "Repeating decimals",
-     "Irrational and real numbers",
-     "Comparing and rounding real numbers",
-     "Square roots",
-     "Quadratic equations",
-     "Vieta's theorem",
-     "Factorising a quadratic",
-     "Problems with quadratics",
-     "Linear inequalities",
-     "Systems of inequalities",
-     "Equations with absolute value",
-     "Equations with roots",
-     "Inequalities with absolute value and roots (extra)",
-     "Mean, median, mode, range",
-     "Cumulative frequency and quartiles",
-     "Geometric probability",
-     "Chance and money"
+      [
+        "Algebra",
+        [
+          "Two equations, two unknowns",
+          "How many solutions?",
+          "Problems with systems",
+          "Whole exponents",
+          "Rational expressions",
+          "Compound interest",
+          "Repeating decimals",
+          "Irrational and real numbers",
+          "Comparing and rounding real numbers",
+          "Square roots",
+          "Quadratic equations",
+          "Vieta's theorem",
+          "Factorising a quadratic",
+          "Problems with quadratics",
+          "Linear inequalities",
+          "Systems of inequalities",
+          "Equations with absolute value",
+          "Equations with roots",
+          "Inequalities with absolute value and roots (extra)",
+          "Mean, median, mode, range",
+          "Cumulative frequency and quartiles",
+          "Geometric probability",
+          "Chance and money"
+        ]
+      ],
+      [
+        "Geometry",
+        [
+          "Angles of a polygon",
+          "Parallelogram",
+          "Rectangle and square",
+          "Rhombus",
+          "Thales' theorem",
+          "Trapezium",
+          "Symmetry",
+          "Areas",
+          "Bisector of a triangle",
+          "Pythagoras",
+          "Similar triangles",
+          "Perimeters and areas of similar triangles",
+          "Midlines and medians",
+          "Proportions in a right triangle",
+          "Sine, cosine, tangent, cotangent",
+          "Heights you can't reach",
+          "Coordinates",
+          "Equations of a line and a circle",
+          "What a vector is",
+          "Operations with vectors",
+          "Coordinates of a vector",
+          "Harder proofs (extra)"
+        ]
+      ]
     ]
-   ],
-   [
-    "Geometry",
-    [
-     "Angles of a polygon",
-     "Parallelogram",
-     "Rectangle and square",
-     "Rhombus",
-     "Thales' theorem",
-     "Trapezium",
-     "Symmetry",
-     "Areas",
-     "Bisector of a triangle",
-     "Pythagoras",
-     "Similar triangles",
-     "Perimeters and areas of similar triangles",
-     "Midlines and medians",
-     "Proportions in a right triangle",
-     "Sine, cosine, tangent, cotangent",
-     "Heights you can't reach",
-     "Coordinates",
-     "Equations of a line and a circle",
-     "What a vector is",
-     "Operations with vectors",
-     "Coordinates of a vector",
-     "Harder proofs (extra)"
-    ]
-   ]
-  ]
- ],
- [
-  "Grade 9: Functions, progressions and circles",
+  ],
   [
-   [
-    "Algebra",
+    "Grade 9: Functions, progressions and circles",
     [
-     "Rational equations",
-     "Problems with rational equations",
-     "Systems of equations",
-     "Polynomials and Bézout's theorem",
-     "Functions and their graphs",
-     "Root, absolute value and k/x",
-     "Quadratic function",
-     "Moving a graph (extra)",
-     "Quadratic inequalities",
-     "Rational inequalities",
-     "Mixed systems",
-     "Sequences",
-     "Arithmetic progression",
-     "Geometric progression",
-     "Endless geometric progression",
-     "Loans",
-     "Independent and dependent events",
-     "Standard deviation",
-     "Histograms",
-     "Budget with statistics"
+      [
+        "Algebra",
+        [
+          "Rational equations",
+          "Problems with rational equations",
+          "Systems of equations",
+          "Polynomials and Bézout's theorem",
+          "Functions and their graphs",
+          "Root, absolute value and k/x",
+          "Quadratic function",
+          "Moving a graph (extra)",
+          "Quadratic inequalities",
+          "Rational inequalities",
+          "Mixed systems",
+          "Sequences",
+          "Arithmetic progression",
+          "Geometric progression",
+          "Endless geometric progression",
+          "Loans",
+          "Independent and dependent events",
+          "Standard deviation",
+          "Histograms",
+          "Budget with statistics"
+        ]
+      ],
+      [
+        "Geometry",
+        [
+          "Lines and circles",
+          "Circle and tangent",
+          "Chords",
+          "Inscribed angles",
+          "Special points of a triangle",
+          "Inscribed and circumscribed figures",
+          "Trigonometry to 180°",
+          "Sine theorem",
+          "Cosine theorem",
+          "Area from an angle",
+          "Heron's formula",
+          "Scalar product",
+          "Regular polygons",
+          "Length of a circle and an arc",
+          "Area of a circle and a sector",
+          "Harder proofs (extra)"
+        ]
+      ]
     ]
-   ],
-   [
-    "Geometry",
-    [
-     "Lines and circles",
-     "Circle and tangent",
-     "Chords",
-     "Inscribed angles",
-     "Special points of a triangle",
-     "Inscribed and circumscribed figures",
-     "Trigonometry to 180°",
-     "Sine theorem",
-     "Cosine theorem",
-     "Area from an angle",
-     "Heron's formula",
-     "Scalar product",
-     "Regular polygons",
-     "Length of a circle and an arc",
-     "Area of a circle and a sector",
-     "Harder proofs (extra)"
-    ]
-   ]
-  ]
- ],
- [
-  "Grade 10: Trigonometry and space",
+  ],
   [
-   [
-    "Basic",
+    "Grade 10: Trigonometry and space",
     [
-     "Real numbers, powers and roots",
-     "Interest, taxes and income",
-     "Properties of a function",
-     "Linear and quadratic functions",
-     "Moving a graph",
-     "Degrees and radians",
-     "First trigonometry",
-     "Simple trigonometric equations",
-     "Describing data",
-     "Statistics and surveys",
-     "Lines and planes in space",
-     "Parallel to a plane",
-     "Perpendicular to a plane",
-     "Polygons and polyhedra",
-     "Pyramid and parallelepiped"
+      [
+        "Basic",
+        [
+          "Real numbers, powers and roots",
+          "Interest, taxes and income",
+          "Properties of a function",
+          "Linear and quadratic functions",
+          "Moving a graph",
+          "Degrees and radians",
+          "First trigonometry",
+          "Simple trigonometric equations",
+          "Describing data",
+          "Statistics and surveys",
+          "Lines and planes in space",
+          "Parallel to a plane",
+          "Perpendicular to a plane",
+          "Polygons and polyhedra",
+          "Pyramid and parallelepiped"
+        ]
+      ],
+      [
+        "Advanced",
+        [
+          "Real powers and roots",
+          "Radians and the unit circle",
+          "Trigonometric formulas",
+          "Trigonometric functions",
+          "Arcsine and its family",
+          "Trigonometric equations",
+          "Studying a function",
+          "Combining and moving functions",
+          "Inverse functions",
+          "Prices, taxes and income",
+          "Dependent and independent events",
+          "Discrete random variables",
+          "Chance and money",
+          "Axioms of space",
+          "Skew lines",
+          "Parallel lines and planes",
+          "Perpendicular lines and planes",
+          "Distances in space",
+          "Angles between planes",
+          "Box and cube",
+          "Prisms and pyramids",
+          "Cross-sections"
+        ]
+      ]
     ]
-   ],
-   [
-    "Advanced",
-    [
-     "Real powers and roots",
-     "Radians and the unit circle",
-     "Trigonometric formulas",
-     "Trigonometric functions",
-     "Arcsine and its family",
-     "Trigonometric equations",
-     "Studying a function",
-     "Combining and moving functions",
-     "Inverse functions",
-     "Prices, taxes and income",
-     "Dependent and independent events",
-     "Discrete random variables",
-     "Chance and money",
-     "Axioms of space",
-     "Skew lines",
-     "Parallel lines and planes",
-     "Perpendicular lines and planes",
-     "Distances in space",
-     "Angles between planes",
-     "Box and cube",
-     "Prisms and pyramids",
-     "Cross-sections"
-    ]
-   ]
-  ]
- ],
- [
-  "Grade 11: Logarithms, change and round solids",
+  ],
   [
-   [
-    "Basic",
+    "Grade 11: Logarithms, change and round solids",
     [
-     "Equations and inequalities",
-     "Exponential functions",
-     "Exponential equations and inequalities",
-     "Logarithms",
-     "Logarithmic equations and inequalities",
-     "Debts, savings, investments",
-     "Sets",
-     "Combinations",
-     "Reading charts",
-     "Scatter plots",
-     "Probability trees",
-     "Areas",
-     "Surface of a prism and a pyramid",
-     "Surface of a cylinder, cone and sphere"
+      [
+        "Basic",
+        [
+          "Equations and inequalities",
+          "Exponential functions",
+          "Exponential equations and inequalities",
+          "Logarithms",
+          "Logarithmic equations and inequalities",
+          "Debts, savings, investments",
+          "Sets",
+          "Combinations",
+          "Reading charts",
+          "Scatter plots",
+          "Probability trees",
+          "Areas",
+          "Surface of a prism and a pyramid",
+          "Surface of a cylinder, cone and sphere"
+        ]
+      ],
+      [
+        "Advanced",
+        [
+          "Power functions",
+          "Exponential functions, equations and inequalities",
+          "Logarithmic functions, equations and inequalities",
+          "Debts, savings, investments: harder",
+          "Sequences",
+          "Limits",
+          "The number e",
+          "Continuous functions",
+          "The derivative",
+          "Uses of the derivative",
+          "Conditional probability",
+          "Normal distribution",
+          "Cylinder, cone, sphere",
+          "Sphere and plane",
+          "Vectors and coordinates in space",
+          "Equations in space",
+          "Transformations"
+        ]
+      ]
     ]
-   ],
-   [
-    "Advanced",
-    [
-     "Power functions",
-     "Exponential functions, equations and inequalities",
-     "Logarithmic functions, equations and inequalities",
-     "Debts, savings, investments: harder",
-     "Sequences",
-     "Limits",
-     "The number e",
-     "Continuous functions",
-     "The derivative",
-     "Uses of the derivative",
-     "Conditional probability",
-     "Normal distribution",
-     "Cylinder, cone, sphere",
-     "Sphere and plane",
-     "Vectors and coordinates in space",
-     "Equations in space",
-     "Transformations"
-    ]
-   ]
-  ]
- ],
- [
-  "Grade 12: Proof, integrals and volumes",
+  ],
   [
-   [
-    "Basic",
+    "Grade 12: Proof, integrals and volumes",
     [
-     "Statements",
-     "And, or",
-     "Proof",
-     "Necessary and sufficient",
-     "Drawing conclusions",
-     "What volume is",
-     "Volume of a prism and a pyramid",
-     "Volume of a cylinder, cone and sphere"
+      [
+        "Basic",
+        [
+          "Statements",
+          "And, or",
+          "Proof",
+          "Necessary and sufficient",
+          "Drawing conclusions",
+          "What volume is",
+          "Volume of a prism and a pyramid",
+          "Volume of a cylinder, cone and sphere"
+        ]
+      ],
+      [
+        "Advanced",
+        [
+          "Equations with roots and absolute values",
+          "Harder equations and inequalities",
+          "Parameters",
+          "Antiderivative and indefinite integral",
+          "Definite integral",
+          "Areas and volumes by integral (extra)",
+          "Sets and subsets",
+          "Combinations and the binomial formula",
+          "Probability by counting",
+          "Normal distribution",
+          "Volumes of flat-faced solids",
+          "Volumes of round solids",
+          "Combined solids"
+        ]
+      ]
     ]
-   ],
-   [
-    "Advanced",
-    [
-     "Equations with roots and absolute values",
-     "Harder equations and inequalities",
-     "Parameters",
-     "Antiderivative and indefinite integral",
-     "Definite integral",
-     "Areas and volumes by integral (extra)",
-     "Sets and subsets",
-     "Combinations and the binomial formula",
-     "Probability by counting",
-     "Normal distribution",
-     "Volumes of flat-faced solids",
-     "Volumes of round solids",
-     "Combined solids"
-    ]
-   ]
   ]
- ]
 ]

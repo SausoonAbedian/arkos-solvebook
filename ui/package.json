@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "test": "vitest run"
+    "test": "vitest run",
+    "sample": "vite build --logLevel error --ssr sample/main.js --outDir node_modules/.sample --emptyOutDir && npm run build --silent && node node_modules/.sample/main.js"
   },
   "dependencies": {
     "pdfjs-dist": "^6.5.438",
