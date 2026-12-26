@@ -108,7 +108,8 @@ export function H1({ children }: { children: string }) {
 const TABS: [Page["p"], string, string][] = [
   ["home", "Home", "house"],
   ["sheets", "My sheets", "files"],
-  ["bank", "Problem bank", "layers"],
+  ["bank", "Problems", "layers"],
+  ["curs", "Curriculums", "book-open"],
   ["progress", "Progress", "chart-column"],
   ["settings", "Settings", "settings"],
 ];

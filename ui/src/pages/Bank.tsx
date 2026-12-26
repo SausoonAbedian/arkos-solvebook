@@ -1,15 +1,29 @@
 import { useState, type ReactNode } from "react";
-import { Btn, Entry, Head, Icon, Menu, Plate, Seg, Sign, Socket, Sq, useGo, type Page, H1 } from "../look/ui";
+import { Arrow, Btn, Entry, Head, Icon, Menu, Plate, Sign, Socket, Sq, useGo, type Page, H1 } from "../look/ui";
 import { CURS, TOP, drop, groupsOf, inside, many, moveGroup, pathTo, put, under, type Group } from "../model";
 import { bank, change, db, needsAi, newId, tell, undoable, useDb } from "../store";
 import { here, lookup, named } from "../find";
 import { Crumbs, Dots, Finder, GroupRow, NameField, Pages, ProblemRow, Stepper, draggable, dropOn, useClosed, useView, type Seen } from "./Tree";
 import { ask } from "../ask";
 
+/** The two pages of the Problem bank, each with a tab of its own. */
+type Tab = "bank" | "curs";
 /** A page with a frame in the middle and a panel at the right, as beside a sheet. */
-export const Framed = ({ top, side, children, busy }: { top: ReactNode; side: ReactNode; children: ReactNode; busy?: boolean }) => (
+export const Framed = ({
+  on = "bank",
+  top,
+  side,
+  children,
+  busy,
+}: {
+  on?: Tab;
+  top: ReactNode;
+  side: ReactNode;
+  children: ReactNode;
+  busy?: boolean;
+}) => (
   <>
-    <Head on="bank" />
+    <Head on={on} />
     <main id="view">
       <div className="onep">
         <section className="work">
@@ -29,7 +43,7 @@ export const Framed = ({ top, side, children, busy }: { top: ReactNode; side: Re
     </main>
   </>
 );
-export const Back = ({ t = "Problem bank", to = { p: "bank" } }: { t?: string; to?: Page }) => {
+export const Back = ({ t = "Problems", to = { p: "bank" } }: { t?: string; to?: Page }) => {
   const go = useGo();
   return (
     <Btn c="quiet bk" i="chevron-left" onClick={() => go(to)}>
@@ -64,32 +78,19 @@ const Ways = ({ l, big }: { l: WayIn[]; big?: boolean }) => (
     ))}
   </div>
 );
-const Top = ({ on }: { on: "bank" | "curs" }) => {
-  const go = useGo();
-  return (
-    <div className="ptop btop">
-      <div>
-        <H1>Problem bank</H1>
-      </div>
-      <Seg
-        label="What to look at"
-        v={on}
-        of={[
-          ["bank", "Problems"],
-          ["curs", "Curriculums"],
-        ]}
-        set={(p) => go({ p })}
-      />{" "}
-      {/* prettier-ignore */}
-    </div>
-  );
-};
-const Page1 = ({ children }: { children: ReactNode }) => (
+const Page1 = ({ on, children }: { on: Tab; children: ReactNode }) => (
   <>
-    <Head on="bank" />
+    <Head on={on} />
     <main id="view">
       <div className="pagep scrolls">
-        <div className="wrapk">{children}</div>
+        <div className="wrapk">
+          <div className="ptop btop">
+            <H1>Problem bank</H1>
+            <Arrow />
+            <H1>{on == "bank" ? "Problems" : "Curriculums"}</H1>
+          </div>
+          {children}
+        </div>
       </div>
     </main>
   </>
@@ -477,8 +478,7 @@ export function Bank({ at = TOP }: { at?: number }) {
     ["open", "orange", "From a file", "A picture, PDF, Word or LaTeX", () => go({ p: "file" }), "ai"],
   ];
   return (
-    <Page1>
-      <Top on="bank" />
+    <Page1 on="bank">
       {empty ? (
         <div className="bempty">
           <h2>Your bank is empty</h2>
@@ -567,8 +567,7 @@ export function Curriculums({ at = CURS }: { at?: number }) {
     )),
   ];
   return (
-    <Page1>
-      <Top on="curs" />
+    <Page1 on="curs">
       <Ways l={ways} />
       <div id="finder">
         <Finder root={root} v={v} hint="Find in curriculums" />
@@ -612,6 +611,7 @@ export function Designer({ at = CURS }: { at?: number }) {
     n = inside(x).length;
   return (
     <Framed
+      on="curs"
       top={
         <>
           <Btn c="quiet bk" i="chevron-left" onClick={leave}>

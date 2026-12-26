@@ -154,3 +154,13 @@
 .keyrow .ainame {
   flex: 0 1 220px;
 }
+.ptop.btop {
+  gap: 4px;
+  justify-content: flex-start;
+}
+.handmade .btop > .arrowp {
+  width: 22px;
+  height: 22px;
+  margin: 0 12px 0 2px;
+  translate: 0 -7px;
+}

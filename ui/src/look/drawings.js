@@ -15,9 +15,10 @@ const INK = {
   red: [222, 88, 76],
   sky: [112, 152, 208],
   slate: [84, 102, 94],
+  rose: [196, 48, 112],
 };
 /** The same colors, dark enough for light words on them. */
-const DEEP = { blue: [34, 84, 196], orange: [174, 68, 8], violet: [102, 58, 196], slate: [74, 90, 83], green: [14, 112, 58] };
+const DEEP = { blue: [34, 84, 196], orange: [174, 68, 8], violet: [102, 58, 196], slate: [74, 90, 83], rose: [168, 36, 94], green: [14, 112, 58] };
 /** A short link to a picture. As a data URL it would be long, and the browser would read all of it again for every element that has it: opening Progress took 0.25 s. */
 const link = (c) => {
   const b = atob(c.toDataURL().split(",")[1]);
@@ -544,6 +545,7 @@ const between = () =>
 const HAND = {
   a: "8.4|7.3,7.4 4.7,9 1.3,6.8 .9,2.8 3.1,.1 5.9,1.9 7.3,5.6|7.4,8.8 7.1,3 7.7,.7 8.9,.5",
   b: "8.4|1.1,14.4 1,7 1.1,.4|1.1,5.2 3.7,8.8 7,7.4 7.6,3.6 5,.1 1.2,1.3",
+  c: "7.2|6.8,7.2 4.6,9 1.5,6.9 1,2.8 3.6,0 7,1.5",
   e: "8|1.3,4.8 7.2,5.5 6.7,8.2 4.1,9.1 1.1,6.5 1.1,2.5 3.9,0 7.6,1.7",
   g: "8.6|7.3,7.4 4.7,9 1.3,6.9 .9,3 3.1,.5 5.9,2 7.3,5.6|7.4,8.8 7.3,1 6.7,-3.8 3.7,-5.2 .8,-3.5",
   h: "8.2|1.2,14.4 1,7 1,0|1.1,5 3.7,8.8 6.4,7.8 6.9,4 7,0",
@@ -557,8 +559,10 @@ const HAND = {
   r: "6|1.1,9 1,0|1.1,5 3,8.3 5.7,8.9",
   s: "7.1|6.3,7.7 3.9,9.1 1.4,7.3 3.6,4.9 6.3,2.7 3.9,0 .7,1.4",
   t: "6.3|2.9,12.8 2.7,6 2.9,1.8 4.2,.1 6,.9|.2,8.7 5.9,9.2",
+  u: "8.4|1.1,8.8 1.2,3.4 3.3,.1 6,2.1 7.1,5.8|7.2,8.8 7,3 7.5,.7 8.6,.5",
   y: "8|1,8.9 2.5,4.6 4.4,1.3|7.4,9 4.4,.6 2.7,-3.6 .8,-5.2",
   A: "11.4|5.7,14.3 3.2,7.2 .5,0|5.6,14.3 8.2,7.2 10.9,0|2.3,4.9 9.2,5.2",
+  C: "10|9.1,11.8 6.5,14.2 2.8,12 1.1,7.2 2.2,2.3 5.7,0 9.3,2.2",
   H: "11.6|1.4,14.1 1.2,7 1.2,0|10.1,14.3 10,7 10.1,0|1.2,7.1 10,7.6",
   M: "14|1.9,14.1 1.4,7 1,0|1.9,14.1 6.7,4.3|6.7,4.3 11.8,14.3|11.8,14.3 12.3,7 12.9,0",
   P: "9.6|1.5,14 1.2,7 1.2,0|1.4,13.8 6.3,14 9,10.7 6.4,7 1.5,6.2",
@@ -698,6 +702,21 @@ const SIGN = {
         ].map((q) => at(...q)),
         o,
       );
+  },
+  curs(p, at, o) {
+    for (const s of [1, -1])
+      p.stroke(
+        [
+          [0, 5.8],
+          [3.6, 3.4],
+          [10.8, 3.2],
+          [10.8, 18.4],
+          [3.6, 18.6],
+          [0, 21],
+        ].map(([x, y]) => at(12 + s * x, y)),
+        o,
+      );
+    p.line(at(12, 5.8), at(12, 21), o);
   },
   progress(p, at, o) {
     p.stroke(
@@ -1262,7 +1281,7 @@ function lay() {
   }
 }
 
-const TABS = { home: "green", sheets: "blue", bank: "orange", progress: "violet", settings: "slate" },
+const TABS = { home: "green", sheets: "blue", bank: "orange", curs: "rose", progress: "violet", settings: "slate" },
   WAYS = { new: ["sheet", "blue"], bank: ["bank", "orange"], progress: ["week", "violet"] };
 /** The kit goes into the page once, as --pz-...: only what handmade.css uses. What every page needs comes before the first picture of the app; the shadings for what is pointed at (SOON) are drawn
      one after the other when the page stands, so that the app opens quickly. ready: when all of it is there. */
