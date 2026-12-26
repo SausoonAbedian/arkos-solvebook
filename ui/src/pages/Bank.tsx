@@ -1,10 +1,9 @@
 import { useState, type ReactNode } from "react";
 import { Arrow, Btn, Entry, Head, Icon, Menu, Plate, Sign, Socket, Sq, useGo, type Page, H1, Nav } from "../look/ui";
 import { CURS, TOP, drop, groupsOf, inside, many, moveGroup, pathTo, put, under, type Group } from "../model";
-import { bank, change, db, needsAi, newId, tell, undoable, useDb } from "../store";
+import { bank, change, db, needsAi, newId, undoable, useDb } from "../store";
 import { here, lookup, named } from "../find";
 import { Crumbs, Dots, Finder, GroupRow, NameField, Pages, ProblemRow, Stepper, draggable, dropOn, useClosed, useView, type Seen } from "./Tree";
-import { ask } from "../ask";
 
 /** A page with a frame in the middle and a panel at the right, as beside a sheet. */
 export const Framed = ({ top, side, children, busy }: { top: ReactNode; side: ReactNode; children: ReactNode; busy?: boolean }) => (
@@ -312,7 +311,6 @@ function Editable({ root, v, into, top }: { root: Group; v: Seen; into: (g: Grou
                 Add problems
               </Btn>
             )}
-            {cur && x != root && <Suggest g={x} />}
             {!(cur && x == root) && (
               <Btn c="quiet" i="folder-plus" onClick={() => add()}>
                 {x == root || isCur ? "New group" : "New subgroup"}
@@ -348,31 +346,6 @@ function Editable({ root, v, into, top }: { root: Group; v: Seen; into: (g: Grou
     </>
   );
 }
-/** AI chooses problems of the bank that fit into a group of a curriculum. They go in at once, with a way back. */
-function Suggest({ g }: { g: Group }) {
-  const [busy, setBusy] = useState(false);
-  const run = async () => {
-    const free = bank().filter((p) => !g.l.includes(p.no));
-    if (!free.length) return tell("The bank has no other problems yet.");
-    setBusy(true);
-    try {
-      const way = pathTo(db.curs, g.k)!.slice(1).map(named).join(" › "); // prettier-ignore
-      const { numbers } = await ask<{ numbers: number[] }>("suggest", `Group: ${way}\n\nProblems:\n${free.slice(0, 1500).map((p) => `${p.no}: ${p.t}`).join("\n")}`); // prettier-ignore
-      const nos = [...new Set(numbers)].filter((n) => free.some((p) => p.no == n));
-      if (!nos.length) tell("AI found no problem in the bank that fits here.");
-      else undoable(`AI put ${many(nos.length, "problem")} into “${named(g)}”.`, () => nos.forEach((n) => put(db.curs, n, g.k)));
-    } catch (e) {
-      tell((e as Error).message);
-    }
-    setBusy(false);
-  };
-  return (
-    <Btn c="quiet" i="sparkles" disabled={busy} onClick={run} {...needsAi()}>
-      {busy ? "Looking…" : "Problems from AI"}
-    </Btn>
-  );
-}
-
 /** Picking problems from the bank, right at the place where they are needed. */
 export function Picker({
   title,

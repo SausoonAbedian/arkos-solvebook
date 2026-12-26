@@ -68,7 +68,6 @@ function browser(): Door {
     solve: { steps: [{ kind: "formula", body: "x = \\frac{6}{4}", why: "Divide both sides by 4." }, { kind: "formula", body: "x = 1.5", why: "Work it out." }] }, // prettier-ignore
     problems: { problems: [1, 2, 3].map((i) => ({ name: `Missing side ${i}`, level: 2, steps: [{ kind: "text", body: `A right triangle has legs of ${3 * i} cm and ${4 * i} cm. How long is its third side?` }], end: `${5 * i}` })) }, // prettier-ignore
     curriculum: { name: "Five weeks of fractions", groups: [["Week 1: What a fraction is", 0], ["Halves, quarters and more", 1], ["Which one is bigger?", 1], ["Week 2: Adding", 0], ["The same bottom number", 1]].map(([name, depth]) => ({ name, depth })) }, // prettier-ignore
-    suggest: { numbers: [] },
   };
   return {
     load: async () =>

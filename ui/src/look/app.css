@@ -189,8 +189,8 @@
 .light.handmade :is(.btn.quiet:not(.sq), .btn.wide, .field) > .ico {
   color: var(--ink);
 }
-/* the solid signs, in the colors they have elsewhere: folders orange, AI green, to delete red */
-.handmade .btn:not(.sq) > .ico:is([data-i="plus"], [data-i^="folder-"], [data-i="sparkles"], [data-i="trash-2"]) {
+/* the solid signs, in the colors they have elsewhere: folders orange, to delete red */
+.handmade .btn:not(.sq) > .ico:is([data-i="plus"], [data-i^="folder-"], [data-i="trash-2"]) {
   width: 22px;
   height: 22px;
 }
@@ -199,9 +199,6 @@
 }
 .light.handmade :is(.btn.quiet, .menu button) > .ico[data-i^="folder-"] {
   color: #de6818;
-}
-.light.handmade .btn.quiet > .ico[data-i="sparkles"] {
-  color: var(--mint);
 }
 .light.handmade :is(.btn.del, .menu button) > .ico[data-i="trash-2"],
 .light.handmade .btn.del,
