@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Btn, Folder, H1, Head, Panel, Seg, Stat, useGo } from "../look/ui";
+import { crestP } from "../look/drawings.js";
+import { Btn, Folder, H1, Head, Panel, Seg, useGo } from "../look/ui";
 import { count, inside, many, percent, solved, stateOf, type Group } from "../model";
 import { bank, db, newSheet, useDb } from "../store";
 import { lookup, named } from "../find";
@@ -81,9 +82,12 @@ export function Progress() {
               </div>
               <Panel t="Solved">
                 <div className="noprog">
-                  <Stat c="no" t="No problems yet">
-                    They come from the Problem bank.
-                  </Stat>
+                  <div className="stat">
+                    <span className="aia">
+                      <img className="crestp" src={crestP()} alt="" />
+                    </span>
+                    <b>No problems yet</b>
+                  </div>
                   <Btn c="pri" i="plus" onClick={() => go({ p: "sheet", id: newSheet().id })}>
                     New sheet
                   </Btn>
