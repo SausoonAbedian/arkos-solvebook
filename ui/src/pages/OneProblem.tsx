@@ -109,6 +109,7 @@ export function OneProblem({ no, from }: { no: number; from: Page }) {
                     Edit
                   </Btn>
                   <Btn
+                    c="quiet del"
                     i="trash-2"
                     onClick={() => {
                       go(from);
