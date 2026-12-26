@@ -8,3 +8,5 @@ dist/
 .env
 *.log
 /.claude/
+# Sheets and backups are personal work
+*.arkos

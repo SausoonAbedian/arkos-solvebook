@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { door, type Ai } from "../door";
 import { Btn, Choice, Entry, H1, Head, Icon, Menu, Panel, Sq } from "../look/ui";
-import { bank, change, db, tell, useDb } from "../store";
+import { bank, change, db, removeAll, tell, useDb } from "../store";
 import { bringIn, packAll } from "./bundle";
 
 /** A key is all it takes: the company shows in how the key begins. Only an AI on this PC, or one the app doesn't know, needs its address too. */
@@ -73,6 +73,66 @@ function KeyForm({ id, was, go, cancel, done }: { id?: string; was?: string | nu
         </div>
       )}
     </>
+  );
+}
+
+/** Asks where the backup should go. False when there is none in the end. */
+const backUp = async () => {
+  // Sweden writes a date as 2026-12-27, and this is the day on this PC's clock
+  const name = `Solvebook ${new Date().toLocaleDateString("sv")}.arkos`,
+    saved = await door.saveFile({ name, data: packAll(), text: true }).catch((e: Error) => tell(e.message));
+  if (saved) tell("The backup is saved.");
+  return !!saved;
+};
+
+/** Removing everything asks for a backup first. If that backup is not saved, nothing is removed. */
+function RemoveAll() {
+  const [ask, setAsk] = useState(false),
+    [busy, setBusy] = useState(false);
+  const remove = () => {
+    removeAll();
+    setAsk(false);
+    tell("All your data is removed.");
+  };
+  if (!ask)
+    return (
+      <div className="mod">
+        <div className="mt">
+          <b>Remove all my data</b>
+          <small>Sheets, problems, curriculums and progress. Your AI models stay.</small>
+        </div>
+        <Btn c="quiet" onClick={() => setAsk(true)}>
+          Remove
+        </Btn>
+      </div>
+    );
+  return (
+    <div className="mod" role="alertdialog" aria-label="Do you want to back up first?" onKeyDown={(e) => e.key == "Escape" && setAsk(false)}>
+      <div className="mt">
+        <b>Do you want to back up first?</b>
+        <small>
+          Then everything is removed, and that can't be undone.
+          {Object.keys(db.drafts).length > 0 && " A problem you are still making is not in the backup. Save it first."}
+        </small>
+      </div>
+      <Btn
+        c="quiet"
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          if (await backUp()) remove();
+          setBusy(false);
+        }}
+      >
+        Yes, back up
+      </Btn>
+      <Btn c="quiet" disabled={busy} onClick={remove}>
+        No, just remove
+      </Btn>
+      <Btn c="quiet" disabled={busy} autoFocus onClick={() => setAsk(false)}>
+        Cancel
+      </Btn>
+    </div>
   );
 }
 
@@ -175,43 +235,39 @@ export function Settings() {
                 </div>
               </Panel>
               <Panel t="Backup">
-                <div className="mod">
-                  <div className="mt">
-                    <b>All my work in one file</b>
-                    <small>
-                      {db.sheets.length} sheets, {bank().length} problems, curriculums and progress. Not your AI keys.
-                    </small>
+                <div className="mods">
+                  <div className="mod">
+                    <div className="mt">
+                      <b>All my work in one file</b>
+                      <small>
+                        {db.sheets.length} sheets, {bank().length} problems, curriculums and progress. Not your AI keys.
+                      </small>
+                    </div>
+                    <Btn c="quiet" onClick={backUp}>
+                      Back up all my work
+                    </Btn>
+                    <Btn c="quiet" onClick={() => file.current!.click()}>
+                      Open a backup
+                    </Btn>
+                    <input
+                      ref={file}
+                      type="file"
+                      accept=".arkos"
+                      hidden
+                      onChange={async (e) => {
+                        const f = e.target.files?.[0];
+                        e.target.value = "";
+                        if (!f) return;
+                        try {
+                          bringIn(await f.text());
+                          tell("Everything in the file is now beside your work here.");
+                        } catch (x) {
+                          tell((x as Error).message);
+                        }
+                      }}
+                    />
                   </div>
-                  <Btn
-                    c="quiet"
-                    onClick={async () =>
-                      (await door
-                        .saveFile({ name: `Solvebook ${new Date().toISOString().slice(0, 10)}.arkos`, data: packAll(), text: true })
-                        .catch((e: Error) => tell(e.message))) && tell("The backup is saved.")
-                    }
-                  >
-                    Back up all my work
-                  </Btn>
-                  <Btn c="quiet" onClick={() => file.current!.click()}>
-                    Open a backup
-                  </Btn>
-                  <input
-                    ref={file}
-                    type="file"
-                    accept=".arkos"
-                    hidden
-                    onChange={async (e) => {
-                      const f = e.target.files?.[0];
-                      e.target.value = "";
-                      if (!f) return;
-                      try {
-                        bringIn(await f.text());
-                        tell("Everything in the file is now beside your work here.");
-                      } catch (x) {
-                        tell((x as Error).message);
-                      }
-                    }}
-                  />
+                  <RemoveAll />
                 </div>
               </Panel>
             </div>

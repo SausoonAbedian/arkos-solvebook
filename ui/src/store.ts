@@ -80,6 +80,22 @@ export function flush(): Promise<void> {
 beforeClosing(flush);
 
 const group = (n: string, kids: Group[] = []): Group => ({ k: newId(), n, l: [], kids });
+/** The curriculum that is there from the beginning. */
+const school = () =>
+  group(
+    "Armenian school",
+    (armenia as [string, [string, string[]][]][]).map(([n, l]) =>
+      group(
+        n,
+        l.map(([s, m]) =>
+          group(
+            s,
+            m.map((x) => group(x)),
+          ),
+        ),
+      ),
+    ),
+  );
 export async function load() {
   const [docs, ais] = await Promise.all([door.load(), door.ais()]);
   stored = docs;
@@ -94,28 +110,15 @@ export async function load() {
     else if (k == "next") db.next = d;
   }
   db.problems = new Map([...db.problems].sort((a, b) => a[0] - b[0]));
-  if (!docs.curriculums) {
-    const grades = armenia as [string, [string, string[]][]][];
-    change(() =>
-      db.curs.kids.push(
-        group(
-          "Armenian school",
-          grades.map(([n, l]) =>
-            group(
-              n,
-              l.map(([s, m]) =>
-                group(
-                  s,
-                  m.map((x) => group(x)),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  if (!docs.curriculums) change(() => db.curs.kids.push(school()));
 }
+/** Everything as on the first day. Only the AIs stay. */
+export const removeAll = () =>
+  change(() => {
+    Object.assign(db, { sheets: [], problems: new Map(), drafts: {} });
+    Object.assign(db.curs, { l: [], kids: [school()] });
+    Object.assign(db.groups, { l: [], kids: [] });
+  });
 
 /* ----- sheets ----- */
 export const byDate = (l: Sheet[]) => [...l].sort((a, b) => b.at.localeCompare(a.at));
