@@ -99,7 +99,6 @@ export function Progress() {
               <div className="ptop">
                 <div>
                   <H1>Progress</H1>
-                  <p>How much is solved. 100% is every problem.</p>
                 </div>
                 <div className="legend">
                   {STATES.map((t, i) => (
