@@ -76,31 +76,6 @@ function KeyForm({ id, was, go, cancel, done }: { id?: string; was?: string | nu
   );
 }
 
-/** What an AI is for, and how one gets a key. It stands in Settings until there is one. */
-function NoAi() {
-  const [how, setHow] = useState(false);
-  return (
-    <div>
-      <p>
-        The app works without an AI. With one it also checks your work, gives hints and makes problems. You bring the key; each check or hint costs a
-        few cents.
-      </p>
-      <button className="link" aria-expanded={how} onClick={() => setHow(!how)}>
-        Where do I get a key?
-      </button>
-      {how && (
-        <ol style={{ paddingLeft: 24, marginTop: 6 }}>
-          <li>
-            Open the website of an AI company, such as <b>platform.claude.com</b>, and sign in.
-          </li>
-          <li>Add some credit under Billing. $5 is enough to begin.</li>
-          <li>Create a key, copy it and paste it below.</li>
-        </ol>
-      )}
-    </div>
-  );
-}
-
 export function Settings() {
   const { ais } = useDb(),
     [menu, setMenu] = useState<string | null>(null),
@@ -138,7 +113,6 @@ export function Settings() {
               </div>
               <Panel t="AI">
                 <div className="mods">
-                  {!ais.length && <NoAi />}
                   {ais.map((a, i) => (
                     <div key={a.id} style={{ display: "contents" }}>
                       <div className={`mod ${i ? "" : "live"}`} style={{ zIndex: menu == a.id ? 5 : undefined }}>
