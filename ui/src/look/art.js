@@ -340,6 +340,11 @@ export const small = {
     ["a", "M22 3H42V11H22z"],
   ],
   pencil: SIGN.pen,
+  "file-up": [
+    ["h", "M10 2H35V21H54V62H10z"],
+    ["c", plus(32, 41, 13, 4)],
+    ["a", "M40 3L53 16H40z"],
+  ],
 };
 export const latch = `<g><path d="M-36,19L-28,3H28L36,19Z" fill="url(#hsteel)" stroke="#3f8a60" stroke-width=".9"/><rect class="bar-light" x="-20" y="9" width="40" height="3.4" rx="1.6"/></g>`;
 const slits = (t) =>

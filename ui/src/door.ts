@@ -118,7 +118,8 @@ function browser(): Door {
     ask: async ({ task, text, watch }) => {
       const a = structuredClone(SAY[task]) as { say: string; groups: { name: string; depth: number }[] },
         id = ++asked;
-      if (task == "curriculum" && text.includes("The curriculum now")) {
+      if (task == "curriculum" && text.endsWith("?")) a.say = "Because halves can be seen: cut an apple.";
+      else if (task == "curriculum" && text.includes("The curriculum now")) {
         a.say = "I added a small test at the end.";
         a.groups.push({ name: "Week 3: A small test", depth: 0 });
       }

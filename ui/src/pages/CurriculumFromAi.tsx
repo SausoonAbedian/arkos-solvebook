@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { askAloud, soFar, stopped } from "../ask";
 import { door } from "../door";
-import { Btn, Icon, Sq, Stat, useGo } from "../look/ui";
+import { crestP } from "../look/drawings.js";
+import { Btn, Head, Icon, Sq, useGo } from "../look/ui";
 import { Words } from "../math/Formula";
 import { textFromTex } from "../math/tex";
-import { many, type Group } from "../model";
+import type { Group } from "../model";
 import { change, db, needsAi, newId } from "../store";
-import { Back, Framed, Side } from "./Bank";
+import { Back } from "./Bank";
 
 export type Line = { name: string; depth: number };
 /** A flat list with depths becomes a tree. A depth can't jump by more than one. */
@@ -38,7 +39,7 @@ export function toggle(l: Line[], out: Set<number>, i: number): Set<number> {
 
 /** The curriculum as it is on the paper. fresh: which lines the last answer brought. */
 type Paper = { name: string; l: Line[]; out: Set<number>; fresh: Set<number> };
-type Turn = { me: string } | { say: string; thought: string; secs: number; bad?: boolean; was?: Paper; undone?: boolean };
+type Turn = { me: string } | { say: string; thought: string; secs: number; open: boolean; bad?: boolean; was?: Paper; undone?: boolean };
 type Doc = { name: string; text: string };
 const EMPTY: Paper = { name: "", l: [], out: new Set(), fresh: new Set() };
 
@@ -54,25 +55,21 @@ export const question = (p: Paper, talk: Turn[], doc: Doc | null, wish: string) 
     .join("\n\n");
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-/** What an AI thought. While it thinks its last lines are seen; later it is one line that can be opened. */
-function Thought({ t, secs }: { t: string; secs?: number }) {
-  const [open, setOpen] = useState(false),
-    at = useRef<HTMLParagraphElement>(null),
-    live = secs == null;
+/** What an AI thinks. While it thinks its last lines are seen; all of it can be opened and closed at any time. */
+function Thought({ t, now, open, set }: { t: string; now: string; open: boolean; set: (open: boolean) => void }) {
+  const at = useRef<HTMLParagraphElement>(null),
+    tail = now == "Thinking" && !open;
   useEffect(() => {
-    if (live && at.current) at.current.scrollTop = at.current.scrollHeight;
-  }, [t, live]);
-  if (!t) return null;
+    if (tail && at.current) at.current.scrollTop = at.current.scrollHeight;
+  }, [t, tail]);
   return (
     <div className="thought">
-      {!live && (
-        <button className="link" aria-expanded={open} onClick={() => setOpen(!open)}>
-          Thought for {secs < 60 ? `${secs} s` : clock(secs)}
-          <Icon k={open ? "chevron-up" : "chevron-down"} />
-        </button>
-      )}
-      {(live || open) && (
-        <p ref={at} className={live ? "live" : ""}>
+      <button className="link" aria-expanded={open} onClick={() => set(!open)}>
+        {tail ? "Show all it thinks" : now == "Thinking" ? "Show only the last lines" : now}
+        <Icon k={open ? "chevron-up" : "chevron-down"} />
+      </button>
+      {(tail || open) && (
+        <p ref={at} className={tail ? "live" : ""}>
           {t.trim()}
         </p>
       )}
@@ -80,7 +77,50 @@ function Thought({ t, secs }: { t: string; secs?: number }) {
   );
 }
 
-/** A curriculum is made and changed in a conversation at the right, and grows on the paper meanwhile. */
+/** What the AI says, with its small sign beside it. */
+const Its = ({ c = "", children }: { c?: string; children: ReactNode }) => (
+  <div className={`its ${c}`}>
+    <img className="itsa" src={crestP()} alt="AI" />
+    <div>{children}</div>
+  </div>
+);
+const line = (x: Line) => `${x.depth} ${x.name}`;
+/** The curriculum in the middle of the conversation. set: how it can be changed by hand, not while it is being written. */
+function Outline({ p, set }: { p: Paper; set?: (p: Paper) => void }) {
+  return (
+    <div className="outline">
+      {set && (
+        <label className="field cname">
+          <input aria-label="Name of the curriculum" value={p.name} onChange={(e) => set({ ...p, name: e.target.value })} />
+        </label>
+      )}
+      {p.l.map((x, i) => (
+        <div
+          key={i}
+          className={`tr d${x.depth} ${p.out.has(i) ? "out" : ""} ${p.fresh.has(i) ? "fresh" : ""}`}
+          style={{ "--d": x.depth } as CSSProperties}
+        >
+          <b>{x.name}</b>
+          {p.fresh.has(i) && <small>new</small>}
+          {set && (
+            <span className="tg">
+              <button
+                className={`tk ${p.out.has(i) ? "" : "on"}`}
+                aria-pressed={!p.out.has(i)}
+                aria-label={`Keep ${x.name}`}
+                onClick={() => set({ ...p, out: toggle(p.l, p.out, i) })}
+              >
+                {!p.out.has(i) && <Icon k="check" />}
+              </button>
+            </span>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** A curriculum is made and changed in one conversation: it stands under the answer that brought it, and grows there while it is written. */
 export function CurriculumFromAi() {
   const go = useGo(),
     file = useRef<HTMLInputElement>(null),
@@ -88,15 +128,21 @@ export function CurriculumFromAi() {
     [wish, setWish] = useState(""),
     [doc, setDoc] = useState<Doc | null>(null),
     [paper, setPaper] = useState(EMPTY),
+    // under which answer the curriculum stands
+    [place, setPlace] = useState(-1),
     [talk, setTalk] = useState<Turn[]>([]),
     [live, setLive] = useState<{ who: string; thought: string; text: string } | null>(null),
     [secs, setSecs] = useState(0),
+    // whether all of the thoughts are seen; an answer keeps it as it was while it came
+    [open, setOpen] = useState(false),
     [bad, setBad] = useState(""),
     busy = !!live,
     now = live && soFar(live.text),
-    shown = now?.groups.length ? { ...EMPTY, l: now.groups } : paper;
-  const here = useRef({ busy, on: true });
-  here.current.busy = busy;
+    kept = paper.l.filter((_, i) => !paper.out.has(i)).map(line),
+    // as long as only what is there already is written once more, it stays where it is
+    growing = !!now && now.groups.some((g, i) => line(g) != kept[i]);
+  const here = useRef({ busy, open, on: true });
+  Object.assign(here.current, { busy, open });
   useEffect(() => {
     here.current.on = true;
     return () => {
@@ -152,23 +198,25 @@ export function CurriculumFromAi() {
         });
       });
       const lines = a.groups.filter((g) => g.name.trim()),
-        before = paper.l.filter((_, i) => !paper.out.has(i)).map((x) => `${x.depth} ${x.name}`),
-        after = lines.map((x) => `${x.depth} ${x.name}`),
-        same = !lines.length || (after.join("\n") == before.join("\n") && a.name == paper.name);
-      if (!same && here.current.on)
+        after = lines.map(line),
+        same = !lines.length || (after.join("\n") == kept.join("\n") && a.name == paper.name);
+      if (!same && here.current.on) {
         setPaper({
           name: a.name,
           l: lines,
           out: new Set(),
-          fresh: new Set(before.length ? after.flatMap((x, i) => (before.includes(x) ? [] : [i])) : []),
+          fresh: new Set(kept.length ? after.flatMap((x, i) => (kept.includes(x) ? [] : [i])) : []),
         });
-      done({ say: a.say.trim() || "Done.", thought: l.thought, secs: took(), was: same ? undefined : paper });
+        setPlace(talk.length + 1);
+      }
+      done({ say: a.say.trim() || "Done.", thought: l.thought, secs: took(), open: here.current.open, was: same ? undefined : paper });
     } catch (e) {
-      done({ say: stopped(e) ? "Stopped." : (e as Error).message, thought: l.thought, secs: took(), bad: true });
+      done({ say: stopped(e) ? "Stopped." : (e as Error).message, thought: l.thought, secs: took(), open: here.current.open, bad: true });
     }
   };
   const undo = (i: number, was: Paper) => {
     setPaper(was);
+    setPlace(i);
     setTalk(talk.map((t, j) => (j == i ? { ...t, undone: true } : t)));
   };
   const keep = () => {
@@ -197,158 +245,135 @@ export function CurriculumFromAi() {
   const last = talk.findLastIndex((t) => !("me" in t) && !!t.was && !t.undone),
     left = paper.l.length - paper.out.size;
   return (
-    <Framed
-      busy={busy}
-      top={
-        <>
-          <Back t="Curriculums" to={{ p: "curs" }} />
-          <span className="plate">New curriculum from AI</span>
-          <span className="rule" />
-          {paper.l.length > 0 && (
-            <Btn c="quiet" i="check" style={{ color: "var(--ink)" }} disabled={busy || !left} onClick={keep}>
-              Keep this curriculum
-            </Btn>
-          )}
-        </>
-      }
-      side={
-        <Side t="Arkos AI">
-          <div className="talk scrolls" ref={said} role="log" aria-label="What was said">
-            {!talk.length && (
-              <Stat t="What should it cover?">Say it in your own words, or add a document. You can change everything afterwards by telling me.</Stat>
-            )}
-            {talk.map((t, i) =>
-              "me" in t ? (
-                <p className="mine" key={i}>
-                  {t.me}
-                </p>
-              ) : (
-                <div className={`its ${t.bad ? "bad" : ""} ${t.undone ? "undone" : ""}`} key={i}>
-                  <Thought t={t.thought} secs={t.secs} />
-                  <p>
-                    <Words row={textFromTex(t.say)} />
+    <>
+      <Head on="bank" />
+      <main id="view">
+        <div className="pagep">
+          <div className={`wrapk chatp ${talk.length ? "" : "begin"}`}>
+            <div className="chattop">
+              <Back t="Curriculums" to={{ p: "curs" }} />
+              <span className="plate">New curriculum from AI</span>
+              {paper.l.length > 0 && (
+                <Btn c="quiet" i="check" disabled={busy || !left} onClick={keep}>
+                  Keep this curriculum
+                </Btn>
+              )}
+            </div>
+            <div className="talk" ref={said} role="log" aria-label="The conversation">
+              {!talk.length && (
+                <Its>
+                  <b>What should it cover?</b>
+                  <p>Say it in your own words, or add a document. You can change everything afterwards by telling me.</p>
+                </Its>
+              )}
+              {talk.map((t, i) =>
+                "me" in t ? (
+                  <p className="mine" key={i}>
+                    {t.me}
                   </p>
-                  {i == last && !busy && (
-                    <Btn c="quiet" i="undo-2" onClick={() => undo(i, (t as { was: Paper }).was)}>
-                      Undo
-                    </Btn>
+                ) : (
+                  <Its key={i} c={`${t.bad ? "bad" : ""} ${t.undone ? "undone" : ""}`}>
+                    {t.thought ? (
+                      <Thought
+                        t={t.thought}
+                        now={`Thought for ${t.secs < 60 ? `${t.secs} s` : clock(t.secs)}`}
+                        open={t.open}
+                        set={(open) => setTalk(talk.map((x, j) => (j == i ? { ...t, open } : x)))}
+                      />
+                    ) : (
+                      !t.bad && <small>This AI sent no thoughts, only its answer.</small>
+                    )}
+                    {!t.undone && i == place && !growing && paper.l.length > 0 && <Outline p={paper} set={busy ? undefined : setPaper} />}
+                    <p>
+                      <Words row={textFromTex(t.say)} />
+                    </p>
+                    {t.undone && <small>Undone</small>}
+                    {t.undone && i == place && !growing && paper.l.length > 0 && <Outline p={paper} set={busy ? undefined : setPaper} />}
+                    {i == last && !busy && (
+                      <Btn c="quiet" i="undo-2" onClick={() => undo(i, (t as { was: Paper }).was)}>
+                        Undo
+                      </Btn>
+                    )}
+                    {t.bad && i == talk.length - 1 && !busy && (
+                      <Btn c="quiet" i="refresh-cw" onClick={() => void send((talk[i - 1] as { me: string }).me)}>
+                        Try again
+                      </Btn>
+                    )}
+                  </Its>
+                ),
+              )}
+              {live && now && (
+                <Its c="busy">
+                  <b role="status">
+                    {live.text ? "Writing" : live.thought ? "Thinking" : "Starting"}… {clock(secs)}
+                  </b>
+                  {live.thought && <Thought t={live.thought} now={live.text ? "What it thought" : "Thinking"} open={open} set={setOpen} />}
+                  {growing && (
+                    <Outline
+                      p={{
+                        ...EMPTY,
+                        l: now.groups,
+                        fresh: new Set(kept.length ? now.groups.flatMap((g, i) => (kept.includes(line(g)) ? [] : [i])) : []),
+                      }}
+                    />
                   )}
-                  {t.undone && <small>Undone</small>}
-                  {t.bad && i == talk.length - 1 && !busy && (
-                    <Btn c="quiet" i="refresh-cw" onClick={() => void send((talk[i - 1] as { me: string }).me)}>
-                      Try again
-                    </Btn>
+                  {now.say && (
+                    <p>
+                      <Words row={textFromTex(now.say)} />
+                    </p>
                   )}
-                </div>
-              ),
-            )}
-            {live && now && (
-              <div className="its">
-                <Stat c="busy" t={`${live.text ? "Writing" : live.thought ? "Thinking" : "Starting"}… ${clock(secs)}`}>
-                  {now.groups.length ? many(now.groups.length, "group") : live.who}
-                </Stat>
-                {!live.text && <Thought t={live.thought} />}
-                {now.say && (
-                  <p>
-                    <Words row={textFromTex(now.say)} />
-                  </p>
+                </Its>
+              )}
+            </div>
+            <div className="ask">
+              <textarea
+                rows={2}
+                autoFocus
+                aria-label={paper.l.length ? "What should change?" : "Describe the curriculum"}
+                placeholder={
+                  talk.length ? "What should I change?" : "Five weeks of fractions for my son, 10 years old, with a small test at the end."
+                }
+                value={wish}
+                onChange={(e) => setWish(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key != "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+                  e.preventDefault();
+                  void send();
+                }}
+              />
+              <div className="askb">
+                <Btn c="quiet" i="file-up" title="Word, TXT, MD or LaTeX" disabled={busy} onClick={() => file.current!.click()}>
+                  <span className="ell">{doc ? doc.name : "Add a document"}</span>
+                </Btn>
+                {doc && !busy && <Sq c="quiet" i="x" t="Remove the document" onClick={() => setDoc(null)} />}
+                <input
+                  ref={file}
+                  type="file"
+                  hidden
+                  accept=".docx,.txt,.md,.tex"
+                  onChange={(e) => (e.target.files?.[0] && void add(e.target.files[0]), (e.target.value = ""))}
+                />
+                {bad && (
+                  <span className="say-bad" role="alert">
+                    <Icon k="triangle-alert" />
+                    {bad}
+                  </span>
+                )}
+                {busy ? (
+                  <Btn c="quiet end" onClick={() => void door.stop()}>
+                    Stop
+                  </Btn>
+                ) : (
+                  <Btn c="quiet end" disabled={!wish.trim() && !doc} onClick={() => void send()} {...needsAi()}>
+                    {paper.l.length ? "Change it" : "Make it"}
+                    <Icon k="arrow-right" />
+                  </Btn>
                 )}
               </div>
-            )}
-          </div>
-          <div className="ask">
-            {doc && (
-              <span className="chip">
-                <span className="ell">{doc.name}</span>
-                <Sq c="quiet" i="x" t="Remove the document" onClick={() => setDoc(null)} />
-              </span>
-            )}
-            <textarea
-              rows={3}
-              autoFocus
-              aria-label={paper.l.length ? "What should change?" : "Describe the curriculum"}
-              placeholder={talk.length ? "What should I change?" : "Five weeks of fractions for my son, 10 years old, with a small test at the end."}
-              value={wish}
-              onChange={(e) => setWish(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key != "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
-                e.preventDefault();
-                void send();
-              }}
-            />
-            <div className="askb">
-              <Sq c="quiet" i="paperclip" t="Add a document: Word, TXT, MD or LaTeX" disabled={busy} onClick={() => file.current!.click()} />
-              <input
-                ref={file}
-                type="file"
-                hidden
-                accept=".docx,.txt,.md,.tex"
-                onChange={(e) => (e.target.files?.[0] && void add(e.target.files[0]), (e.target.value = ""))}
-              />
-              {busy ? (
-                <Btn c="quiet" onClick={() => void door.stop()}>
-                  Stop
-                </Btn>
-              ) : (
-                <Btn c="quiet" disabled={!wish.trim() && !doc} onClick={() => void send()} {...needsAi()}>
-                  {paper.l.length ? "Change it" : "Make it"}
-                  <Icon k="arrow-right" />
-                </Btn>
-              )}
             </div>
-            {bad && (
-              <span className="say-bad" role="alert">
-                <Icon k="triangle-alert" />
-                {bad}
-              </span>
-            )}
           </div>
-        </Side>
-      }
-    >
-      <div className="solo grown">
-        {paper.l.length > 0 && !now?.groups.length && (
-          <label className="field cname">
-            <input
-              aria-label="Name of the curriculum"
-              value={paper.name}
-              disabled={busy}
-              onChange={(e) => setPaper({ ...paper, name: e.target.value })}
-            />
-          </label>
-        )}
-        {!shown.l.length && (
-          <div className="none">
-            <b>{busy ? "It begins soon" : "Nothing here yet"}</b>
-            {busy ? "Every group appears here as soon as it is written." : "Tell the AI at the right what you want. The curriculum grows here."}
-          </div>
-        )}
-        <div className="tree">
-          {shown.l.map((x, i) => (
-            <div
-              key={i}
-              className={`tr d${x.depth} ${shown.out.has(i) ? "out" : ""} ${shown.fresh.has(i) ? "fresh" : ""}`}
-              style={{ "--d": x.depth } as React.CSSProperties}
-            >
-              <i className="pad" />
-              <b>{x.name}</b>
-              {shown.fresh.has(i) && <small>new</small>}
-              {!busy && (
-                <span className="tg">
-                  <button
-                    className={`tk ${paper.out.has(i) ? "" : "on"}`}
-                    aria-pressed={!paper.out.has(i)}
-                    aria-label={`Keep ${x.name}`}
-                    onClick={() => setPaper({ ...paper, out: toggle(paper.l, paper.out, i) })}
-                  >
-                    {!paper.out.has(i) && <Icon k="check" />}
-                  </button>
-                </span>
-              )}
-            </div>
-          ))}
         </div>
-      </div>
-    </Framed>
+      </main>
+    </>
   );
 }

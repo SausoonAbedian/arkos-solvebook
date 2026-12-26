@@ -253,10 +253,23 @@ body:not(.small) .onep .ai .plate {
   height: 28px;
   margin: -3px;
 }
-/* the conversation beside a curriculum: what was said above, where one writes below */
-.aib:has(> .talk) {
-  overflow: hidden;
-  padding-bottom: 6px;
+/* a conversation: the way back above, what was said in the middle, where one writes below */
+.wrapk.chatp {
+  height: 100%;
+  padding: 10px 0 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.chattop {
+  flex: none;
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  margin-left: -6px;
+}
+.chattop > .btn:last-child:not(.bk) {
+  margin-left: auto;
 }
 .talk {
   flex: 1;
@@ -264,43 +277,67 @@ body:not(.small) .onep .ai .plate {
   overflow: auto;
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  font-size: 15px;
-  line-height: 1.45;
+  gap: 18px;
+  padding: 8px 14px 8px 0;
+  font-size: 16.5px;
+  line-height: 1.5;
   color: var(--ink);
+}
+.chatp.begin .talk {
+  flex: none;
 }
 .talk > .mine {
   align-self: flex-end;
-  max-width: 88%;
-  padding: 7px 12px;
+  max-width: 70%;
+  padding: 8px 14px;
   color: #143a94;
   background: #eef3fd;
   border-radius: 12px 12px 3px 12px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.talk .its {
+.its {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 12px;
+}
+.its > .itsa {
+  width: 22px;
+  height: 26px;
+  margin-top: -1px;
+  filter: brightness(0);
+}
+.its.busy > .itsa {
+  animation: think 0.8s ease-in-out infinite alternate;
+}
+.its > div {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 5px;
+  gap: 6px;
   overflow-wrap: anywhere;
 }
-.talk .its.bad > p {
+.its b {
+  font-weight: 500;
+}
+.its > div > p {
+  max-width: 100%;
+}
+.its.bad > div > p {
   color: var(--red);
 }
-.talk .its.undone > p {
+.its.undone > div > p {
   opacity: 0.5;
 }
-.talk small {
+.its small {
   color: var(--mute);
 }
-.talk .its > .btn {
-  margin-left: -10px;
+.its > div > .btn {
+  margin-left: -12px;
 }
 .thought {
   width: 100%;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.45;
   color: var(--mute);
 }
@@ -309,7 +346,7 @@ body:not(.small) .onep .ai .plate {
   align-items: center;
   gap: 5px;
   padding: 0;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--mute);
 }
 .thought .link .ico {
@@ -319,53 +356,66 @@ body:not(.small) .onep .ai .plate {
 .thought p {
   white-space: pre-wrap;
   border-left: 2px solid var(--line2);
-  padding-left: 10px;
+  padding-left: 12px;
   margin-top: 4px;
 }
 .thought p.live {
-  max-height: 116px;
+  max-height: 126px;
   overflow: hidden;
   mask-image: linear-gradient(transparent, #000 34px);
 }
-.aib > .ask.ask {
+.outline {
+  width: 100%;
+  margin: 2px 0 6px;
+}
+.outline .tr {
+  padding-left: calc(var(--d) * 30px);
+  background: var(--pz-rule) 0 100%/1280px 5px repeat-x;
+}
+.outline .tr b {
+  white-space: normal;
+}
+.outline .cname {
+  height: 44px;
+  margin: 4px 5px 8px;
+}
+.outline .cname input {
+  font-size: 18px;
+}
+.chatp > .ask.ask {
   flex: none;
   margin: 0 5px 5px;
-  padding: 10px 10px 6px;
+  padding: 12px 14px 8px;
 }
-.aib > .ask textarea {
-  width: 100%;
+.chatp > .ask textarea {
   padding: 0 4px;
-  font-size: 15px;
-  line-height: 1.4;
+  font-size: 16.5px;
+  line-height: 1.45;
 }
-.aib > .ask .askb {
-  display: flex;
-  padding: 0;
-  margin-left: -8px;
-  justify-content: space-between;
-  margin-top: 4px;
+.chatp > .ask .askb {
+  padding: 4px 0 0;
 }
-.aib > .ask .askb > .btn.sq {
-  margin-left: 0;
+.chatp > .ask .askb .btn {
+  margin: 0;
+  max-width: 45%;
 }
-.light.handmade .aib > .ask .btn:not(:disabled) {
+.chatp > .ask .askb .btn.end {
+  margin-left: auto;
+}
+.light.handmade :is(.chatp > .ask, .chattop) .btn:not(.bk, :disabled) {
   color: var(--ink);
 }
-.aib > .ask .chip {
-  display: inline-flex;
-  max-width: 100%;
-  margin-bottom: 6px;
+.light.handmade .chatp .askb .btn.quiet > .ico[data-i="file-up"] {
+  width: 26px;
+  height: 26px;
+  color: var(--blue);
 }
-.solo.grown {
-  max-width: none;
-  margin: 0;
+/* one sees where one writes by the cursor; the frame stays as it is, and an example is only faint */
+.light.handmade .ask:focus-within {
+  border-image-source: var(--pz-f-gray);
 }
-.cname.field {
-  margin: 4px 18px 12px;
-  height: 44px;
-}
-.cname input {
-  font-size: 18px;
+.light .ask textarea::placeholder {
+  color: #b3bbb7;
 }
 .tr.fresh b {
   color: #143a94;
