@@ -329,11 +329,16 @@ body:not(.small) .onep .ai .plate {
   margin-left: -12px;
 }
 .its > div > .btn.keepit {
-  height: 42px;
-  margin: 6px 5px;
-  padding: 0 18px;
-  font-size: 16px;
+  align-self: center;
+  height: 46px;
+  margin: 6px 0;
+  padding: 0 20px;
+  font-size: 17px;
   color: var(--ink);
+}
+.keepit > .ringp {
+  width: 32px;
+  height: 32px;
 }
 .thought {
   width: 100%;

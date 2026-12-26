@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { askAloud, soFar, stopped } from "../ask";
 import { door } from "../door";
 import { crestP } from "../look/drawings.js";
-import { Btn, Head, Icon, Sign, Sq, useGo } from "../look/ui";
+import { Btn, Head, Icon, Pie, Sign, Sq, useGo } from "../look/ui";
 import { Words } from "../math/Formula";
 import { textFromTex } from "../math/tex";
 import type { Group } from "../model";
@@ -297,7 +297,8 @@ export function CurriculumFromAi() {
                     </p>
                     {t.same && <small>No line of the curriculum was changed.</small>}
                     {i == sel && !busy && (
-                      <Btn c="keepit" i="check" disabled={!left} onClick={keep}>
+                      <Btn c="quiet keepit" disabled={!left} onClick={keep}>
+                        <Pie s={1} t={1} />
                         Keep this curriculum
                       </Btn>
                     )}
