@@ -81,7 +81,7 @@ public sealed class AiList(string file, IKeyLock locks, HttpClient http)
                 first ??= e;
             }
         }
-        throw first ?? new AiException("Put an AI key in Settings to use this.");
+        throw first ?? new AiException("Add an AI model in Settings to use this.");
     }
 
     private Kept Find(string id) => _all.Find(a => a.Id == id) ?? throw new AiException("This AI is not in the list any more.");
