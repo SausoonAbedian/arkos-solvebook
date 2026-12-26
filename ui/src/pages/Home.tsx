@@ -1,0 +1,299 @@
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { waySign } from "../look/drawings.js";
+import { Sketch } from "../look/sketch.js";
+import { calmly } from "../look/art.js";
+import { Btn, Entry, H1, Head, Icon, Menu, Pie, Search, useGo } from "../look/ui";
+import { when, type Sheet } from "../model";
+import { byDate, change, db as data, done, newId, newSheet, undoable, useDb } from "../store";
+
+let played = false;
+/** The A of the crest, sketched with a pencil. When the app opens it draws itself, and then the rest of the page comes. */
+export function Hero({ unlit }: { unlit?: boolean }) {
+  const at = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    at.current!.append(Sketch.el);
+    const c = document.body.classList;
+    if (unlit) Sketch.dark();
+    else if (played || calmly) Sketch.still();
+    else {
+      c.add("opening");
+      const come = () => {
+        c.remove("opening");
+        c.add("opened");
+        setTimeout(() => c.remove("opened"), 1500);
+      };
+      if (Sketch.unlit) Sketch.wake(come);
+      else Sketch.play(come);
+    }
+    if (!unlit) played = true;
+    let id = 0;
+    const frame = (t: number) => {
+      Sketch.step(0, t);
+      id = requestAnimationFrame(frame);
+    };
+    id = requestAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(id);
+      c.remove("opening", "opened");
+    };
+  }, [unlit]);
+  return <div ref={at} style={{ alignSelf: "stretch" }} />;
+}
+
+/** How many problems were solved on each of the last seven days, today last. */
+function week(sheets: Sheet[]) {
+  const days = [0, 0, 0, 0, 0, 0, 0],
+    today = new Date().setHours(0, 0, 0, 0);
+  for (const s of sheets)
+    for (const e of s.entries) {
+      if (!e.done || e.no == null) continue;
+      const ago = Math.round((today - new Date(e.done).setHours(0, 0, 0, 0)) / 864e5);
+      if (ago >= 0 && ago < 7) days[6 - ago]++;
+    }
+  return days;
+}
+
+function Way({
+  k,
+  t,
+  s,
+  days,
+  main,
+  act,
+}: {
+  k: "new" | "bank" | "progress";
+  t: string;
+  s: string;
+  days: number[];
+  main?: boolean;
+  act: () => void;
+}) {
+  const { src, ink } = waySign(k, days);
+  return (
+    <button
+      className={`bt ${main ? "main" : ""}`}
+      aria-label={`${t}, ${s}`}
+      onClick={act}
+      style={{ "--wash": `var(--pz-b-${ink})` } as React.CSSProperties}
+    >
+      <svg viewBox="0 0 318 132" width="318" height="132" aria-hidden="true">
+        <g transform="translate(129.500 8) scale(.922)">
+          <image href={src} x="-4" y="-4" width="72" height="72" />
+        </g>
+        <text x="159" y="93" textAnchor="middle" className="t1">
+          {t}
+        </text>
+        <text x="159" y="115" textAnchor="middle" className="t2">
+          {s}
+        </text>
+      </svg>
+    </button>
+  );
+}
+
+export function Home() {
+  const db = useDb(),
+    go = useGo(),
+    list = useRef<HTMLElement>(null),
+    days = week(db.sheets),
+    n = days.reduce((a, b) => a + b),
+    last = byDate(db.sheets).slice(0, 8);
+  /** As many of the last sheets as fit into the window without scrolling, but at least three. */
+  useEffect(() => {
+    const fit = () => {
+      const l = list.current!,
+        r = [...l.querySelectorAll<HTMLElement>(".mysheet")];
+      for (const x of r) x.hidden = false;
+      for (let i = r.length - 1; i > 2 && l.getBoundingClientRect().bottom > innerHeight - 10; i--) r[i].hidden = true;
+    };
+    fit();
+    addEventListener("resize", fit);
+    return () => removeEventListener("resize", fit);
+  });
+  return (
+    <>
+      <Head on="home" />
+      <main id="view">
+        <div className="homep scrolls">
+          <Hero />
+          <div className="wrap">
+            <div className="tiles">
+              <Way k="new" t="New sheet" s="Starts empty" days={days} main act={() => go({ p: "sheet", id: newSheet().id })} />
+              <Way k="bank" t="Problem bank" s="Make them, collect them, pick from them" days={days} act={() => go({ p: "bank" })} />
+              <Way
+                k="progress"
+                t={n ? `${n} solved` : "Progress"}
+                s={n ? "in the last 7 days" : "Nothing solved yet"}
+                days={days}
+                act={() => go({ p: "progress" })}
+              />
+            </div>
+            <section className="recent rows" aria-label="Recent sheets" ref={list}>
+              {last.length ? (
+                <>
+                  {last.map((s) => (
+                    <SheetRow key={s.id} s={s} />
+                  ))}
+                  <button className="toall" onClick={() => go({ p: "sheets" })}>
+                    All my sheets
+                    <Icon k="chevron-right" />
+                  </button>
+                </>
+              ) : (
+                <p>No sheets yet. The last ones you work on will stand here.</p>
+              )}
+            </section>
+          </div>
+        </div>
+      </main>
+    </>
+  );
+}
+
+function Marked({ t, q }: { t: string; q: string }) {
+  const i = q ? t.toLowerCase().indexOf(q.toLowerCase()) : -1;
+  if (i < 0) return t;
+  return (
+    <>
+      {t.slice(0, i)}
+      <mark>{t.slice(i, i + q.length)}</mark>
+      {t.slice(i + q.length)}
+    </>
+  );
+}
+/** One sheet: how much of it is solved, its name, when it was last worked on. */
+function SheetRow({ s, q = "", menu, setMenu }: { s: Sheet; q?: string; menu?: boolean; setMenu?: (open: boolean) => void }) {
+  const go = useGo(),
+    [name, setName] = useState<string | null>(null),
+    [ok, all] = [done(s), s.entries.length],
+    open = () => go({ p: "sheet", id: s.id });
+  const keep = () => {
+    const n = name?.trim();
+    if (n && n != s.n) change(() => (s.n = n));
+    setName(null);
+  };
+  return (
+    <div className={`mysheet ${menu ? "open" : ""}`} data-id={s.id}>
+      <button className="hit" aria-label={`Open ${s.n}, ${ok} of ${all} solved`} onClick={open} />
+      <Pie s={ok} t={all || 1} />
+      {name != null ? (
+        <input
+          value={name}
+          aria-label="Name of the sheet"
+          autoFocus
+          onFocus={(e) => e.target.select()}
+          onChange={(e) => setName(e.target.value)}
+          onBlur={keep}
+          onKeyDown={(e) => (e.key == "Enter" ? keep() : e.key == "Escape" && setName(null))}
+        />
+      ) : (
+        <b title={s.n}>
+          <Marked t={s.n} q={q} />
+        </b>
+      )}
+      {setMenu && <span>{all ? `${ok} of ${all} solved` : "Empty"}</span>}
+      <time>{when(s.at)}</time>
+      {setMenu && (
+        <button className="more" aria-expanded={menu} aria-label={`More for ${s.n}`} title="More" onClick={() => setMenu(!menu)}>
+          <Icon k="ellipsis" />
+        </button>
+      )}
+      {setMenu && menu && (
+        <Menu close={() => setMenu(false)}>
+          <Entry i="pencil" onClick={() => (setName(s.n), setMenu(false))}>
+            Rename
+          </Entry>
+          <Entry
+            i="copy"
+            onClick={() => {
+              setMenu(false);
+              change(() => copySheet(s));
+            }}
+          >
+            Duplicate
+          </Entry>
+          <Entry i="save" onClick={() => go({ p: "sheet", id: s.id, save: true })}>
+            Save as
+          </Entry>
+          <hr />
+          <Entry
+            i="trash-2"
+            onClick={() => {
+              setMenu(false);
+              undoable(`“${s.n}” was deleted.`, () => dropSheet(s.id));
+            }}
+          >
+            Delete
+          </Entry>
+        </Menu>
+      )}
+    </div>
+  );
+}
+const copySheet = (s: Sheet) => {
+  const c = structuredClone(s);
+  data.sheets.push({ ...c, id: newId(), n: s.n + ", copy", at: new Date().toISOString(), entries: c.entries.map((e) => ({ ...e, id: newId() })) });
+};
+const dropSheet = (id: number) => (data.sheets = data.sheets.filter((x) => x.id != id));
+
+export function Sheets() {
+  const db = useDb(),
+    go = useGo(),
+    [q, setQ] = useState(""),
+    [menu, setMenu] = useState<number | null>(null),
+    list = byDate(db.sheets).filter((s) => s.n.toLowerCase().includes(q.trim().toLowerCase())),
+    over = (s: Sheet) => s.entries.length > 0 && done(s) == s.entries.length;
+  const part = (t: string, l: Sheet[]) =>
+    l.length > 0 && (
+      <>
+        <h2>
+          {t}
+          <i>{l.length}</i>
+        </h2>
+        <div className="rows">
+          {l.map((s) => (
+            <SheetRow key={s.id} s={s} q={q.trim()} menu={menu == s.id} setMenu={(o) => setMenu(o ? s.id : null)} />
+          ))}
+        </div>
+      </>
+    );
+  return (
+    <>
+      <Head on="sheets" />
+      <main id="view">
+        <div className="homep scrolls">
+          <div className="sheets">
+            <div className="ptop">
+              <div>
+                <H1>My sheets</H1>
+              </div>
+              {db.sheets.length > 0 && <Search q={q} set={setQ} hint="Find a sheet" />}
+            </div>
+            <div id="sheetList">
+              {!db.sheets.length ? (
+                <div className="none">
+                  <b>No sheets yet</b>Everything you work on is kept here.
+                  <Btn c="go" i="plus" onClick={() => go({ p: "sheet", id: newSheet().id })}>
+                    New sheet
+                  </Btn>
+                </div>
+              ) : list.length ? (
+                <>
+                  {part(
+                    "Working on",
+                    list.filter((s) => !over(s)),
+                  )}
+                  {part("Finished", list.filter(over))}
+                </>
+              ) : (
+                <div className="none">
+                  <b>No sheet is called “{q}”</b>Try a shorter word.
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </main>
+    </>
+  );
+}

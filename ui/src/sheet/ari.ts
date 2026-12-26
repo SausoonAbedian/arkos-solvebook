@@ -1,0 +1,238 @@
+/** Written arithmetic. A calculation is a grid of single digits, as children write it. */
+export type Op = "+" | "−" | "×" | "÷";
+/** d: digits, s: the small places above, l: a drawn line. A cell holds a digit, a sign, "" or "5/4": the 5 is crossed out and a 4 is written above it. */
+export type Line = { t: "d" | "s" | "l"; c: string[] };
+export type Ari = { op: Op | null; nums: string[]; rows: Line[]; q: string[]; help?: string; unit?: string; asked?: boolean };
+export type Spot = { r: number; c: number };
+/** The row of the quotient. */
+export const Q = -1;
+export const newAri = (): Ari => ({ op: null, nums: ["", ""], rows: [], q: [] });
+export const isNumber = (s: string) => /^\d{1,24}(\.\d{1,12})?$/.test(s);
+
+const blank = (n: number) => Array.from({ length: n }, () => "");
+const digits = (s: string, n: number, after = 0) => [...blank(n - s.length - after), ...s, ...blank(after)];
+const places = (s: string) => (s.includes(".") ? s.length - s.indexOf(".") : 0);
+
+/** The app lines up the numbers and draws the line, nothing more. */
+export function start(op: Op, nums: string[]): Ari {
+  const [a, b] = nums;
+  if (op == "÷") return { op, nums, rows: [{ t: "d", c: ["", ...a, ""] }], q: [] };
+  const point = op == "×" ? 0 : Math.max(...nums.map(places)),
+    whole = Math.max(...nums.map((s) => s.length - (op == "×" ? 0 : places(s)))),
+    n = op == "×" ? a.length + b.length + 1 : whole + point + 2;
+  const rows: Line[] = nums.map((s, i) => {
+    const c = digits(s, n, op == "×" ? 0 : point - places(s));
+    if (i) c[0] = op;
+    return { t: "d", c };
+  });
+  return { op, nums, rows: [...rows, { t: "l", c: blank(n) }], q: [] };
+}
+export const width = (a: Ari) => a.rows[0]?.c.length ?? 0;
+/** The value of a row of cells: what is crossed out no longer counts. */
+export const read = (c: string[]) =>
+  c
+    .map((x) => x.split("/").at(-1)!)
+    .filter((x) => /^[\d.]$/.test(x))
+    .join("");
+
+/** A decimal as a whole number and how many places it has. */
+const big = (s: string): [bigint, number] => [BigInt(s.replace(".", "") || "0"), Math.max(0, places(s) - 1)];
+const decimal = (v: bigint, p: number) => {
+  const neg = v < 0n,
+    s = String(neg ? -v : v).padStart(p + 1, "0");
+  return (neg ? "−" : "") + (p ? (s.slice(0, -p) + "." + s.slice(-p)).replace(/\.?0+$/, "") : s);
+};
+/** The exact result of an addition, a subtraction or a multiplication. */
+export function result(op: Op, nums: string[]): string {
+  const l = nums.map(big);
+  if (op == "×")
+    return decimal(
+      l.reduce((v, [x]) => v * x, 1n),
+      l.reduce((p, [, q]) => p + q, 0),
+    );
+  const p = Math.max(...l.map((x) => x[1])),
+    v = l.map(([x, q]) => x * 10n ** BigInt(p - q));
+  return decimal(op == "+" ? v.reduce((a, b) => a + b) : v.slice(1).reduce((a, b) => a - b, v[0]), p);
+}
+const tidy = (s: string) => {
+  const [a, b = ""] = s.split(".");
+  const f = b.replace(/0+$/, "");
+  return (a.replace(/^0+(?=\d)/, "") || "0") + (f ? "." + f : "");
+};
+
+export type Verdict = { state: "right" | "sofar" } | { state: "wrong"; at: Spot | null };
+/** The app checks written arithmetic itself, without an AI. */
+export function check(a: Ari): Verdict {
+  if (!a.op) return { state: "sofar" };
+  if (a.op == "÷") return checkDivision(a);
+  const line = a.rows.findLastIndex((r) => r.t == "l"),
+    r = a.rows.findLastIndex((x, i) => i > line && x.t == "d");
+  if (r < 0 || !read(a.rows[r].c)) return { state: "sofar" };
+  const c = a.rows[r].c,
+    want = result(a.op, a.nums),
+    got = read(c);
+  if (tidy(got) == want && !want.startsWith("−")) return { state: "right" };
+  if (a.rows.filter((x, i) => i > a.nums.length && x.t == "d").length > 1 || a.op != "×" || a.nums[1].length == 1) {
+    // from the right, digit by digit, against what should stand there
+    const last = c.findLastIndex((x) => x && x != "."),
+      expected = digits(want, c.length, 0),
+      shift = a.op == "×" ? 0 : Math.max(...a.nums.map(places)) - places(want);
+    for (let i = c.length - 1; i >= 0; i--) {
+      const should = expected[i + shift] ?? "0";
+      if (c[i] && c[i].split("/").at(-1) != should && !(i > last)) return { state: "wrong", at: { r, c: i } };
+    }
+    return { state: "sofar" };
+  }
+  return { state: "sofar" };
+}
+function checkDivision(a: Ari): Verdict {
+  const q = a.q.join("");
+  if (!q || a.nums.some((s) => !isNumber(s))) return { state: "sofar" };
+  const [x, p] = big(a.nums[0]),
+    [y, r] = big(a.nums[1]);
+  if (y == 0n) return { state: "sofar" };
+  const top = x * 10n ** BigInt(r),
+    low = y * 10n ** BigInt(p),
+    m = q.match(/^(\d+)(?:\.(\d*)(?:\((\d+)\))?)?$/);
+  if (!m) return { state: "sofar" };
+  const [, i, f = "", rep = ""] = m,
+    den = 10n ** BigInt(f.length);
+  if (rep) {
+    const nines = 10n ** BigInt(rep.length) - 1n,
+      num = BigInt(i + f) * nines + BigInt(rep);
+    return num * low == top * den * nines ? { state: "right" } : { state: "wrong", at: { r: Q, c: q.length - 2 } };
+  }
+  const v = BigInt(i + f);
+  if (v * low == top * den) return { state: "right" };
+  // so far right if these are the first digits of the true result
+  const full = (top * den) / low;
+  if (v == full) {
+    const left = top - v * low,
+      last = a.rows.findLast((x) => x.t == "d" && read(x.c));
+    return !f &&
+      !q.includes(".") &&
+      a.rows.length > 1 &&
+      last &&
+      left % 10n ** BigInt(p + r) == 0n &&
+      BigInt(read(last.c).replace(".", "") || 0) == left / 10n ** BigInt(p + r)
+      ? { state: "right" }
+      : { state: "sofar" };
+  }
+  const whole = String(top / low);
+  for (let k = 0; k < i.length; k++) if (whole[k] != i[k]) return { state: "wrong", at: { r: Q, c: k } };
+  return f || q.includes(".") ? { state: "wrong", at: { r: Q, c: q.length - 1 } } : { state: "sofar" };
+}
+
+/** One move of the full solution: what is written where, and the words for it. */
+export type Move = { put: [Spot, string][]; say: string; look?: Spot[] };
+/** The full solution of a calculation with whole numbers, move by move. The grid already has all its rows, still empty. */
+export function solve(op: Op, nums: string[]): { ari: Ari; moves: Move[] } | null {
+  if (nums.some((s) => !/^\d{1,9}$/.test(s)) || (op != "+" && nums.length != 2)) return null;
+  const ari = start(op, nums),
+    moves: Move[] = [];
+  const n = width(ari);
+  const row = (t: "d" | "s" | "l" = "d", c = blank(n)) => ari.rows.push({ t, c }) - 1;
+  if (op == "+") {
+    ari.rows.unshift({ t: "s", c: blank(n) });
+    const r = row();
+    let carry = 0;
+    for (let c = n - 1; c > 0; c--) {
+      const ds = nums.map((_, i) => ari.rows[i + 1].c[c]).filter((x) => /\d/.test(x));
+      if (!ds.length && !carry) break;
+      const all = [...ds, ...(carry ? [String(carry)] : [])],
+        s = all.reduce((v, x) => v + +x, 0),
+        look = nums.map((_, i) => ({ r: i + 1, c }));
+      carry = Math.floor(s / 10);
+      moves.push({
+        look,
+        put: [[{ r, c }, String(s % 10)], ...(carry ? [[{ r: 0, c: c - 1 }, String(carry)] as [Spot, string]] : [])],
+        say: (all.length > 1 ? `${all.join(" + ")} = ${s}. ` : "") + `Write the ${s % 10}` + (carry ? ` and carry the ${carry}.` : "."),
+      });
+    }
+    return { ari, moves };
+  }
+  if (op == "−") {
+    if (+nums[0] < +nums[1]) return null;
+    const r = row(),
+      up = ari.rows[0].c.map((x) => (x ? +x : NaN)),
+      low = ari.rows[1].c.map((x) => (/\d/.test(x) ? +x : 0)),
+      ends = String(+nums[0] - +nums[1]).length;
+    for (let c = n - 1; c > 0 && n - c <= Math.max(ends, nums[1].length); c--) {
+      const put: Move["put"] = [];
+      let say = "";
+      if (up[c] < low[c]) {
+        let j = c - 1;
+        while (!up[j]) j--;
+        put.push([{ r: 0, c: j }, `${ari.rows[0].c[j]}/${--up[j]}`]);
+        for (let k = j + 1; k < c; k++) put.push([{ r: 0, c: k }, `${ari.rows[0].c[k]}/${(up[k] = 9)}`]);
+        say = `${up[c]} is less than ${low[c]}, so borrow 1 from the left. `;
+        up[c] += 10;
+        put.push([{ r: 0, c }, `${ari.rows[0].c[c]}/${up[c]}`]);
+      }
+      const d = up[c] - low[c];
+      if (n - c <= ends) put.push([{ r, c }, String(d)]);
+      moves.push({ put, say: `${say}${up[c]} − ${low[c]} = ${d}.`, look: [{ r: 0, c }, { r: 1, c }] }); // prettier-ignore
+    }
+    return { ari, moves };
+  }
+  if (op == "×") {
+    const [a, b] = nums,
+      parts = [...b].reverse().map((d, i) => ({ d, i, s: String(+a * +d) }));
+    const at = parts.map(() => row());
+    for (const { d, i, s } of parts)
+      moves.push({
+        put: [...s].map((x, k) => [{ r: at[i], c: n - i - s.length + k }, x]),
+        say: `${a} × ${d} = ${s}.` + (i ? ` It starts ${i == 1 ? "one place" : `${i} places`} further left.` : ""),
+      });
+    if (parts.length > 1) {
+      row("l");
+      const r = row(),
+        s = String(+a * +b);
+      moves.push({ put: [...s].map((x, k) => [{ r, c: n - s.length + k }, x]), say: `Add the rows: ${s}.` });
+    }
+    return { ari, moves };
+  }
+  const by = +nums[1];
+  if (!by) return null;
+  let rest = 0;
+  let first = true;
+  [...nums[0]].forEach((x, i) => {
+    rest = rest * 10 + +x;
+    const c = i + 1,
+      d = Math.floor(rest / by);
+    if (first && !d && i < nums[0].length - 1) return;
+    const was = rest;
+    rest -= d * by;
+    const p = String(d * by),
+      m = row(),
+      sign = c - Math.max(p.length, String(was).length);
+    row("l");
+    const next = nums[0][i + 1] ?? "",
+      r = row(),
+      s = String(rest);
+    ari.q.push("");
+    const down = next ? ` Bring down the ${next}.` : "";
+    moves.push({
+      put: [
+        [{ r: Q, c: ari.q.length - 1 }, String(d)],
+        [{ r: m, c: Math.max(0, sign) }, "−"],
+        ...[...p].map((y, k) => [{ r: m, c: c - p.length + 1 + k }, y] as [Spot, string]),
+        ...[...s].map((y, k) => [{ r, c: c - s.length + 1 + k }, y] as [Spot, string]),
+        ...(next ? [[{ r, c: c + 1 }, next] as [Spot, string]] : []),
+      ],
+      say: `${by} fits ${d} ${d == 1 ? "time" : "times"} into ${was}. ${d} × ${by} = ${p}, and ${was} − ${p} = ${rest}.${down}`,
+    });
+    first = false;
+  });
+  return { ari, moves };
+}
+export const write = (a: Ari, s: Spot, v: string) => {
+  if (s.r == Q) a.q[s.c] = v;
+  else a.rows[s.r].c[s.c] = v;
+};
+/** The grid after the first few moves. */
+export function played(s: { ari: Ari; moves: Move[] }, n: number): Ari {
+  const a = structuredClone(s.ari);
+  for (const m of s.moves.slice(0, n)) for (const [at, v] of m.put) write(a, at, v);
+  return a;
+}

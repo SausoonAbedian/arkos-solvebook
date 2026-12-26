@@ -1,0 +1,5 @@
+<Window x:Class="Solvebook.App.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:web="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+        Title="Arkos Solvebook" Width="1500" Height="940" MinWidth="900" MinHeight="600" WindowStartupLocation="CenterScreen" WindowState="Maximized" Background="#E8EEEB">
+    <web:WebView2 x:Name="View" DefaultBackgroundColor="#E8EEEB" />
+</Window>

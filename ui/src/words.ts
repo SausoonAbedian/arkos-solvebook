@@ -1,0 +1,78 @@
+import type { Row } from "./math/row";
+import { fromTex, textFromTex, textToTex, toTex } from "./math/tex";
+import type { Problem, Step } from "./model";
+import type { Ari } from "./sheet/ari";
+import { arcEnd, newFig, show, type Item, type P } from "./sheet/geo";
+import { db, newId } from "./store";
+
+const at = (p: P) => `(${show(p[0])}, ${show(p[1])})`;
+function item(s: Item): string {
+  const p = s.p.map(at),
+    n = s.n ? ` "${s.n}"` : "",
+    marks = [s.dash && "dashed", s.shade && "shaded", s.tick && `${s.tick} equality ticks`, s.arrow && "parallel mark"].filter(Boolean).join(", ");
+  const what = {
+    pt: `point${n} at ${p[0]}`,
+    lab: `label${n} at ${p[0]}`,
+    seg: `line${n} from ${p[0]} to ${p[1]}`,
+    vec: `vector${n} from ${p[0]} to ${p[1]}`,
+    poly: `polygon${n} with corners ${p.join(", ")}`,
+    circ: `circle${n} around ${p[0]} through ${p[1]}`,
+    ell: `ellipse${n} around ${p[0]}, half axes to ${p[1]} and ${p[2]}`,
+    arc: `arc${n} around ${p[0]} from ${p[1]} against the clock to ${s.t == "arc" ? at(arcEnd(s)) : ""}`,
+    sect: `sector${n} around ${p[0]} from ${p[1]} against the clock to ${s.t == "sect" ? at(arcEnd(s)) : ""}`,
+    ang: `angle${n} at ${p[0]} between ${p[1]} and ${p[2]}`,
+    right: `right-angle mark at ${p[0]}`,
+    curve: `smooth curve through ${p.join(", ")}`,
+  }[s.t];
+  return what + (marks ? ` (${marks})` : "");
+}
+const written = (a: Ari) => (a.op ? `written calculation ${a.nums.join(` ${a.op} `)}\n${a.rows.map((r) => (r.t == "l" ? "-----" : r.c.map((c) => c || " ").join(""))).join("\n")}${a.op == "÷" ? `\nresult: ${a.q.join("")}` : ""}${a.unit ? `\nunit: ${a.unit}` : ""}` : "an empty calculation"); // prettier-ignore
+/** A step in words that an AI can read. */
+export function describe(s: Step): string {
+  if (s.k == "text") return `text: ${textToTex(s.row, true)}`;
+  if (s.k == "alg") return `formula: ${toTex(s.row)}`;
+  if (s.k == "geo") return `figure, in cm, y pointing down: ${s.fig.items.map(item).join("; ") || "empty"}`;
+  if (s.k == "ari") return written(s.ari);
+  const c = s.chart;
+  if (c.t == "fx") return `graph of ${c.fs.map(toTex).join(" and ")}${Object.entries(c.abc).map(([k, v]) => `, ${k} = ${v}`).join("")}`; // prettier-ignore
+  return `${{ line: "line chart", bars: "bar chart", hist: "histogram", pie: "pie chart", box: "box plot", scat: "scatter plot", nline: "number line" }[c.t]} of ${c.t == "nline" ? c.pts.map((p) => show(p[0])).join(", ") : [c.head, ...c.cells].filter((r) => r.some(Boolean)).map((r) => r.join(" | ")).join("; ")}`; // prettier-ignore
+}
+export const tell = (steps: Step[]) => steps.map((s, i) => `${i + 1}. ${describe(s)}`).join("\n") || "(nothing yet)";
+/** The problem and the work on it, as every question to an AI begins. A step on a sheet without a problem stands alone. */
+export const situation = (p: Problem["vers"][0] | null, steps: Step[]) =>
+  `${p ? `PROBLEM\n${tell(p.steps)}${p.end.length ? `\nIts known result: ${toTex(p.end)}` : ""}` : "There is no given problem. Judge only what is written."}\n\nSOLUTION SO FAR\n${tell(steps)}`;
+
+/* ----- what comes back from an AI is data: it becomes steps of the app, and what doesn't fit is left out ----- */
+export type Told = { kind: string; body: string; shapes?: { type: string; points: number[]; name: string }[] };
+const KIND: Record<string, [Item["t"], number]> = {
+  line: ["seg", 2],
+  polygon: ["poly", 3],
+  circle: ["circ", 2],
+  right_angle: ["right", 3],
+  point: ["pt", 1],
+  label: ["lab", 1],
+};
+export function heard(t: Told, ai = false): Step {
+  const id = newId(),
+    more = ai ? { ai } : {};
+  if (t.kind == "figure") {
+    const fig = newFig();
+    for (const s of t.shapes ?? []) {
+      const k = KIND[s.type],
+        p = Array.from({ length: Math.floor(s.points.length / 2) }, (_, i): P => [s.points[2 * i], s.points[2 * i + 1]]);
+      if (!k || p.length < k[1] || p.flat().some((v) => !Number.isFinite(v) || Math.abs(v) > 100)) continue;
+      fig.items.push({
+        id: fig.next++,
+        t: k[0],
+        p: k[0] == "poly" ? p.slice(0, 40) : p.slice(0, k[1]),
+        ...(s.name ? { n: s.name.slice(0, 60) } : {}),
+      });
+    }
+    return { k: "geo", fig, id, ...more };
+  }
+  return t.kind == "formula"
+    ? { id, k: "alg", row: fromTex(t.body.replace(/^\$+|\$+$/g, "")), ...more }
+    : { id, k: "text", row: textFromTex(t.body), ...more };
+}
+export const endOf = (s: string): Row => (s.trim() ? fromTex(s.replace(/^\$+|\$+$/g, "")) : []);
+export const versionOf = (no: number | null, v: number) => (no == null ? null : (db.problems.get(no)?.vers[v] ?? null));

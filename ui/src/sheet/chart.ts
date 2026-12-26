@@ -1,0 +1,80 @@
+import { evaluate } from "../math/evaluate";
+import type { Row } from "../math/row";
+import type { Chart, ChartKind } from "../model";
+
+export const newChart = (t: ChartKind): Chart => ({
+  t,
+  fs: t == "fx" ? [["x"]] : [],
+  abc: {},
+  view: [-3, 6, -3, 6],
+  pts: [],
+  head: t == "fx" || t == "nline" ? ["x", "y"] : t == "line" || t == "scat" ? ["x", "y"] : ["", ""],
+  cells: Array.from({ length: 5 }, () => ["", ""]),
+});
+export const value = (f: Row, x: number, abc: Record<string, number>) => evaluate(f[0] == "y" && f[1] == "=" ? f.slice(2) : f, { ...abc, x });
+/** Letters in a function that are not x stand for sliders. */
+export const letters = (fs: Row[]): string[] => {
+  const out = new Set<string>();
+  const look = (r: unknown) => {
+    if (typeof r == "string") {
+      if (/^[a-wz]$/.test(r) && r != "e") out.add(r);
+    } else if (r && typeof r == "object") for (const x of Object.entries(r)) if (!["k", "l", "r", "s"].includes(x[0])) look(x[1]);
+  };
+  look(fs);
+  return [...out].sort();
+};
+/** Where a curve changes its sign: its roots, or with g the crossings of two curves. */
+export function zeros(f: (x: number) => number | null, x0: number, x1: number): number[] {
+  const out: number[] = [],
+    n = 600;
+  let was = f(x0);
+  if (was == 0) out.push(x0);
+  for (let i = 1; i <= n; i++) {
+    let a = x0 + ((x1 - x0) * (i - 1)) / n,
+      b = x0 + ((x1 - x0) * i) / n;
+    const v = f(b);
+    if (v == 0) out.push(b);
+    else if (v != null && was != null && was != 0 && v * was < 0) {
+      for (let k = 0; k < 50; k++) {
+        const m = (a + b) / 2,
+          y = f(m);
+        if (y == null) break;
+        if (y * was > 0) a = m;
+        else b = m;
+      }
+      // a jump, as of tan x, is no root
+      if (Math.abs(f(b) ?? 1) < 1e-3 * Math.max(1, Math.abs(v), Math.abs(was))) out.push((a + b) / 2);
+    }
+    was = v;
+  }
+  return out.map((x) => Math.round(x * 1e6) / 1e6 || 0).filter((x, i, l) => !i || x - l[i - 1] > 1e-6);
+}
+export const numbers = (c: Chart, k: 0 | 1) => c.cells.map((r) => r[k].trim().replace(",", ".").replace("−", "-")).filter(Boolean).map(Number).filter(Number.isFinite); // prettier-ignore
+/** Pairs of numbers from the table, in the order of x. */
+export const pairs = (c: Chart): [number, number][] =>
+  c.cells
+    .filter((r) => r[0].trim() && r[1].trim())
+    .map((r) => r.map((s) => Number(s.replace(",", ".").replace("−", "-"))) as [number, number])
+    .filter((r) => r.every(Number.isFinite))
+    .sort((a, b) => a[0] - b[0]);
+export const named = (c: Chart): [string, number][] =>
+  c.cells
+    .map((r) => [r[0].trim(), Number(r[1].replace(",", "."))] as [string, number])
+    .filter((r, i) => c.cells[i][1].trim() && Number.isFinite(r[1]));
+/** The five numbers of a box plot: least, first quarter, middle, third quarter, greatest. */
+export function five(l: number[]): number[] | null {
+  if (!l.length) return null;
+  const s = [...l].sort((a, b) => a - b),
+    m = (a: number[]) => (a.length % 2 ? a[(a.length - 1) / 2] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2),
+    h = Math.floor(s.length / 2);
+  return h ? [s[0], m(s.slice(0, h)), m(s), m(s.slice(-h)), s.at(-1)!] : [s[0], s[0], s[0], s[0], s[0]];
+}
+/** Round steps for an axis, about n of them. */
+export function ticks(lo: number, hi: number, n = 6): number[] {
+  if (!(hi > lo)) hi = lo + 1;
+  const raw = (hi - lo) / n,
+    p = 10 ** Math.floor(Math.log10(raw)),
+    step = [1, 2, 5, 10].find((k) => k * p >= raw)! * p,
+    from = Math.floor(lo / step + 1e-9);
+  return Array.from({ length: Math.ceil(hi / step - 1e-9) - from + 1 }, (_, i) => +((from + i) * step).toPrecision(12));
+}

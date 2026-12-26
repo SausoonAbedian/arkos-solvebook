@@ -1,0 +1,154 @@
+using System.IO.Compression;
+using System.Net;
+using System.Text;
+using System.Text.Json.Nodes;
+using Solvebook.Core;
+
+namespace Solvebook.Tests;
+
+public sealed class CoreTests : IDisposable
+{
+    private readonly string _folder = Directory.CreateTempSubdirectory("solvebook-test").FullName;
+    public void Dispose() => Directory.Delete(_folder, true);
+
+    private sealed class Reversed : IKeyLock
+    {
+        public string Lock(string key) => new([.. key.Reverse()]);
+        public string Open(string locked) => new([.. locked.Reverse()]);
+    }
+
+    /// <summary>Stands in for the internet and remembers what was sent.</summary>
+    private sealed class Web(Func<HttpRequestMessage, string, (HttpStatusCode, string)> answer) : HttpMessageHandler
+    {
+        public List<(HttpRequestMessage Request, string Body)> Sent { get; } = [];
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken stop)
+        {
+            var body = request.Content is null ? "" : await request.Content.ReadAsStringAsync(stop);
+            Sent.Add((request, body));
+            var (status, text) = answer(request, body);
+            return new HttpResponseMessage(status) { Content = new StringContent(text, Encoding.UTF8, "application/json") };
+        }
+    }
+    private const string Models = """{"data":[{"id":"claude-sonnet-5-6"},{"id":"claude-opus-5-6"},{"id":"claude-opus-5-5"}]}""";
+    private static string Said(string json, string reason = "end_turn") =>
+        new JsonObject { ["stop_reason"] = reason, ["content"] = new JsonArray(new JsonObject { ["type"] = "thinking", ["thinking"] = "" }, new JsonObject { ["type"] = "text", ["text"] = json }) }.ToJsonString();
+    private AiList List(Web web) => new(Path.Combine(_folder, "ais.json"), new Reversed(), new HttpClient(web));
+    private static CancellationToken Now => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public void Documents_survive_and_a_save_is_all_or_nothing()
+    {
+        var file = Path.Combine(_folder, "a.db");
+        new Store(file).Save(new Dictionary<string, string> { ["a"] = "1", ["b"] = "∠ × 'quoted'" }, []);
+        var store = new Store(file);
+        store.Save(new Dictionary<string, string> { ["a"] = "2" }, ["b", "never there"]);
+        Assert.Equal([new("a", "2")], store.Load());
+        Assert.ThrowsAny<Exception>(() => store.Save(new Dictionary<string, string> { ["a"] = "3", ["c"] = null! }, []));
+        Assert.Equal([new("a", "2")], new Store(file).Load());
+    }
+
+    [Fact]
+    public async Task A_key_is_kept_locked_and_only_its_end_is_shown()
+    {
+        var web = new Web((_, _) => (HttpStatusCode.OK, Models));
+        var list = List(web);
+        await list.Add(" sk-ant-secret-3F7Q ", null, null, Now);
+        var ai = Assert.Single(List(web).All);
+        Assert.Equal(("Claude", "3F7Q", "claude-opus-5-6"), (ai.Name, ai.Tail, ai.Model));
+        Assert.DoesNotContain("sk-ant-secret", await File.ReadAllTextAsync(Path.Combine(_folder, "ais.json"), Now), StringComparison.Ordinal);
+        Assert.Equal("sk-ant-secret-3F7Q", Assert.Single(web.Sent[0].Request.Headers.GetValues("x-api-key")));
+    }
+
+    [Fact]
+    public async Task A_bad_key_is_not_kept_and_an_unknown_one_goes_nowhere()
+    {
+        var web = new Web((_, _) => (HttpStatusCode.Unauthorized, "{}"));
+        var list = List(web);
+        Assert.Contains("not accepted", (await Assert.ThrowsAsync<AiException>(() => list.Add("sk-ant-wrong-key", null, null, Now))).Message, StringComparison.Ordinal);
+        web.Sent.Clear();
+        Assert.Equal("ADDRESS", (await Assert.ThrowsAsync<AiException>(() => list.Add("unknown-key-123", null, null, Now))).Message);
+        await Assert.ThrowsAsync<AiException>(() => list.Add("unknown-key-123", "http://example.com/v1", null, Now));
+        await Assert.ThrowsAsync<AiException>(() => list.Add("short", null, null, Now));
+        Assert.Empty(web.Sent);
+        Assert.Empty(list.All);
+    }
+
+    [Fact]
+    public async Task Each_company_is_only_sent_its_own_key()
+    {
+        var web = new Web((r, _) => (HttpStatusCode.OK, r.RequestUri!.Host.Contains("google", StringComparison.Ordinal)
+            ? """{"models":[{"name":"models/gemini-3-pro","supportedGenerationMethods":["generateContent"]}]}"""
+            : """{"data":[{"id":"gpt-6","created":2},{"id":"gpt-6-audio","created":3}]}"""));
+        var list = List(web);
+        await list.Add("sk-openai-key", null, null, Now);
+        await list.Add("AIza-google-key", null, null, Now);
+        await list.Add("other-key-1234", "http://localhost:1234/v1", null, Now);
+        Assert.Equal(["api.openai.com", "generativelanguage.googleapis.com", "localhost"], web.Sent.Select(s => s.Request.RequestUri!.Host));
+        Assert.Equal(["gpt-6", "gemini-3-pro", "gpt-6"], list.All.Select(a => a.Model));
+        Assert.DoesNotContain(web.Sent, s => s.Request.RequestUri!.Query.Contains("key", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task When_the_first_AI_fails_the_next_one_takes_over()
+    {
+        var down = false;
+        var web = new Web((r, _) => r.Method == HttpMethod.Get ? (HttpStatusCode.OK, Models)
+            : down && r.Headers.GetValues("x-api-key").Single().EndsWith('1') ? (HttpStatusCode.InternalServerError, "") : (HttpStatusCode.OK, Said("""{"say":"Look at x."}""")));
+        var list = List(web);
+        await list.Add("sk-ant-key-1", null, null, Now);
+        await list.Add("sk-ant-key-2", null, null, Now);
+        down = true;
+        Assert.Equal("Look at x.", (string?)JsonNode.Parse(await list.Ask("hint", "2x = 4", [new Picture("image/png", "AAAA")], Now))!["say"]);
+        var body = JsonNode.Parse(web.Sent[^1].Body)!;
+        Assert.Equal("json_schema", (string?)body["output_config"]!["format"]!["type"]);
+        Assert.Equal(["image", "text"], body["messages"]![0]!["content"]!.AsArray().Select(c => (string?)c!["type"]));
+        list.Delete(list.All[0].Id);
+        Assert.Throws<AiException>(() => list.Delete(list.All[0].Id));
+    }
+
+    [Theory]
+    [InlineData("""{"state":"right"}""", "max_tokens")]
+    [InlineData("not json", "end_turn")]
+    [InlineData("[]", "end_turn")]
+    public async Task Half_an_answer_is_never_used(string text, string reason)
+    {
+        var list = List(new Web((r, _) => (HttpStatusCode.OK, r.Method == HttpMethod.Get ? Models : Said(text, reason))));
+        await list.Add("sk-ant-key-1", null, null, Now);
+        await Assert.ThrowsAsync<AiException>(() => list.Ask("check", "x", [], Now));
+    }
+
+    [Theory]
+    [InlineData("check"), InlineData("hint"), InlineData("solve"), InlineData("problems"), InlineData("curriculum"), InlineData("suggest")]
+    public void Every_shape_is_closed_all_the_way_down(string task)
+    {
+        static void Look(JsonNode? n)
+        {
+            if (n is JsonArray a) foreach (var x in a) Look(x);
+            if (n is not JsonObject o) return;
+            if ((o["type"] as JsonValue)?.ToString() == "object")
+            {
+                Assert.False((bool)o["additionalProperties"]!);
+                Assert.Equal(o["properties"]!.AsObject().Select(p => p.Key), o["required"]!.AsArray().Select(r => (string)r!));
+            }
+            foreach (var (_, x) in o) Look(x);
+        }
+        Look(AiTask.Find(task).Shape);
+    }
+
+    [Fact]
+    public void The_text_of_a_word_file_is_read()
+    {
+        static MemoryStream Zip(string name, string text)
+        {
+            var file = new MemoryStream();
+            using (var zip = new ZipArchive(file, ZipArchiveMode.Create, true)) using (var w = new StreamWriter(zip.CreateEntry(name).Open())) w.Write(text);
+            file.Position = 0;
+            return file;
+        }
+        const string W = "xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"";
+        Assert.Equal("Find x.\n2x = 4", WordFile.Text(Zip("word/document.xml", $"<w:document {W}><w:p><w:r><w:t>Find </w:t><w:t>x.</w:t></w:r></w:p><w:p><w:r><w:t>2x = 4</w:t></w:r></w:p></w:document>")));
+        Assert.Throws<AiException>(() => WordFile.Text(Zip("other.xml", "")));
+        Assert.Throws<AiException>(() => WordFile.Text(new MemoryStream([1, 2, 3])));
+        Assert.Throws<AiException>(() => WordFile.Text(Zip("word/document.xml", "<!DOCTYPE a [<!ENTITY b \"c\">]><a>&b;</a>")));
+    }
+}
