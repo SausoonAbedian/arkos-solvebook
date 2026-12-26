@@ -317,6 +317,30 @@ Object.assign(SIGN, {
 });
 const AT = { sheet: [-0.25, -0.75], make: [0, -0.75], open: [-1.5, -2.5], week: [0, -3], bank: [0, 0], pen: [-1, 1], plan: [0, 0] };
 export const plates = SIGN;
+/** The signs that stand beside words, small: solid shapes in the square of 64 points, like the folder. */
+export const small = {
+  "folder-plus": [
+    ["h", "M3 21H61V58H3z"],
+    ["c", plus(32, 39.5, 12.5, 3.6)],
+    ["a", "M3 21V11l4-4H25l7 7H57V21z"],
+  ],
+  "folder-input": [
+    ["h", "M3 21H61V58H3z"],
+    ["c", "M12 35H31V24.500L50 39.500L31 54.500V44H12z"],
+    ["a", "M3 21V11l4-4H25l7 7H57V21z"],
+  ],
+  sparkles: [
+    ["h", "M25 8L31.5 28.500L52 35L31.5 41.500L25 62L18.5 41.500L-2 35L18.500 28.500z"],
+    ["h", "M52 1L55 10L64 13L55 16L52 25L49 16L40 13L49 10z"],
+  ],
+  "trash-2": [
+    ["h", "M11 23H53L49.5 61H14.5z"],
+    ["c", "M20.500 30H27.500V54H20.500zM36.500 30H43.500V54H36.500z"],
+    ["h", "M5 11H59V18.500H5z"],
+    ["a", "M22 3H42V11H22z"],
+  ],
+  pencil: SIGN.pen,
+};
 export const latch = `<g><path d="M-36,19L-28,3H28L36,19Z" fill="url(#hsteel)" stroke="#3f8a60" stroke-width=".9"/><rect class="bar-light" x="-20" y="9" width="40" height="3.4" rx="1.6"/></g>`;
 const slits = (t) =>
   `<g${t ? ` transform="${t}"` : ""}>${range(10, (k) => `<path class="slit" d="M${48 + k * 9},17l4,-10h4l-4,10z" style="--w:${((k % 20) * 0.12).toFixed(2)}s"/>`)}</g>`;

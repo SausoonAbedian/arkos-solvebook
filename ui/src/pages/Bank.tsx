@@ -614,7 +614,6 @@ export function Designer({ at = CURS }: { at?: number }) {
           </Btn>
           <span className="plate">Curriculum designer</span>
           <span className="rule" />
-          <span className="chip">Saved</span>
         </>
       }
       side={
@@ -639,7 +638,7 @@ export function Designer({ at = CURS }: { at?: number }) {
             <Fact k="Problems">{n ? n.toLocaleString("en-US") : "–"}</Fact>
           </div>
           <Btn
-            c="wide"
+            c="quiet wide del"
             i="trash-2"
             onClick={() => {
               if (part) v.set({ at: up.k, from: 0 });

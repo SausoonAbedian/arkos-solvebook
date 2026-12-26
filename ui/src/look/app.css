@@ -150,6 +150,8 @@
 .menu.toleft.toleft {
   left: auto;
   right: 0;
+  width: max-content;
+  max-width: 340px;
 }
 .keyrow .ainame {
   flex: 0 1 220px;
@@ -186,4 +188,71 @@
 }
 .light.handmade :is(.btn.quiet:not(.sq), .btn.wide, .field) > .ico {
   color: var(--ink);
+}
+/* the solid signs, in the colors they have elsewhere: folders orange, AI green, to delete red */
+.handmade .btn:not(.sq) > .ico:is([data-i="plus"], [data-i^="folder-"], [data-i="sparkles"], [data-i="trash-2"]) {
+  width: 22px;
+  height: 22px;
+}
+.light.handmade :is(.btn.quiet, .menu button) > .ico[data-i="plus"] {
+  color: var(--blue);
+}
+.light.handmade :is(.btn.quiet, .menu button) > .ico[data-i^="folder-"] {
+  color: #de6818;
+}
+.light.handmade .btn.quiet > .ico[data-i="sparkles"] {
+  color: var(--mint);
+}
+.light.handmade :is(.btn.del, .menu button) > .ico[data-i="trash-2"],
+.light.handmade .btn.del,
+.light.handmade .btn.del:hover {
+  color: var(--red);
+}
+/* a menu one goes through step by step: room above the first row and below the last, and all words begin at the same place */
+.menu.gm.gm {
+  padding: 6px;
+}
+.light.handmade .gm > button:not(:has(> .ico:first-child)) {
+  padding-left: 42px;
+}
+.light.handmade .gm > .lab {
+  margin-left: 42px;
+}
+/* a fact stands in the middle between its lines */
+.handmade .fact {
+  padding: 4px 0 11px;
+}
+.handmade .small .fact,
+.handmade.small .fact {
+  padding: 3px 0 9px;
+}
+/* the way to a group: every name begins where its line begins, with the arrow in the middle between two */
+.crumbs button ~ button,
+.crumbs button {
+  margin-left: -9px;
+}
+.crumbs .last b {
+  padding-left: 0;
+}
+.handmade .crumbs .arrowp {
+  margin-right: 9px;
+}
+.handmade .menu button {
+  padding-bottom: 2px;
+  white-space: nowrap;
+}
+/* one width for all signs in a menu, so that the words stand below each other */
+.handmade .menu button > .ico:first-child {
+  flex: none;
+  width: 21px;
+  height: 21px;
+}
+/* the heading at the right begins where the boxes below it do */
+body:not(.small) .onep .ai .plate {
+  margin-left: 4px;
+}
+.handmade .btn:not(.sq) > .ico[data-i="plus"] {
+  width: 28px;
+  height: 28px;
+  margin: -3px;
 }
