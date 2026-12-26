@@ -85,7 +85,16 @@ public sealed class CoreTests : IDisposable
         await list.Add("other-key-1234", "http://localhost:1234/v1", null, Now);
         Assert.Equal(["api.openai.com", "generativelanguage.googleapis.com", "localhost"], web.Sent.Select(s => s.Request.RequestUri!.Host));
         Assert.Equal(["gpt-6", "gemini-3-pro", "gpt-6"], list.All.Select(a => a.Model));
+        Assert.Equal([null, null, "http://localhost:1234/v1"], list.All.Select(a => a.Address));
         Assert.DoesNotContain(web.Sent, s => s.Request.RequestUri!.Query.Contains("key", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task An_address_without_an_AI_is_said_plainly()
+    {
+        var list = List(new Web((_, _) => (HttpStatusCode.OK, """{"error":"Unexpected endpoint or method. (GET /models)"}""")));
+        Assert.Contains("/v1", (await Assert.ThrowsAsync<AiException>(() => list.Add("lm-studio", "http://localhost:1234", null, Now))).Message, StringComparison.Ordinal);
+        Assert.Empty(list.All);
     }
 
     [Fact]

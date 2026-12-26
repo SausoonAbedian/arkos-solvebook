@@ -10,7 +10,7 @@ public interface IKeyLock
 }
 
 /// <summary>What the screens may know of an AI. Of the key that is only its end.</summary>
-public sealed record AiInfo(string Id, string Name, string Tail, string Model, IReadOnlyList<string> Models);
+public sealed record AiInfo(string Id, string Name, string Tail, string Model, IReadOnlyList<string> Models, string? Address);
 
 /// <summary>The AIs in their order. One answers; when it fails, the next one takes over.</summary>
 public sealed class AiList(string file, IKeyLock locks, HttpClient http)
@@ -19,7 +19,7 @@ public sealed class AiList(string file, IKeyLock locks, HttpClient http)
 
     private readonly List<Kept> _all = File.Exists(file) ? JsonSerializer.Deserialize<List<Kept>>(File.ReadAllText(file)) ?? [] : [];
 
-    public IReadOnlyList<AiInfo> All => [.. _all.Select(a => new AiInfo(a.Id, a.Name, a.Tail, a.Model, a.Models))];
+    public IReadOnlyList<AiInfo> All => [.. _all.Select(a => new AiInfo(a.Id, a.Name, a.Tail, a.Model, a.Models, a.Address))];
 
     /// <summary>Keeps a key once it has been shown to work. With an id it takes the place of that AI's key.</summary>
     public async Task Add(string key, string? address, string? id, CancellationToken stop)

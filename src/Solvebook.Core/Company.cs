@@ -34,7 +34,7 @@ public abstract class Company(HttpClient http, string address)
     private static string Checked(string address)
     {
         if (!Uri.TryCreate(address.Trim(), UriKind.Absolute, out var uri) || !(uri.Scheme == "https" || (uri.Scheme == "http" && uri.IsLoopback)))
-            throw new AiException("The address has to begin with https://");
+            throw new AiException("The address has to begin with https://, or with http://localhost for an AI on this PC.");
         return uri.ToString().TrimEnd('/') + "/";
     }
 
@@ -132,7 +132,7 @@ public abstract class Company(HttpClient http, string address)
         public override string Name => name;
         protected override string ModelsPath => "models";
         protected override void Sign(HttpRequestMessage request, string key) => request.Headers.Authorization = new("Bearer", key);
-        protected override IEnumerable<string> Models(JsonNode answer) => answer["data"]!.AsArray()
+        protected override IEnumerable<string> Models(JsonNode answer) => (answer["data"]?.AsArray() ?? throw new AiException("No AI answered at this address. Most addresses end in /v1."))
             .Where(m => !Other.Any(((string)m!["id"]!).Contains))
             .OrderByDescending(m => name != "OpenAI" || ((string)m!["id"]!).StartsWith("gpt-", StringComparison.Ordinal))
             .ThenByDescending(m => (long?)m!["created"] ?? 0).Select(m => (string)m!["id"]!);

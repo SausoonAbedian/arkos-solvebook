@@ -1,5 +1,5 @@
 /** The one door between the screens and the outside: storage, files and the AIs. The Windows app stands behind it; in a browser, a stand-in for working on the screens. */
-export type Ai = { id: string; name: string; tail: string; model: string; models: string[] };
+export type Ai = { id: string; name: string; tail: string; model: string; models: string[]; address?: string | null };
 export type Picture = { type: string; data: string };
 export type Door = {
   load(): Promise<Record<string, string>>;
@@ -82,11 +82,11 @@ function browser(): Door {
       for (const k of del) localStorage.removeItem(K + "doc:" + k);
     },
     ais: async () => list(),
-    addAi: async ({ key, id }) => {
+    addAi: async ({ key, address, id }) => {
       await wait(500);
       if (key.length < 8) throw new Error("This key was not accepted. Did you copy all of it?");
       const l = list(),
-        a: Ai = { id: id ?? String(Date.now()), name: "Test AI", tail: key.slice(-4), model: "stand-in", models: ["stand-in"] },
+        a: Ai = { id: id ?? String(Date.now()), name: "Test AI", tail: key.slice(-4), model: "stand-in", models: ["stand-in"], address },
         i = l.findIndex((x) => x.id == id);
       if (i < 0) l.push(a);
       else l[i] = a;

@@ -4,11 +4,11 @@ import { Btn, Choice, Entry, H1, Head, Icon, Menu, Panel, Sq } from "../look/ui"
 import { bank, change, db, tell, useDb } from "../store";
 import { bringIn, packAll } from "./bundle";
 
-/** A key is all it takes: the company shows in how the key begins. Only for one the app doesn't know it asks for the address. */
-function KeyForm({ id, go, cancel, done }: { id?: string; go: string; cancel?: () => void; done: (l: Ai[]) => void }) {
+/** A key is all it takes: the company shows in how the key begins. Only an AI on this PC, or one the app doesn't know, needs its address too. */
+function KeyForm({ id, was, go, cancel, done }: { id?: string; was?: string | null; go: string; cancel?: () => void; done: (l: Ai[]) => void }) {
   const [key, setKey] = useState(""),
     [see, setSee] = useState(false),
-    [address, setAddress] = useState<string | null>(null),
+    [address, setAddress] = useState(was ?? ""),
     [busy, setBusy] = useState(false),
     [bad, setBad] = useState("");
   const send = async () => {
@@ -16,12 +16,11 @@ function KeyForm({ id, go, cancel, done }: { id?: string; go: string; cancel?: (
     setBusy(true);
     setBad("");
     try {
-      const l = await door.addAi({ key, id, ...(address ? { address } : {}) });
+      const l = await door.addAi({ key, id, ...(address.trim() ? { address } : {}) });
       setKey("");
       done(l);
     } catch (e) {
       const m = (e as Error).message;
-      if (m == "ADDRESS") setAddress("https://");
       setBad(m == "ADDRESS" ? "The app doesn't know this kind of key. What is the address of the AI?" : m);
     }
     setBusy(false);
@@ -40,7 +39,7 @@ function KeyForm({ id, go, cancel, done }: { id?: string; go: string; cancel?: (
             spellCheck={false}
             autoFocus
             value={key}
-            onChange={(e) => (setKey(e.target.value), setBad(""), setAddress(null))}
+            onChange={(e) => (setKey(e.target.value), setBad(""))}
             onKeyDown={enter}
           />
           {key && <Sq i={see ? "eye-off" : "eye"} t={see ? "Hide the key" : "Show the key"} onClick={() => setSee(!see)} />}
@@ -54,11 +53,17 @@ function KeyForm({ id, go, cancel, done }: { id?: string; go: string; cancel?: (
           </Btn>
         )}
       </div>
-      {address != null && (
-        <label className="field" style={{ marginTop: 10 }}>
-          <input aria-label="Address of the AI" spellCheck={false} value={address} onChange={(e) => setAddress(e.target.value)} onKeyDown={enter} />
-        </label>
-      )}
+      <label className="field" style={{ marginTop: 10 }}>
+        <input
+          placeholder="Address, only for an AI on this PC or another company: http://localhost:1234/v1"
+          aria-label="Address of the AI, only for an AI on this PC or another company"
+          autoComplete="off"
+          spellCheck={false}
+          value={address}
+          onChange={(e) => (setAddress(e.target.value), setBad(""))}
+          onKeyDown={enter}
+        />
+      </label>
       {bad && (
         <div className="under" role="alert">
           <span className="say-bad">
@@ -178,7 +183,7 @@ export function Settings() {
                       </div>
                       {form == a.id && (
                         <div className="mod form">
-                          <KeyForm id={a.id} go="Change the key" cancel={() => setForm(null)} done={keep} />
+                          <KeyForm id={a.id} was={a.address} go="Change the key" cancel={() => setForm(null)} done={keep} />
                         </div>
                       )}
                     </div>
