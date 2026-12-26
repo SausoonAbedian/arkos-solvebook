@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { askAloud, soFar, stopped } from "../ask";
 import { door } from "../door";
 import { crestP } from "../look/drawings.js";
-import { Btn, Head, Icon, Sq, useGo } from "../look/ui";
+import { Btn, Head, Icon, Sign, Sq, useGo } from "../look/ui";
 import { Words } from "../math/Formula";
 import { textFromTex } from "../math/tex";
 import type { Group } from "../model";
@@ -58,14 +58,14 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2,
 /** What an AI thinks. While it thinks its last lines are seen; all of it can be opened and closed at any time. */
 function Thought({ t, now, open, set }: { t: string; now: string; open: boolean; set: (open: boolean) => void }) {
   const at = useRef<HTMLParagraphElement>(null),
-    tail = now == "Thinking" && !open;
+    tail = now == "Reasoning…" && !open;
   useEffect(() => {
     if (tail && at.current) at.current.scrollTop = at.current.scrollHeight;
   }, [t, tail]);
   return (
     <div className="thought">
       <button className="link" aria-expanded={open} onClick={() => set(!open)}>
-        {tail ? "Show all it thinks" : now == "Thinking" ? "Show only the last lines" : now}
+        {tail ? "Show full reasoning" : now == "Reasoning…" ? "Show last lines only" : now}
         <Icon k={open ? "chevron-up" : "chevron-down"} />
       </button>
       {(tail || open) && (
@@ -209,7 +209,7 @@ export function CurriculumFromAi() {
         });
         setPlace(talk.length + 1);
       }
-      done({ say: a.say.trim() || "Done.", thought: l.thought, secs: took(), open: here.current.open, was: same ? undefined : paper });
+      done({ say: a.say.trim() || "Complete.", thought: l.thought, secs: took(), open: here.current.open, was: same ? undefined : paper });
     } catch (e) {
       done({ say: stopped(e) ? "Stopped." : (e as Error).message, thought: l.thought, secs: took(), open: here.current.open, bad: true });
     }
@@ -262,8 +262,8 @@ export function CurriculumFromAi() {
             <div className="talk" ref={said} role="log" aria-label="The conversation">
               {!talk.length && (
                 <Its>
-                  <b>What should it cover?</b>
-                  <p>Say it in your own words, or add a document. You can change everything afterwards by telling me.</p>
+                  <b>Arkos AI is online.</b>
+                  <p>Please write your command, or add a document.</p>
                 </Its>
               )}
               {talk.map((t, i) =>
@@ -276,18 +276,18 @@ export function CurriculumFromAi() {
                     {t.thought ? (
                       <Thought
                         t={t.thought}
-                        now={`Thought for ${t.secs < 60 ? `${t.secs} s` : clock(t.secs)}`}
+                        now={`Reasoning, ${t.secs < 60 ? `${t.secs} s` : clock(t.secs)}`}
                         open={t.open}
                         set={(open) => setTalk(talk.map((x, j) => (j == i ? { ...t, open } : x)))}
                       />
                     ) : (
-                      !t.bad && <small>This AI sent no thoughts, only its answer.</small>
+                      !t.bad && <small>No reasoning received.</small>
                     )}
                     {!t.undone && i == place && !growing && paper.l.length > 0 && <Outline p={paper} set={busy ? undefined : setPaper} />}
                     <p>
                       <Words row={textFromTex(t.say)} />
                     </p>
-                    {t.undone && <small>Undone</small>}
+                    {t.undone && <small>Reverted</small>}
                     {t.undone && i == place && !growing && paper.l.length > 0 && <Outline p={paper} set={busy ? undefined : setPaper} />}
                     {i == last && !busy && (
                       <Btn c="quiet" i="undo-2" onClick={() => undo(i, (t as { was: Paper }).was)}>
@@ -305,9 +305,9 @@ export function CurriculumFromAi() {
               {live && now && (
                 <Its c="busy">
                   <b role="status">
-                    {live.text ? "Writing" : live.thought ? "Thinking" : "Starting"}… {clock(secs)}
+                    {live.text ? "Writing" : live.thought ? "Reasoning" : "Starting"}… {clock(secs)}
                   </b>
-                  {live.thought && <Thought t={live.thought} now={live.text ? "What it thought" : "Thinking"} open={open} set={setOpen} />}
+                  {live.thought && <Thought t={live.thought} now={live.text ? "Reasoning" : "Reasoning…"} open={open} set={setOpen} />}
                   {growing && (
                     <Outline
                       p={{
@@ -329,10 +329,8 @@ export function CurriculumFromAi() {
               <textarea
                 rows={2}
                 autoFocus
-                aria-label={paper.l.length ? "What should change?" : "Describe the curriculum"}
-                placeholder={
-                  talk.length ? "What should I change?" : "Five weeks of fractions for my son, 10 years old, with a small test at the end."
-                }
+                aria-label="Command"
+                placeholder={talk.length ? "Next command" : "Five weeks of fractions, age 10, with a small test at the end."}
                 value={wish}
                 onChange={(e) => setWish(e.target.value)}
                 onKeyDown={(e) => {
@@ -342,7 +340,8 @@ export function CurriculumFromAi() {
                 }}
               />
               <div className="askb">
-                <Btn c="quiet" i="file-up" title="Word, TXT, MD or LaTeX" disabled={busy} onClick={() => file.current!.click()}>
+                <Btn c="quiet adddoc" title="Word, TXT, MD or LaTeX" disabled={busy} onClick={() => file.current!.click()}>
+                  <Sign k="sheet" ink="blue" />
                   <span className="ell">{doc ? doc.name : "Add a document"}</span>
                 </Btn>
                 {doc && !busy && <Sq c="quiet" i="x" t="Remove the document" onClick={() => setDoc(null)} />}

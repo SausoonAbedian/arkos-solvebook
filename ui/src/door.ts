@@ -73,7 +73,7 @@ function browser(): Door {
     hint: { say: "Look at the numbers you know. Which one is missing?" },
     solve: { steps: [{ kind: "formula", body: "x = \\frac{6}{4}", why: "Divide both sides by 4." }, { kind: "formula", body: "x = 1.5", why: "Work it out." }] }, // prettier-ignore
     problems: { problems: [1, 2, 3].map((i) => ({ name: `Missing side ${i}`, level: 2, steps: [{ kind: "text", body: `A right triangle has legs of ${3 * i} cm and ${4 * i} cm. How long is its third side?` }], end: `${5 * i}` })) }, // prettier-ignore
-    curriculum: { say: "Five weeks, two of them written out so far. Shall I go on with multiplying in week 3?", name: "Five weeks of fractions", groups: [["Week 1: What a fraction is", 0], ["Halves, quarters and more", 1], ["Which one is bigger?", 1], ["Week 2: Adding", 0], ["The same bottom number", 1]].map(([name, depth]) => ({ name, depth })) }, // prettier-ignore
+    curriculum: { say: "Curriculum created: 2 of 5 weeks, 3 lessons. Weeks 3 to 5 are not written yet.", name: "Five weeks of fractions", groups: [["Week 1: What a fraction is", 0], ["Halves, quarters and more", 1], ["Which one is bigger?", 1], ["Week 2: Adding", 0], ["The same bottom number", 1]].map(([name, depth]) => ({ name, depth })) }, // prettier-ignore
   };
   return {
     load: async () =>
@@ -118,9 +118,9 @@ function browser(): Door {
     ask: async ({ task, text, watch }) => {
       const a = structuredClone(SAY[task]) as { say: string; groups: { name: string; depth: number }[] },
         id = ++asked;
-      if (task == "curriculum" && text.endsWith("?")) a.say = "Because halves can be seen: cut an apple.";
+      if (task == "curriculum" && text.endsWith("?")) a.say = "Halves can be seen: an apple cut into two equal parts.";
       else if (task == "curriculum" && text.includes("The curriculum now")) {
-        a.say = "I added a small test at the end.";
+        a.say = "1 test added at the end.";
         a.groups.push({ name: "Week 3: A small test", depth: 0 });
       }
       const t = JSON.stringify(a);

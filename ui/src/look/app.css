@@ -298,14 +298,13 @@ body:not(.small) .onep .ai .plate {
 }
 .its {
   display: grid;
-  grid-template-columns: 22px minmax(0, 1fr);
-  gap: 12px;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 14px;
 }
 .its > .itsa {
-  width: 22px;
-  height: 26px;
-  margin-top: -1px;
-  filter: brightness(0);
+  width: 40px;
+  height: 47px;
+  margin-top: -6px;
 }
 .its.busy > .itsa {
   animation: think 0.8s ease-in-out infinite alternate;
@@ -405,10 +404,15 @@ body:not(.small) .onep .ai .plate {
 .light.handmade :is(.chatp > .ask, .chattop) .btn:not(.bk, :disabled) {
   color: var(--ink);
 }
-.light.handmade .chatp .askb .btn.quiet > .ico[data-i="file-up"] {
-  width: 26px;
-  height: 26px;
-  color: var(--blue);
+.chatp .askb .btn.adddoc {
+  height: 44px;
+  padding-left: 6px;
+  font-size: 15px;
+}
+.adddoc .sign {
+  width: 36px;
+  height: 36px;
+  flex: none;
 }
 /* one sees where one writes by the cursor; the frame stays as it is, and an example is only faint */
 .light.handmade .ask:focus-within {
