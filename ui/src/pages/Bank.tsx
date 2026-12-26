@@ -474,8 +474,7 @@ export function Curriculums({ at = CURS }: { at?: number }) {
     [into, setInto] = useState<Group | null>(null);
   const ways = (make: () => void): WayIn[] => [
     ["pen", "blue", "Make a curriculum", "Groups as deep as you like", make],
-    ["make", "green", "Curriculum from AI", "Say what it should cover", () => go({ p: "curai" }), "ai"],
-    ["open", "orange", "Curriculum from a document", "A program, a book's contents", () => go({ p: "curai" }), "ai"],
+    ["make", "green", "Curriculum from AI", "Write a command, or add a document", () => go({ p: "curai" }), "ai"],
   ];
   return (
     <Page1 on="curs">

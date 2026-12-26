@@ -22,7 +22,8 @@
 }
 .ways {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   margin-bottom: 26px;
   background: radial-gradient(ellipse 60% 100% at 50% 50%, #020604 60%, transparent);
 }
