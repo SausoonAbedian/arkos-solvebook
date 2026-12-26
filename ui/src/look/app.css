@@ -179,3 +179,11 @@
 .light .head:has(.nav) {
   padding-left: calc(max(24px, 50% - var(--paper) / 2) + 14px);
 }
+/* signs beside words are as easy to see as the circles of the sheets */
+.handmade :is(.btn:not(.sq), .field, .menu button) > .ico {
+  width: 19px;
+  height: 19px;
+}
+.light.handmade :is(.btn.quiet:not(.sq), .btn.wide, .field) > .ico {
+  color: var(--ink);
+}

@@ -328,7 +328,7 @@ const icon = (k, art) => {
   v.innerHTML = art;
   document.body.append(v);
   const p = pencil(54, 54),
-    heavy = /^(check|x|plus)$/.test(k) ? 7 : 5.6;
+    heavy = /^(check|x|plus|minus|chevron-.*|arrow-.*)$/.test(k) ? 8.4 : 6.4;
   const walk = (n, fill) => {
     for (const e of n.children) {
       const f = e.getAttribute("fill") || fill;
@@ -359,8 +359,11 @@ const icon = (k, art) => {
             continue;
           }
           if (f && f != "none") p.hatch(r, 60, 2, { w: 3.4, d: 1, tone: 0.8, flick: 0 });
-          p.stroke(r, { w: heavy, d: 1, tone: 0.72, off: 0.12, over: 0.5 });
-          p.stroke(r, { w: heavy * 0.8, d: 1, tone: 0.6, off: 0.3, over: 0.3 });
+          // what encloses something is shaded, as the folders and the circles of the sheets are
+          else if (Math.hypot(r[0][0] - r.at(-1)[0], r[0][1] - r.at(-1)[1]) < 0.35 * 2 * L && L > 14)
+            p.hatch(r, 58, 4.2, { w: 3.6, d: 0.9, tone: 0.42, flick: 0 });
+          p.stroke(r, { w: heavy, d: 1, tone: 0.9, off: 0.12, over: 0.5 });
+          p.stroke(r, { w: heavy * 0.8, d: 1, tone: 0.85, off: 0.3, over: 0.3 });
         }
       }
     }

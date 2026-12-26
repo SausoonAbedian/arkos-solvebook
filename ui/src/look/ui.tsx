@@ -81,7 +81,7 @@ export const Sign = ({ k, ink }: { k: "pen" | "make" | "open" | "bank" | "sheet"
   </svg>
 );
 export const Pie = ({ s, t }: { s: number; t: number }) => <img className="ringp" src={pieP(s, t)} alt="" width="25" height="25" />;
-export const Folder = ({ full }: { full: boolean }) => <img className="folderp" src={folderP(full)} alt="" width="32" height="32" />;
+export const Folder = ({ full }: { full: boolean }) => <img className="folderp" src={folderP(full)} alt="" width="28" height="28" />;
 export const Arrow = () => <img className="arrowp" src={arrowP()} alt="" width="18" height="18" />;
 /** The AI's face: it breathes while the AI works. */
 export const Stat = ({ c = "", t, children }: { c?: "" | "on" | "no" | "busy"; t: string; children: ReactNode }) => (
