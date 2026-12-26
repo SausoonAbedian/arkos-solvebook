@@ -1221,7 +1221,7 @@ const half = (r) => {
   return { ...r, hole: (x - r.x) / 2 };
 };
 const PAPERS = [
-  [":is(.homep,.pagep,.onep:has(.dlist))", (r) => ({ ...r, line: 1, hole: 37.5 }), 1],
+  [":is(.homep,.pagep)", (r) => ({ ...r, line: 1, hole: 37.5 }), 1],
   [
     ".sheetp.nolist",
     (r) => {
@@ -1230,7 +1230,7 @@ const PAPERS = [
     },
     0,
   ],
-  [".onep:not(:has(.dlist))", (r) => r, 1],
+  [".onep", (r) => r, 1],
   [".sheetp:not(.nolist) .probs .op>.in", (r) => ({ ...r, end: r.y + r.h, hole: r.w - 22 })],
   [".sheetp:not(.nolist) .work .op>.in", (r) => half({ ...r, end: r.y + r.h })],
 ];

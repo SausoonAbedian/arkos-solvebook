@@ -126,7 +126,7 @@ export function NameField({ n, done }: { n: string; done: (n: string | null) => 
     <input
       value={t}
       autoFocus
-      placeholder="A name for the group"
+      placeholder="A name for it"
       aria-label="Name"
       onFocus={(e) => e.target.select()}
       onChange={(e) => setT(e.target.value)}

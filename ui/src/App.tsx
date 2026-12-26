@@ -3,7 +3,7 @@ import { DEFS } from "./look/art.js";
 import { later, lay, setZoom } from "./look/drawings.js";
 import { Go, Toast, type Page } from "./look/ui";
 import { AskAi, FromFile } from "./pages/Ask";
-import { Bank, Curriculums, Designer } from "./pages/Bank";
+import { Bank, Curriculums } from "./pages/Bank";
 import { CurriculumFromAi } from "./pages/CurriculumFromAi";
 import { Home, Sheets } from "./pages/Home";
 import { OneProblem } from "./pages/OneProblem";
@@ -31,7 +31,6 @@ function Shown({ page }: { page: Page }) {
   if (page.p == "sheet") return <SheetPage key={page.id} id={page.id} save={page.save} />;
   if (page.p == "bank") return <Bank at={page.at} />;
   if (page.p == "curs") return <Curriculums at={page.at} />;
-  if (page.p == "design") return <Designer at={page.at} />;
   if (page.p == "problem") return <OneProblem key={page.no} no={page.no} from={page.from} />;
   if (page.p == "edit") return <ProblemEditor key={page.no} {...page} />;
   if (page.p == "ask") return <AskAi />;

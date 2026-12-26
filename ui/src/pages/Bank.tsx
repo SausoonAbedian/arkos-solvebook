@@ -104,7 +104,7 @@ const nothing = (q: string, root: Group, x: Group, looking: boolean) => (
     ) : (
       <>
         <b>Nothing in it yet</b>
-        {looking ? "“Edit” in the three dots adds problems and groups." : "Add problems from the bank, or make a group."}
+        {!looking && "Add problems from the bank, or make a group."}
       </>
     )}
   </div>
@@ -129,15 +129,15 @@ export const newGroup = (into: Group, n: string, l: number[] = [], last = false)
   return g;
 };
 
-/** The list of groups and problems that can be changed: one's own groups in the bank, and a curriculum in the designer. */
-function Editable({ root, v, into }: { root: Group; v: Seen; into: (g: Group) => void }) {
+/** The list of groups and problems that can be changed: one's own groups in the bank, and the curriculums. top: what stands above it, and can make a new one. */
+function Editable({ root, v, into, top }: { root: Group; v: Seen; into: (g: Group) => void; top: (make: () => void) => ReactNode }) {
   const go = useGo(),
     [menu, setMenu] = useState(""),
     [naming, setNaming] = useState<{ k: number; fresh: boolean } | null>(null),
     cur = root.k == CURS,
     { x, groups, problems } = lookup(root, v),
     isCur = db.curs.kids.includes(x),
-    from: Page = { p: cur ? "design" : "bank", at: x.k };
+    from: Page = { p: cur ? "curs" : "bank", at: x.k };
   useClosed(v.at, () => setMenu(""));
   const name = (g: Group) => (n: string | null) => {
     // a new group without a name is not kept
@@ -146,19 +146,19 @@ function Editable({ root, v, into }: { root: Group; v: Seen; into: (g: Group) =>
       change(() => {
         const up = pathTo(root, g.k)!.at(-2)!;
         up.kids.splice(up.kids.indexOf(g), 1);
-        up.l = [...up.l, ...(up.k == TOP ? [] : g.l)];
+        up.l = [...up.l, ...(up == root ? [] : g.l)];
       });
     setNaming(null);
   };
-  const add = (no?: number) => {
+  const add = (no?: number, to = x) => {
     let g!: Group;
     setMenu("");
     change(() => {
       if (no != null) x.l = x.l.filter((n) => n != no);
-      g = newGroup(x, "", no == null ? [] : [no], cur);
+      g = newGroup(to, "", no == null ? [] : [no], cur);
     });
     // a new one comes last in a curriculum: the page with it is shown
-    v.set({ q: "", from: cur ? x.kids.length - 1 : 0 });
+    v.set({ at: to.k, q: "", from: cur ? to.kids.length - 1 : 0 });
     setNaming({ k: g.k, fresh: true });
   };
   const act = (f: () => void) => {
@@ -169,6 +169,8 @@ function Editable({ root, v, into }: { root: Group; v: Seen; into: (g: Group) =>
     const id = +what.slice(1),
       to = named(here(root, { at: k }));
     if (what[0] == "p") moveTo(id, k);
+    // a curriculum never becomes a group of another one
+    else if (where == "in" && cur && root.kids.some((g) => g.k == id)) return;
     else if (pathTo(here(root, { at: id }), k)) return;
     else if (where == "in") undoable(`“${named(here(root, { at: id }))}” is now in “${to}”.`, () => moveGroup(root, id, k));
     else change(() => moveGroup(root, id, k, where));
@@ -191,7 +193,7 @@ function Editable({ root, v, into }: { root: Group; v: Seen; into: (g: Group) =>
           root={root}
           not={g.k}
           off={[up.k]}
-          min={cur ? 2 : 2}
+          min={2}
           close={() => setMenu("")}
           put={(k) => (setMenu(""), undoable(`“${named(g)}” is now in “${named(here(root, { at: k }))}”.`, () => moveGroup(root, g.k, k)))}
           head={
@@ -289,7 +291,7 @@ function Editable({ root, v, into }: { root: Group; v: Seen; into: (g: Group) =>
                 <>
                   <hr />
                   <Entry i="plus" onClick={() => add(p.no)}>
-                    {x == root ? "New group" : "New subgroup"}
+                    {x != root ? "New subgroup" : cur ? "New curriculum" : "New group"}
                   </Entry>
                 </>
               )}
@@ -301,6 +303,7 @@ function Editable({ root, v, into }: { root: Group; v: Seen; into: (g: Group) =>
   ];
   return (
     <>
+      {top(() => add(undefined, root))}
       <div id="finder">
         <Finder root={root} v={v} hint={cur ? "Find in curriculums" : "Find a problem"}>
           <span className="newg">
@@ -484,174 +487,30 @@ export function Bank({ at = TOP }: { at?: number }) {
       ) : into ? (
         <Into root={db.groups} g={into} close={() => setInto(null)} />
       ) : (
-        <>
-          <Ways l={ways} />
-          <Editable root={db.groups} v={v} into={setInto} />
-        </>
+        <Editable root={db.groups} v={v} into={setInto} top={() => <Ways l={ways} />} />
       )}
     </Page1>
   );
 }
 
-const make = () => {
-  let g!: Group;
-  change(() => (g = newGroup(db.curs, "", [], true)));
-  return g.k;
-};
-/** The curriculums, to look through, exactly like the problems. */
+/** The curriculums. They are looked through and changed exactly like the problems. */
 export function Curriculums({ at = CURS }: { at?: number }) {
   useDb();
   const go = useGo(),
-    root = db.curs,
-    v = useView(pathTo(root, at) ? at : CURS),
-    [menu, setMenu] = useState(0),
-    { x, groups, problems } = lookup(root, v),
-    cur = pathTo(root, v.at)?.[1];
-  useClosed(v.at, () => setMenu(0));
-  const ways: WayIn[] = [
-    ["pen", "blue", "Make a curriculum", "Groups as deep as you like", () => go({ p: "design", at: make() })],
+    v = useView(pathTo(db.curs, at) ? at : CURS),
+    [into, setInto] = useState<Group | null>(null);
+  const ways = (make: () => void): WayIn[] => [
+    ["pen", "blue", "Make a curriculum", "Groups as deep as you like", make],
     ["make", "green", "Curriculum from AI", "Say what it should cover", () => go({ p: "curai" }), "ai"],
     ["open", "orange", "Curriculum from a document", "A program, a book's contents", () => go({ p: "curai" }), "ai"],
   ];
-  const menuOf = (g: Group, here = false) => {
-    const up = pathTo(root, g.k)!.at(-2)!,
-      i = up.kids.indexOf(g),
-      swap = (d: number) => (setMenu(0), change(() => up.kids.splice(i + d, 0, ...up.kids.splice(i, 1))));
-    return (
-      menu == g.k && (
-        <Menu close={() => setMenu(0)}>
-          <Entry i="pencil" onClick={() => go({ p: "design", at: g.k })}>
-            Edit
-          </Entry>
-          {up == root && !here && up.kids.length > 1 && !v.q && (
-            <>
-              <Entry i="chevron-up" disabled={!i} onClick={() => swap(-1)}>
-                Move up
-              </Entry>
-              <Entry i="chevron-down" disabled={i == up.kids.length - 1} onClick={() => swap(1)}>
-                Move down
-              </Entry>
-            </>
-          )}
-          <hr />
-          <Entry
-            i="trash-2"
-            onClick={() => {
-              setMenu(0);
-              if (here) v.set({ at: up.k, from: 0 });
-              undoable(gone(root, g), () => drop(root, g.k, false));
-            }}
-          >
-            {up == root ? "Delete curriculum" : "Delete group"}
-          </Entry>
-        </Menu>
-      )
-    );
-  };
-  const lines = [
-    ...groups.map((g) => () => (
-      <GroupRow
-        key={"g" + g.k}
-        g={g}
-        enter={() => v.set({ at: g.k, q: "", from: 0 })}
-        end={<Dots of={named(g)} open={menu == g.k} set={(o) => setMenu(o ? g.k : 0)} />}
-        menu={menuOf(g)}
-      />
-    )),
-    ...problems.map((p) => () => (
-      <ProblemRow key={p.no} p={p} except={cur && named(cur)} open={() => go({ p: "problem", no: p.no, from: { p: "curs", at: v.at } })} />
-    )),
-  ];
   return (
     <Page1 on="curs">
-      <Ways l={ways} />
-      <div id="finder">
-        <Finder root={root} v={v} hint="Find in curriculums" />
-      </div>
-      <div id="blist" className="plist">
-        <Crumbs
-          root={root}
-          v={v}
-          tail={
-            x != root && (
-              <i className={`hered ${menu == x.k ? "open" : ""}`}>
-                <Dots of={named(x)} open={menu == x.k} set={(o) => setMenu(o ? x.k : 0)} />
-                {menuOf(x, true)}
-              </i>
-            )
-          }
-        />
-        {lines.length ? <Pages lines={lines} v={v} /> : nothing(v.q, root, x, true)}
-      </div>
+      {into ? (
+        <Into root={db.curs} g={into} close={() => setInto(null)} />
+      ) : (
+        <Editable root={db.curs} v={v} into={setInto} top={(make) => <Ways l={ways(make)} />} />
+      )}
     </Page1>
-  );
-}
-/** The designer: the same list, to be changed, and at the right what one is in. */
-export function Designer({ at = CURS }: { at?: number }) {
-  useDb();
-  const go = useGo(),
-    root = db.curs,
-    v = useView(at),
-    [into, setInto] = useState<Group | null>(null),
-    way = pathTo(root, v.at),
-    x = way?.at(-1);
-  const leave = () => {
-    // a new curriculum that nothing was done with is not kept
-    change(() => (root.kids = root.kids.filter((g) => g.n || g.l.length || g.kids.length)));
-    go({ p: "curs", at: v.at });
-  };
-  if (!x || x == root) return <Curriculums />;
-  const up = way!.at(-2)!,
-    part = up != root,
-    what = part ? "group" : "curriculum",
-    n = inside(x).length;
-  return (
-    <Framed
-      top={
-        <>
-          <Btn c="quiet bk" i="chevron-left" onClick={leave}>
-            Curriculums
-          </Btn>
-          <span className="plate">Curriculum designer</span>
-          <span className="rule" />
-        </>
-      }
-      side={
-        <Side t={what}>
-          <div>
-            <label className="lab" htmlFor="dn">
-              Name
-            </label>
-            <label className="field">
-              <input id="dn" value={x.n} placeholder="A name for it" autoFocus={!x.n} onChange={(e) => change(() => (x.n = e.target.value))} />
-            </label>
-          </div>
-          <div className="facts">
-            {part && (
-              <Fact k="Part of">
-                <button className="link" onClick={() => v.set({ at: up.k, q: "", from: 0 })}>
-                  {named(up)}
-                </button>
-              </Fact>
-            )}
-            <Fact k="Subgroups">{x.kids.length || "–"}</Fact>
-            <Fact k="Problems">{n ? n.toLocaleString("en-US") : "–"}</Fact>
-          </div>
-          <Btn
-            c="quiet wide del"
-            i="trash-2"
-            onClick={() => {
-              if (part) v.set({ at: up.k, from: 0 });
-              else go({ p: "curs" });
-              undoable(gone(root, x), () => drop(root, x.k, false));
-            }}
-          >
-            Delete this {what}
-          </Btn>
-        </Side>
-      }
-    >
-      <div className="dlist">{into ? <Into root={root} g={into} close={() => setInto(null)} /> : <Editable root={root} v={v} into={setInto} />}</div>
-    </Framed>
   );
 }

@@ -325,12 +325,6 @@
 .gset.post {
   box-shadow: inset 0 -2px #7dffae;
 }
-.paper:has(.dlist) {
-  padding-bottom: 0;
-}
-.dlist {
-  padding: 4px 6px 0 8px;
-}
 .btn.wide {
   width: 100%;
 }

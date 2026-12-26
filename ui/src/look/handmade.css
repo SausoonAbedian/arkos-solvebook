@@ -805,7 +805,7 @@
 .handmade .way:is(:hover, :focus-visible)::after {
   opacity: 1;
 }
-.handmade .paper:has(.dlist, .tree) {
+.handmade .paper:has(.tree) {
   overflow-x: hidden;
 }
 .handmade .tree .tr::after {
