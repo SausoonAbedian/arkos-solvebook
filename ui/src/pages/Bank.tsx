@@ -1,29 +1,15 @@
 import { useState, type ReactNode } from "react";
-import { Arrow, Btn, Entry, Head, Icon, Menu, Plate, Sign, Socket, Sq, useGo, type Page, H1 } from "../look/ui";
+import { Arrow, Btn, Entry, Head, Icon, Menu, Plate, Sign, Socket, Sq, useGo, type Page, H1, Nav } from "../look/ui";
 import { CURS, TOP, drop, groupsOf, inside, many, moveGroup, pathTo, put, under, type Group } from "../model";
 import { bank, change, db, needsAi, newId, tell, undoable, useDb } from "../store";
 import { here, lookup, named } from "../find";
 import { Crumbs, Dots, Finder, GroupRow, NameField, Pages, ProblemRow, Stepper, draggable, dropOn, useClosed, useView, type Seen } from "./Tree";
 import { ask } from "../ask";
 
-/** The two pages of the Problem bank, each with a tab of its own. */
-type Tab = "bank" | "curs";
 /** A page with a frame in the middle and a panel at the right, as beside a sheet. */
-export const Framed = ({
-  on = "bank",
-  top,
-  side,
-  children,
-  busy,
-}: {
-  on?: Tab;
-  top: ReactNode;
-  side: ReactNode;
-  children: ReactNode;
-  busy?: boolean;
-}) => (
+export const Framed = ({ top, side, children, busy }: { top: ReactNode; side: ReactNode; children: ReactNode; busy?: boolean }) => (
   <>
-    <Head on={on} />
+    <Head on="bank" />
     <main id="view">
       <div className="onep">
         <section className="work">
@@ -78,9 +64,10 @@ const Ways = ({ l, big }: { l: WayIn[]; big?: boolean }) => (
     ))}
   </div>
 );
-const Page1 = ({ on, children }: { on: Tab; children: ReactNode }) => (
+/** The two pages of the Problem bank, each with a tab under the heading. */
+const Page1 = ({ on, children }: { on: "bank" | "curs"; children: ReactNode }) => (
   <>
-    <Head on={on} />
+    <Head on="bank" />
     <main id="view">
       <div className="pagep scrolls">
         <div className="wrapk">
@@ -89,6 +76,15 @@ const Page1 = ({ on, children }: { on: Tab; children: ReactNode }) => (
             <Arrow />
             <H1>{on == "bank" ? "Problems" : "Curriculums"}</H1>
           </div>
+          <Nav
+            c="sub"
+            label="Problem bank"
+            on={on}
+            of={[
+              ["bank", "Problems", "layers"],
+              ["curs", "Curriculums", "book-open"],
+            ]}
+          />
           {children}
         </div>
       </div>
@@ -611,7 +607,6 @@ export function Designer({ at = CURS }: { at?: number }) {
     n = inside(x).length;
   return (
     <Framed
-      on="curs"
       top={
         <>
           <Btn c="quiet bk" i="chevron-left" onClick={leave}>

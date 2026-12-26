@@ -32,7 +32,6 @@ export function OneProblem({ no, from }: { no: number; from: Page }) {
   const users = (i: number) => db.sheets.filter((s) => s.entries.some((e) => e.no == no && e.v == i)).map((s) => s.n);
   return (
     <Framed
-      on={from.p == "curs" || from.p == "design" ? "curs" : "bank"}
       top={
         <>
           <Back t={names[from.p] ?? "Problems"} to={from} />

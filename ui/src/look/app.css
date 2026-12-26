@@ -164,3 +164,18 @@
   margin: 0 12px 0 2px;
   translate: 0 -7px;
 }
+/* the tabs inside a page stand on a pencil line, and the open one covers it */
+.light .nav.sub {
+  position: relative;
+  margin: 0 0 20px;
+  padding-left: 8px;
+  height: 41px;
+  background: var(--pz-rule2) 0 100%/1280px 5px repeat-x;
+}
+.handmade .nav.sub [aria-current] {
+  z-index: 1;
+}
+/* the name stands at the paper's left edge, as the tabs do at its right */
+.light .head:has(.nav) {
+  padding-left: calc(max(24px, 50% - var(--paper) / 2) + 14px);
+}

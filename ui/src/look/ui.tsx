@@ -105,11 +105,11 @@ export function H1({ children }: { children: string }) {
   );
 }
 
-const TABS: [Page["p"], string, string][] = [
+type TabOf = [Page["p"], string, string];
+const TABS: TabOf[] = [
   ["home", "Home", "house"],
   ["sheets", "My sheets", "files"],
-  ["bank", "Problems", "layers"],
-  ["curs", "Curriculums", "book-open"],
+  ["bank", "Problem bank", "layers"],
   ["progress", "Progress", "chart-column"],
   ["settings", "Settings", "settings"],
 ];
@@ -126,9 +126,10 @@ function Tab({ k, t, i, on }: { k: Page["p"]; t: string; i: string; on: boolean 
     </button>
   );
 }
-export const Nav = ({ on }: { on: Page["p"] }) => (
-  <nav className="nav">
-    {TABS.map(([k, t, i]) => (
+/** The tabs of the app, or, with a list of its own, those inside a page. */
+export const Nav = ({ on, of = TABS, c = "", label }: { on: Page["p"]; of?: TabOf[]; c?: string; label?: string }) => (
+  <nav className={`nav ${c}`} aria-label={label}>
+    {of.map(([k, t, i]) => (
       <Tab key={k} k={k} t={t} i={i} on={k == on} />
     ))}
   </nav>

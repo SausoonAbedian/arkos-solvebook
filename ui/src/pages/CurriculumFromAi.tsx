@@ -77,7 +77,6 @@ export function CurriculumFromAi() {
   };
   return (
     <Framed
-      on="curs"
       busy={busy}
       top={
         <>
