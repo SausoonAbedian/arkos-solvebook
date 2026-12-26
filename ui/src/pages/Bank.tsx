@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Btn, Entry, Head, Icon, Menu, Plate, Seg, Sign, Socket, Sq, useGo, type Page, H1 } from "../look/ui";
 import { CURS, TOP, drop, groupsOf, inside, many, moveGroup, pathTo, put, under, type Group } from "../model";
-import { bank, change, db, newId, tell, undoable, useDb } from "../store";
+import { bank, change, db, needsAi, newId, tell, undoable, useDb } from "../store";
 import {
   Crumbs,
   Dots,
@@ -66,11 +66,11 @@ export const Fact = ({ k, children }: { k: string; children: ReactNode }) => (
   </div>
 );
 
-type WayIn = ["pen" | "make" | "open", "blue" | "green" | "orange", string, string, () => void];
+type WayIn = ["pen" | "make" | "open", "blue" | "green" | "orange", string, string, () => void, "ai"?];
 const Ways = ({ l, big }: { l: WayIn[]; big?: boolean }) => (
   <div className={`ways ${big ? "bigw" : ""}`}>
-    {l.map(([k, ink, t, s, act]) => (
-      <button className="way" key={k} onClick={act}>
+    {l.map(([k, ink, t, s, act, ai]) => (
+      <button className="way" key={k} onClick={act} {...(ai && needsAi())}>
         <Sign k={k} ink={ink} />
         <span>
           <b>{t}</b>
@@ -383,7 +383,7 @@ function Suggest({ g }: { g: Group }) {
     setBusy(false);
   };
   return (
-    <Btn c="quiet" i="sparkles" disabled={busy} onClick={run}>
+    <Btn c="quiet" i="sparkles" disabled={busy} onClick={run} {...needsAi()}>
       {busy ? "Looking…" : "Problems from AI"}
     </Btn>
   );
@@ -489,8 +489,8 @@ export function Bank({ at = TOP }: { at?: number }) {
       "On a sheet, with every tool",
       () => go({ p: "edit", no: null, from: { p: "bank", at: v.at }, own: v.at == TOP ? undefined : v.at }),
     ],
-    ["make", "green", "Ask AI", "Say what to practice", () => go({ p: "ask" })],
-    ["open", "orange", "From a file", "A picture, PDF, Word or LaTeX", () => go({ p: "file" })],
+    ["make", "green", "Ask AI", "Say what to practice", () => go({ p: "ask" }), "ai"],
+    ["open", "orange", "From a file", "A picture, PDF, Word or LaTeX", () => go({ p: "file" }), "ai"],
   ];
   return (
     <Page1>
@@ -530,8 +530,8 @@ export function Curriculums({ at = CURS }: { at?: number }) {
   useClosed(v.at, () => setMenu(0));
   const ways: WayIn[] = [
     ["pen", "blue", "Make a curriculum", "Groups as deep as you like", () => go({ p: "design", at: make() })],
-    ["make", "green", "Curriculum from AI", "Say what it should cover", () => go({ p: "curai" })],
-    ["open", "orange", "Curriculum from a document", "A program, a book's contents", () => go({ p: "curai" })],
+    ["make", "green", "Curriculum from AI", "Say what it should cover", () => go({ p: "curai" }), "ai"],
+    ["open", "orange", "Curriculum from a document", "A program, a book's contents", () => go({ p: "curai" }), "ai"],
   ];
   const menuOf = (g: Group, here = false) => {
     const up = pathTo(root, g.k)!.at(-2)!,

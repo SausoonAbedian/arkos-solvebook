@@ -46,7 +46,6 @@ public sealed class AiList(string file, IKeyLock locks, HttpClient http)
 
     public void Delete(string id)
     {
-        if (_all.Count < 2) throw new AiException("The last AI can't be removed, because the app needs one.");
         _all.Remove(Find(id));
         Write();
     }
@@ -82,7 +81,7 @@ public sealed class AiList(string file, IKeyLock locks, HttpClient http)
                 first ??= e;
             }
         }
-        throw first ?? new AiException("There is no AI yet.");
+        throw first ?? new AiException("Put an AI key in Settings to use this.");
     }
 
     private Kept Find(string id) => _all.Find(a => a.Id == id) ?? throw new AiException("This AI is not in the list any more.");

@@ -5,7 +5,7 @@ import { INK, arrowP, crestP, folderP, headingPic, icon, kit, nameP, pieP, signP
 
 /** Where one can be in the app. */
 export type Page =
-  | { p: "home" | "sheets" | "progress" | "settings" | "start" | "ask" | "file" | "curai" }
+  | { p: "home" | "sheets" | "progress" | "settings" | "ask" | "file" | "curai" }
   | { p: "sheet"; id: number; save?: boolean }
   | { p: "bank" | "curs" | "design"; at?: number }
   | { p: "problem"; no: number; from: Page }

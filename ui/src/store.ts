@@ -15,6 +15,8 @@ export const db = {
   drafts: {} as Record<string, Draft>,
   next: 1,
 };
+/** For a button that needs an AI: without one it is disabled and says what is missing. */
+export const needsAi = () => (db.ais.length ? {} : { disabled: true, title: "Put an AI key in Settings to use this" });
 export const newId = () => db.next++;
 
 let version = 0;

@@ -103,7 +103,9 @@ public sealed class CoreTests : IDisposable
         Assert.Equal("json_schema", (string?)body["output_config"]!["format"]!["type"]);
         Assert.Equal(["image", "text"], body["messages"]![0]!["content"]!.AsArray().Select(c => (string?)c!["type"]));
         list.Delete(list.All[0].Id);
-        Assert.Throws<AiException>(() => list.Delete(list.All[0].Id));
+        list.Delete(list.All[0].Id);
+        Assert.Empty(List(web).All);
+        Assert.Contains("Settings", (await Assert.ThrowsAsync<AiException>(() => list.Ask("hint", "2x = 4", [], Now))).Message, StringComparison.Ordinal);
     }
 
     [Theory]

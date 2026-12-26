@@ -8,13 +8,12 @@ import { byDate, change, db as data, done, newId, newSheet, undoable, useDb } fr
 
 let played = false;
 /** The A of the crest, sketched with a pencil. When the app opens it draws itself, and then the rest of the page comes. */
-export function Hero({ unlit }: { unlit?: boolean }) {
+function Hero() {
   const at = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     at.current!.append(Sketch.el);
     const c = document.body.classList;
-    if (unlit) Sketch.dark();
-    else if (played || calmly) Sketch.still();
+    if (played || calmly) Sketch.still();
     else {
       c.add("opening");
       const come = () => {
@@ -22,10 +21,9 @@ export function Hero({ unlit }: { unlit?: boolean }) {
         c.add("opened");
         setTimeout(() => c.remove("opened"), 1500);
       };
-      if (Sketch.unlit) Sketch.wake(come);
-      else Sketch.play(come);
+      Sketch.play(come);
     }
-    if (!unlit) played = true;
+    played = true;
     let id = 0;
     const frame = (t: number) => {
       Sketch.step(0, t);
@@ -36,7 +34,7 @@ export function Hero({ unlit }: { unlit?: boolean }) {
       cancelAnimationFrame(id);
       c.remove("opening", "opened");
     };
-  }, [unlit]);
+  }, []);
   return <div ref={at} style={{ alignSelf: "stretch" }} />;
 }
 

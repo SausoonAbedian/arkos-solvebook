@@ -1,12 +1,11 @@
 import { useRef, useState } from "react";
 import { door, type Ai } from "../door";
-import { Btn, Choice, Entry, Frame, H1, Head, Icon, Menu, Panel, Sq, useGo } from "../look/ui";
+import { Btn, Choice, Entry, H1, Head, Icon, Menu, Panel, Sq } from "../look/ui";
 import { bank, change, db, tell, useDb } from "../store";
 import { bringIn, packAll } from "./bundle";
-import { Hero } from "./Home";
 
 /** A key is all it takes: the company shows in how the key begins. Only for one the app doesn't know it asks for the address. */
-function KeyForm({ id, go, cancel, done, big }: { id?: string; go: string; cancel?: () => void; done: (l: Ai[]) => void; big?: boolean }) {
+function KeyForm({ id, go, cancel, done }: { id?: string; go: string; cancel?: () => void; done: (l: Ai[]) => void }) {
   const [key, setKey] = useState(""),
     [see, setSee] = useState(false),
     [address, setAddress] = useState<string | null>(null),
@@ -46,7 +45,7 @@ function KeyForm({ id, go, cancel, done, big }: { id?: string; go: string; cance
           />
           {key && <Sq i={see ? "eye-off" : "eye"} t={see ? "Hide the key" : "Show the key"} onClick={() => setSee(!see)} />}
         </label>
-        <Btn c={big ? "pri" : "go"} disabled={busy} onClick={send}>
+        <Btn c="go" disabled={busy} onClick={send}>
           {busy ? "Trying it…" : go}
         </Btn>
         {cancel && (
@@ -72,61 +71,28 @@ function KeyForm({ id, go, cancel, done, big }: { id?: string; go: string; cance
   );
 }
 
-/** Without a key the A is only begun. The right one finishes it, and Home opens. */
-export function Start() {
-  const go = useGo(),
-    [how, setHow] = useState(false),
-    [gone, setGone] = useState(false);
+/** What an AI is for, and how one gets a key. It stands in Settings until there is one. */
+function NoAi() {
+  const [how, setHow] = useState(false);
   return (
-    <>
-      <Head />
-      <main id="view">
-        <div className="homep start">
-          <Hero unlit />
-          <div className={`keyp sh ${gone ? "gone" : ""}`} id="keyp">
-            <Frame>
-              <h1>Connect an AI to begin</h1>
-              <p>It checks your work, gives hints and makes problems. You bring the key.</p>
-              <KeyForm
-                big
-                go="Connect"
-                done={(l) => {
-                  setGone(true);
-                  setTimeout(() => {
-                    change(() => (db.ais = l));
-                    go({ p: "home" });
-                  }, 350);
-                }}
-              />
-              <div className="under">
-                Each check or hint costs a few cents.
-                <button className="link" aria-expanded={how} onClick={() => setHow(!how)}>
-                  Where do I get a key?
-                </button>
-              </div>
-              {how && (
-                <div className="how">
-                  <div>
-                    <i>1</i>
-                    <span>
-                      Open the website of an AI company, such as <b>platform.claude.com</b>, and sign in.
-                    </span>
-                  </div>
-                  <div>
-                    <i>2</i>
-                    <span>Add some credit under Billing. $5 is enough to begin.</span>
-                  </div>
-                  <div>
-                    <i>3</i>
-                    <span>Create a key, copy it and paste it above.</span>
-                  </div>
-                </div>
-              )}
-            </Frame>
-          </div>
-        </div>
-      </main>
-    </>
+    <div>
+      <p>
+        The app works without an AI. With one it also checks your work, gives hints and makes problems. You bring the key; each check or hint costs a
+        few cents.
+      </p>
+      <button className="link" aria-expanded={how} onClick={() => setHow(!how)}>
+        Where do I get a key?
+      </button>
+      {how && (
+        <ol style={{ paddingLeft: 24, marginTop: 6 }}>
+          <li>
+            Open the website of an AI company, such as <b>platform.claude.com</b>, and sign in.
+          </li>
+          <li>Add some credit under Billing. $5 is enough to begin.</li>
+          <li>Create a key, copy it and paste it below.</li>
+        </ol>
+      )}
+    </div>
   );
 }
 
@@ -167,6 +133,7 @@ export function Settings() {
               </div>
               <Panel t="AI">
                 <div className="mods">
+                  {!ais.length && <NoAi />}
                   {ais.map((a, i) => (
                     <div key={a.id} style={{ display: "contents" }}>
                       <div className={`mod ${i ? "" : "live"}`} style={{ zIndex: menu == a.id ? 5 : undefined }}>
@@ -201,14 +168,10 @@ export function Settings() {
                                   Make it the first
                                 </Entry>
                               )}
-                              {ais.length > 1 && (
-                                <>
-                                  <hr />
-                                  <Entry i="trash-2" onClick={() => act(a.id, "delete")}>
-                                    Remove {a.name}
-                                  </Entry>
-                                </>
-                              )}
+                              <hr />
+                              <Entry i="trash-2" onClick={() => act(a.id, "delete")}>
+                                Remove {a.name}
+                              </Entry>
                             </Menu>
                           )}
                         </span>
@@ -227,7 +190,7 @@ export function Settings() {
                   ) : (
                     <button className="mod plus" onClick={() => setForm("new")}>
                       <Icon k="plus" />
-                      Add another AI
+                      {ais.length ? "Add another AI" : "Add an AI key"}
                     </button>
                   )}
                 </div>

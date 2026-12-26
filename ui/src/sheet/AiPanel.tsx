@@ -3,12 +3,11 @@ import { ask, stopped } from "../ask";
 import { door } from "../door";
 import { Btn, Icon, Item, Plate, Sq, Stat, useGo } from "../look/ui";
 import { Words } from "../math/Formula";
-import { plainlyTrue } from "../math/evaluate";
 import { textFromTex } from "../math/tex";
 import type { Entry, Step } from "../model";
-import { db } from "../store";
+import { db, needsAi } from "../store";
 import { heard, situation, versionOf, type Told } from "../words";
-import { check } from "./ari";
+import { canCheckHere, checkHere, type Verdict } from "./check";
 import { StepBox } from "./Steps";
 
 type Mode =
@@ -18,26 +17,6 @@ type Mode =
   | { m: "right"; say: string; shorter: string; open?: boolean }
   | { m: "off"; say: string; again: () => void }
   | { m: "full"; steps: { s: Step; why: string }[]; n: number; run: boolean };
-type Verdict = { state: "right" | "unfinished" | "wrong"; wrong_step: number; say: string; shorter: string };
-
-/** Plain calculations are checked by the app itself: it is exact, at once, and costs nothing. */
-export function checkHere(e: Entry): Verdict | null {
-  const v = e.steps.map((s) =>
-    s.k == "ari"
-      ? check(s.ari).state
-      : s.k == "alg"
-        ? { true: "right", false: "wrong", null: null }[String(plainlyTrue(s.row))]
-        : s.k == "text"
-          ? "text"
-          : null,
-  );
-  const wrong = v.indexOf("wrong");
-  if (wrong >= 0) return { state: "wrong", wrong_step: wrong + 1, say: "", shorter: "" };
-  // whether that solves a given problem, only an AI or a person can say
-  if (e.no != null || !v.some((x) => x == "right" || x == "sofar") || v.includes(null)) return null;
-  return { state: v.includes("sofar") ? "unfinished" : "right", wrong_step: 0, say: "", shorter: "" };
-}
-
 /** The AI at the right: it judges, hints and shows, but never gives anything away unasked. It also hands back what the sheet shows below the solution. */
 export function useAi({ e, set, next, similar }: { e: Entry; set: (f: (e: Entry) => void) => void; next: () => void; similar: () => void }): {
   panel: ReactNode;
@@ -135,18 +114,25 @@ export function useAi({ e, set, next, similar }: { e: Entry; set: (f: (e: Entry)
   }, [mode]);
 
   const checkBtn = (t = "Check again") => (
-    <Btn c="pri" i="check" disabled={empty} onClick={checkIt}>
+    <Btn c="pri" i="check" disabled={empty} onClick={checkIt} {...(!empty && !canCheckHere(e) && needsAi())}>
       {t}
     </Btn>
   );
   const hintItem = (hot = false) =>
     e.hints.length < 3 && (
-      <Item i="lightbulb" go="ai-hint" c={hot ? "hot" : ""} s={e.hints.length ? `${e.hints.length + 1} of 3` : undefined} onClick={hint}>
+      <Item
+        i="lightbulb"
+        go="ai-hint"
+        c={hot ? "hot" : ""}
+        s={e.hints.length ? `${e.hints.length + 1} of 3` : undefined}
+        onClick={hint}
+        {...needsAi()}
+      >
         {e.hints.length ? "A stronger hint" : "Give me a hint"}
       </Item>
     );
   const fullItem = (
-    <Item i="book-open" go="ai-full" onClick={full}>
+    <Item i="book-open" go="ai-full" onClick={full} {...needsAi()}>
       Full solution
     </Item>
   );
@@ -387,7 +373,7 @@ export function useAi({ e, set, next, similar }: { e: Entry; set: (f: (e: Entry)
         </div>
         <p className="dim sml">Or mark single steps on the sheet.</p>
         <div className="list">
-          <Item i="sparkles" onClick={checkIt}>
+          <Item i="sparkles" onClick={checkIt} {...needsAi()}>
             Ask AI instead
           </Item>
         </div>
@@ -415,7 +401,7 @@ export function useAi({ e, set, next, similar }: { e: Entry; set: (f: (e: Entry)
           {empty ? "Write your first step. A hint helps you to begin." : "Check it whenever you like, finished or not."}
         </Stat>
         <div className="two2">
-          {checkBtn("Check with AI")}
+          {checkBtn(db.ais.length || !canCheckHere(e) ? "Check with AI" : "Check it")}
           <Btn c="go" i="user-round-check" disabled={empty} onClick={() => setMode({ m: "me" })}>
             Check it myself
           </Btn>

@@ -2,7 +2,7 @@
 
 A notebook for learning and doing math on a Windows PC. Everything is made with a toolbox: geometry with real instruments, formulas, written arithmetic and charts. An AI checks your steps and gives hints, but never gives anything away unasked.
 
-**You need your own AI key.** The app asks for it when it first opens. It is made for keys from Anthropic, OpenAI and Google, and for any AI that speaks like OpenAI's. Each check or hint is paid from your own account.
+**The AI needs your own key,** which you put in under Settings. Without one, everything but the AI works. It is made for keys from Anthropic, OpenAI and Google, and for any AI that speaks like OpenAI's. Each check or hint is paid from your own account.
 
 This is an early version. There is no installer yet.
 

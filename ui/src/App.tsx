@@ -8,7 +8,7 @@ import { CurriculumFromAi } from "./pages/CurriculumFromAi";
 import { Home, Sheets } from "./pages/Home";
 import { OneProblem } from "./pages/OneProblem";
 import { Progress } from "./pages/Progress";
-import { Settings, Start } from "./pages/Settings";
+import { Settings } from "./pages/Settings";
 import { ProblemEditor, SheetPage } from "./sheet/SheetPage";
 import { trouble, useDb } from "./store";
 
@@ -38,14 +38,12 @@ function Shown({ page }: { page: Page }) {
   if (page.p == "file") return <FromFile />;
   if (page.p == "curai") return <CurriculumFromAi />;
   if (page.p == "progress") return <Progress />;
-  if (page.p == "settings") return <Settings />;
-  return <Start />;
+  return <Settings />;
 }
 
 export function App({ first }: { first: Page }) {
-  const db = useDb();
+  useDb();
   const [page, go] = useState<Page>(first);
-  const shown: Page = db.ais.length ? page : { p: "start" };
   useEffect(() => {
     const resized = () => {
       fit();
@@ -58,16 +56,14 @@ export function App({ first }: { first: Page }) {
   }, []);
   useLayoutEffect(() => {
     document.body.classList.forEach((c) => c.startsWith("p-") && document.body.classList.remove(c));
-    document.body.classList.add(
-      "p-" + ({ sheet: "sheet", edit: "sheet", home: "home", sheets: "sheets", start: "start" }[shown.p as string] ?? "bank"),
-    );
+    document.body.classList.add("p-" + ({ sheet: "sheet", edit: "sheet", home: "home", sheets: "sheets" }[page.p as string] ?? "bank"));
     lay();
   });
   return (
     <Go value={go}>
       <div dangerouslySetInnerHTML={{ __html: DEFS }} />
       <div id="root">
-        <Shown page={shown} />
+        <Shown page={page} />
       </div>
       <Toast />
       {trouble.save && (

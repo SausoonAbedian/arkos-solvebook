@@ -138,3 +138,11 @@
     box-shadow: none !important;
   }
 }
+/* what needs an AI while there is none: it can still be pointed at, so that it can say what is missing */
+.handmade :is(.way, .item):disabled {
+  opacity: 0.45;
+  border-image: none;
+}
+.handmade .way:disabled::after {
+  display: none;
+}

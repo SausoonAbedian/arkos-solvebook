@@ -1,0 +1,24 @@
+import { plainlyTrue } from "../math/evaluate";
+import type { Entry, Step } from "../model";
+import { check } from "./ari";
+
+export type Verdict = { state: "right" | "unfinished" | "wrong"; wrong_step: number; say: string; shorter: string };
+
+/** What the app itself can say about a step. null: nothing, only an AI or a person can. */
+const judge = (s: Step) => {
+  if (s.k == "ari") return check(s.ari).state;
+  if (s.k == "text") return "text";
+  const t = s.k == "alg" ? plainlyTrue(s.row) : null;
+  return t == null ? null : t ? "right" : "wrong";
+};
+/** Plain calculations are checked by the app itself: it is exact, at once, and costs nothing. */
+export function checkHere(e: Pick<Entry, "no" | "steps">): Verdict | null {
+  const v = e.steps.map(judge),
+    wrong = v.indexOf("wrong");
+  if (wrong >= 0) return { state: "wrong", wrong_step: wrong + 1, say: "", shorter: "" };
+  if (!canCheckHere(e)) return null;
+  return { state: v.includes("sofar") ? "unfinished" : "right", wrong_step: 0, say: "", shorter: "" };
+}
+/** Can the app judge all of it without an AI? Whether a given problem is solved it can't say. The answer never depends on whether the work is right, because a button that follows it would give that away. */
+export const canCheckHere = (e: Pick<Entry, "no" | "steps">) =>
+  e.no == null && e.steps.some((s) => s.k != "text") && e.steps.every((s) => judge(s) != null);
