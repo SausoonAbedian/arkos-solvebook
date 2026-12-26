@@ -153,7 +153,7 @@ export function CurriculumFromAi() {
               accept=".docx,.txt,.md,.tex"
               onChange={(e) => (e.target.files?.[0] && void add(e.target.files[0]), (e.target.value = ""))}
             />
-            <Btn c="pri" style={{ marginLeft: "auto" }} disabled={busy || (!wish.trim() && !doc)} onClick={() => void make()}>
+            <Btn c="quiet" style={{ marginLeft: "auto", color: "var(--ink)" }} disabled={busy || (!wish.trim() && !doc)} onClick={() => void make()}>
               {l.length ? "Make it again" : "Make it"}
               <Icon k="arrow-right" />
             </Btn>
