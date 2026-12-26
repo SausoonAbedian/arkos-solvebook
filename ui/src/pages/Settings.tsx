@@ -187,9 +187,13 @@ export function Settings() {
               </div>
               <Panel t="AI">
                 <div className="mods">
-                  {ais.map((a, i) => (
-                    <div key={a.id} style={{ display: "contents" }}>
-                      <div className={`mod ${i ? "" : "live"}`} style={{ zIndex: menu == a.id ? 5 : undefined }}>
+                  {ais.map((a, i) =>
+                    form == a.id ? (
+                      <div className="mod form" key={a.id}>
+                        <KeyForm was={a} go="Save" cancel={() => setForm(null)} done={keep} />
+                      </div>
+                    ) : (
+                      <div className="mod" key={a.id} style={{ zIndex: menu == a.id ? 5 : undefined }}>
                         {ais.length > 1 && <span className="mno">{i + 1}</span>}
                         <div className="mt">
                           <b>{a.name}</b>
@@ -229,13 +233,8 @@ export function Settings() {
                           )}
                         </span>
                       </div>
-                      {form == a.id && (
-                        <div className="mod form">
-                          <KeyForm was={a} go="Save" cancel={() => setForm(null)} done={keep} />
-                        </div>
-                      )}
-                    </div>
-                  ))}
+                    ),
+                  )}
                   {form == "new" ? (
                     <div className="mod form">
                       <KeyForm go="Connect" cancel={() => setForm(null)} done={keep} />
