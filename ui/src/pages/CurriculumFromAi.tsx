@@ -335,7 +335,11 @@ export function CurriculumFromAi() {
                 onKeyDown={(e) => {
                   if (e.key != "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
                   e.preventDefault();
-                  void send();
+                  if (!e.ctrlKey) return void send();
+                  // a new line with Ctrl as well as with Shift
+                  const t = e.currentTarget;
+                  t.setRangeText("\n", t.selectionStart, t.selectionEnd, "end");
+                  setWish(t.value);
                 }}
               />
               <div className="askb">

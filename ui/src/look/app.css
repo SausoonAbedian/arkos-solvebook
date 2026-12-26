@@ -407,7 +407,12 @@ body:not(.small) .onep .ai .plate {
   margin: 0 5px 5px;
   padding: 12px 14px 8px;
 }
+/* it grows with what one writes, up to a good third of the window */
 .chatp > .ask textarea {
+  field-sizing: content;
+  min-height: 2lh;
+  max-height: 36vh;
+  overflow: auto;
   padding: 0 4px;
   font-size: 16.5px;
   line-height: 1.45;
