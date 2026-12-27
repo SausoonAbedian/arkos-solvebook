@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { fromTex } from "../math/tex";
-import { classes, five, letters, newChart, numbers, pairs, ticks, value, zeros } from "./chart";
+import { classes, five, letters, named, newChart, numbers, pairs, ticks, value, zeros } from "./chart";
 
 test("roots are found, also where the curve only touches a grid point, and jumps are no roots", () => {
   const f = fromTex("ax^2+bx+c");
@@ -31,4 +31,9 @@ test("a histogram takes counted classes as well as single values", () => {
   expect(h(["Ann", "3"], ["Ben", "5"]).reduce((n, x) => n + x[1], 0)).toBe(2);
   expect(h(["5", "8"])).toEqual([[5, 8]]);
   expect(h(["", ""])).toEqual([]);
+});
+
+test("a negative number counts, whichever minus is written", () => {
+  const c = { ...newChart("bars"), cells: [["a", "−4"], ["b", "-2"], ["c", "3,5"]] as [string, string][] }; // prettier-ignore
+  expect(named(c)).toEqual([["a", -4], ["b", -2], ["c", 3.5]]); // prettier-ignore
 });

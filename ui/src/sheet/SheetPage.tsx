@@ -1,9 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useReducer, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Brand, Btn, Entry as MenuEntry, Head, Icon, Item, Menu, Plate, Sign, Socket, Sq, useGo, type Page } from "../look/ui";
 import { STATUS, TOP, put, type Entry, type Step, type StepKind } from "../model";
 import { Picker } from "../pages/Bank";
 import { Dots } from "../pages/Tree";
-import { change, db, dropProblem, newEntry, newProblem, sheetWith, undoable, useDb, type Draft } from "../store";
+import { change, db, dropProblem, newEntry, newProblem, sheetWith, tell, undoable, useDb, type Draft } from "../store";
 import { useAi } from "./AiPanel";
 import { SaveAs } from "./SaveAs";
 import { KINDS, StepBox } from "./Steps";
@@ -62,6 +62,12 @@ const Layout = ({
   won?: boolean;
 }) => {
   const paper = useRef<HTMLDivElement>(null);
+  // in a window of another size it is worked out again
+  const [, again] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => {
+    addEventListener("resize", again);
+    return () => removeEventListener("resize", again);
+  }, []);
   // a figure or chart that is wider than the sheet gets smaller, so that nothing of it is cut off
   useLayoutEffect(() => {
     for (const n of paper.current!.querySelectorAll<HTMLElement>(".step .bd>:is(.geo,.chart,.chartrow,.arx),.step .bd>div>.geo")) {
@@ -300,6 +306,7 @@ function Idle({ head, list, children }: { head: ReactNode; list: ReactNode; chil
       }
     >
       {children}
+      {w.aids}
     </Layout>
   );
 }
@@ -374,12 +381,14 @@ function Solving({
               <Icon k="lock" />
               Locked
             </span>
-            <button
-              className="link"
-              onClick={() => go({ p: "edit", no: p!.no, from: { p: "sheet", id: db.sheets.find((s) => s.entries.includes(e))!.id } })}
-            >
-              Edit
-            </button>
+            {!p!.gone && (
+              <button
+                className="link"
+                onClick={() => go({ p: "edit", no: p!.no, from: { p: "sheet", id: db.sheets.find((s) => s.entries.includes(e))!.id } })}
+              >
+                Edit
+              </button>
+            )}
           </div>
           {newer && (
             <div className="newer">
@@ -438,6 +447,7 @@ function Solving({
               </div>
             ))
           : w.list}
+        {ai.mode == "me" && w.aids}
       </section>
       {ai.below}
     </Layout>
@@ -505,8 +515,17 @@ export function ProblemEditor({ no, from, own = TOP }: Extract<Page, { p: "edit"
     });
     go(from);
   };
+  const cancelIt = () => {
+    leave();
+    // work is never thrown away without a way back to it
+    if (changed && steps.length)
+      tell(p ? `The changes of “${d.t}” are not kept.` : `“${d.t}” is not kept.`, () => {
+        change(() => (db.drafts[k] = d));
+        go({ p: "edit", no, from, own });
+      });
+  };
   const cancel = (
-    <Btn c="quiet bk" i="chevron-left" onClick={leave}>
+    <Btn c="quiet bk" i="chevron-left" onClick={cancelIt}>
       {changed ? "Cancel" : "Back"}
     </Btn>
   );

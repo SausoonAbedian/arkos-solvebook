@@ -582,14 +582,9 @@
   font-size: 22px;
   color: #111;
 }
-.pp .geo {
-  width: 100% !important;
-  height: auto !important;
-}
-.pp .geo svg {
-  width: 100%;
-  height: auto;
-  max-width: calc(var(--gw) * 1px);
+/* a centimeter is a centimeter on paper too; only what is larger than the page gets smaller */
+.pp .block > :is(.geo, .chart, .arx, .math) {
+  zoom: var(--k, 1);
 }
 .pp h4 {
   font: 600 13px var(--display);

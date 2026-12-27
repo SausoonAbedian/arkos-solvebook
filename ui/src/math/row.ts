@@ -73,6 +73,16 @@ export function left(root: Row, c: Cursor): Cursor {
 }
 export const end = (root: Row): Cursor => ({ path: [], at: root.length });
 
+/** The cursor, if its place is still there: an undo can take away what one wrote in. */
+export function held(root: Row, c: Cursor): Cursor {
+  try {
+    const r = rowAt(root, c.path);
+    if (Array.isArray(r) && c.at <= r.length) return c;
+  } catch {
+    // the piece on the way there is gone
+  }
+  return end(root);
+}
 /** The next empty place after the cursor, or the end of the formula. */
 export function nextEmpty(root: Row, c: Cursor): Cursor {
   let now = c;

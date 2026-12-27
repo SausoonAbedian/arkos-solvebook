@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Btn, Icon, Sq } from "../look/ui";
 import { Formula, Words } from "../math/Formula";
-import { back, end, inFormula, insert, left, right, type Cursor, type Piece, type Row } from "../math/row";
+import { back, end, held, inFormula, insert, left, right, type Cursor, type Piece, type Row } from "../math/row";
 import type { Chart, Step, StepKind } from "../model";
 import { newId, tell } from "../store";
-import { AriView, Help } from "./AriView";
+import { AriView, Help, dotted } from "./AriView";
 import { Q, isNumber, newAri, played, solve, start, width, type Ari, type Op, type Spot } from "./ari";
 import { ChartView } from "./ChartView";
 import { letters, newChart } from "./chart";
 import { Dock, type Bench } from "./Dock";
 import { GeoEditor } from "./GeoEditor";
-import { center, enlarged, moved, turn, type P } from "./geo";
+import { center, depth, enlarged, moved, turn, type P } from "./geo";
 import { KINDS, StepBox, newBody } from "./Steps";
 import { filled } from "./check";
 import { Aids } from "./Aids";
@@ -49,8 +49,8 @@ export function useWork({
 }) {
   // prettier-ignore
   const [active, setActive] = useState<number | null>(null),
-    [cursor, setCursor] = useState<Cursor>({ path: [], at: 0 }),
-    [which, setWhich] = useState(0),
+    [kept, setCursor] = useState<Cursor>({ path: [], at: 0 }),
+    [chosen, setWhich] = useState(0),
     [spot, setSpot] = useState<Spot | null>(null),
     [small, setSmall] = useState(false),
     [tool, setTool] = useState("sel"),
@@ -65,18 +65,22 @@ export function useWork({
     if (active != null && !steps.some((x) => x.id == active)) setActive(null);
   }, [steps, active]);
 
-  const change = (f: (x: Step) => void, live?: boolean) => {
+  /** What was changed last, by its name: only what goes on with the same thing is taken back together with it. */
+  const last = useRef("");
+  const change = (f: (x: Step) => void, live: boolean | string = false, anew?: boolean) => {
     const l = structuredClone(steps),
       x = l.find((y) => y.id == active);
     if (!x) return;
     f(x);
     delete x.mark;
-    save(l, live);
+    save(l, live === true || (!!live && live == last.current && !anew));
+    last.current = typeof live == "string" ? live : "";
   };
   const open = (x: Step) => {
     if (x.id == active) return;
     // the keyboard now writes in the step, and a space doesn't press the button again that opened it
     (document.activeElement as HTMLElement | null)?.blur();
+    last.current = "";
     setActive(x.id);
     setFly("");
     setTool("sel");
@@ -99,17 +103,23 @@ export function useWork({
   const using = (k: StepKind, f: (x: Step) => void) => (s?.k == k ? change(f) : all && !locked && add(k, undefined, f));
 
   /* ----- formulas: the row one writes in is a step's, or a function of a graph ----- */
+  const which = s?.k == "chart" ? Math.min(chosen, Math.max(0, s.chart.fs.length - 1)) : 0;
   const rowOf = (x: Step): Row | null =>
     x.k == "alg" || x.k == "text" ? x.row : x.k == "chart" && x.chart.t == "fx" ? (x.chart.fs[which] ?? null) : null;
   const row = s ? rowOf(s) : null;
-  const write = ([r, c]: [Row, Cursor], live?: boolean) => {
-    change((x) => {
-      if (x.k == "alg" || x.k == "text") x.row = r;
-      else if (x.k == "chart") {
-        x.chart.fs[which] = r;
-        x.chart.abc = Object.fromEntries(letters(x.chart.fs).map((n) => [n, x.chart.abc[n] ?? 1]));
-      }
-    }, live);
+  const cursor = row ? held(row, kept) : kept;
+  const write = ([r, c]: [Row, Cursor], live?: string, anew?: boolean) => {
+    change(
+      (x) => {
+        if (x.k == "alg" || x.k == "text") x.row = r;
+        else if (x.k == "chart") {
+          x.chart.fs[which] = r;
+          x.chart.abc = sliders(x.chart);
+        }
+      },
+      live,
+      anew,
+    );
     setCursor(c);
   };
   const key = (...p: Piece[]) => {
@@ -129,11 +139,12 @@ export function useWork({
     if (!row) return;
     // typing goes on with the text, behind the formula one was in
     const at = inFormula(row, cursor) ? { path: [], at: (cursor.path[0] as number) + 1 } : cursor;
-    write(insert(row, at, c), c != " ");
+    // word by word it can be taken back
+    write(insert(row, at, c), "words", c == " ");
   };
 
   /* ----- written arithmetic ----- */
-  const ari = (f: (a: Ari) => void, live?: boolean) => change((x) => x.k == "ari" && f(x.ari), live);
+  const ari = (f: (a: Ari) => void, live?: string) => change((x) => x.k == "ari" && f(x.ari), live);
   const digit = (v: string) => {
     if (s?.k != "ari" || !s.ari.op || !spot) return;
     if (!/^[\d.()+−]$/.test(v)) return;
@@ -226,6 +237,7 @@ export function useWork({
         const on = x.fig.items.filter((i) => sel.includes(i.id)),
           o: P = on.length > 1 ? (on.find((i) => i.t == "pt")?.p[0] ?? center(on)) : center(on);
         for (const i of on) i.p = what == "trans" ? moved(i, [a, -b]) : i.p.map((p) => (what == "rot" ? turn(p, o, a) : enlarged(p, o, a)));
+        x.fig.h = Math.max(x.fig.h, Math.ceil(depth(x.fig)));
       });
     },
     place(k) {
@@ -248,8 +260,10 @@ export function useWork({
         if (x.k != "chart") return;
         const c = x.chart;
         if (what == "roots" || what == "cross" || what == "shade") c[what] = !c[what];
-        else if (what == "pts") Object.assign(c, { t: "fx", fs: c.t == "fx" ? c.fs.filter((f) => f.length && String(f) != "x") : [] });
-        else
+        else if (what == "pts") {
+          Object.assign(c, { t: "fx", fs: c.t == "fx" ? c.fs.filter((f) => f.length && String(f) != "x") : [] });
+          c.abc = sliders(c);
+        } else
           x.chart = {
             ...newChart(what as Chart["t"]),
             cells: c.cells,
@@ -267,6 +281,8 @@ export function useWork({
   keys.current = (e) => {
     const t = e.target as HTMLElement;
     if (t.closest?.("input,textarea,.over")) return;
+    // what comes after a way back is a new change
+    if (e.ctrlKey) last.current = "";
     const ctrl = e.ctrlKey && !e.altKey;
     if (ctrl && e.key.toLowerCase() == "z") return (e.preventDefault(), e.shiftKey ? redo() : undo());
     if (ctrl && e.key.toLowerCase() == "y") return (e.preventDefault(), redo());
@@ -284,10 +300,19 @@ export function useWork({
     if (s.k == "text" && (e.key.length == 1 || e.key == "Enter") && !(t.closest?.("button") && (e.key == " " || e.key == "Enter")))
       return (done(), type(e.key == "Enter" ? "\n" : e.key));
   };
+  const paste = useRef<(e: ClipboardEvent) => void>(() => {});
+  paste.current = (e) => {
+    const t = e.clipboardData?.getData("text/plain").replace(/\r/g, "").trim().slice(0, 20_000);
+    if (!t || !row || s?.k != "text" || (e.target as HTMLElement).closest?.("input,textarea,.over")) return;
+    e.preventDefault();
+    write(insert(row, inFormula(row, cursor) ? { path: [], at: (cursor.path[0] as number) + 1 } : cursor, ...t));
+  };
   useEffect(() => {
-    const f = (e: KeyboardEvent) => keys.current(e);
+    const f = (e: KeyboardEvent) => keys.current(e),
+      p = (e: ClipboardEvent) => paste.current(e);
     addEventListener("keydown", f);
-    return () => removeEventListener("keydown", f);
+    addEventListener("paste", p);
+    return () => (removeEventListener("keydown", f), removeEventListener("paste", p));
   }, []);
 
   /* ----- the steps ----- */
@@ -322,6 +347,7 @@ export function useWork({
       />
     );
   };
+  const aids = aid.length > 0 && <Aids l={aid} close={(k) => setAid(aid.filter((x) => x != k))} />;
   const list = (
     <>
       {steps.map((x, n) => {
@@ -371,7 +397,7 @@ export function useWork({
                       title="Copy step"
                       aria-label="Copy step"
                       onClick={() => {
-                        const c = { ...structuredClone(x), id: newId() };
+                        const c = { ...structuredClone(x), id: newId(), mark: undefined };
                         save(steps.toSpliced(n + 1, 0, c));
                         open(c);
                       }}
@@ -415,10 +441,10 @@ export function useWork({
         );
       })}
       {!locked && !(at && !at.mid) && <AddRow t={next} add={(k) => add(k)} />}
-      {aid.length > 0 && <Aids l={aid} close={(k) => setAid(aid.filter((x) => x != k))} />}
+      {aids}
     </>
   );
-  return { dock: <Dock b={bench} fly={fly} setFly={setFly} />, list, add, zoom, leave: () => setActive(null) };
+  return { dock: <Dock b={bench} fly={fly} setFly={setFly} />, list, aids, add, zoom, leave: () => setActive(null) };
 }
 
 const firstSpot = (a: Ari): Spot | null => {
@@ -427,6 +453,8 @@ const firstSpot = (a: Ari): Spot | null => {
   const r = a.rows.findLastIndex((x) => x.t == "d");
   return r >= a.nums.length ? { r, c: width(a) - 1 } : null;
 };
+/** A slider for every letter in the functions, where it stood. */
+const sliders = (c: Chart) => Object.fromEntries(letters(c.fs).map((n) => [n, c.abc[n] ?? 1]));
 const OPS: Op[] = ["+", "−", "×", "÷"];
 /** First the numbers and what to do with them; then the app lines them up, and the learner goes on. */
 function AriEditor({
@@ -439,7 +467,7 @@ function AriEditor({
   a: Ari;
   spot: Spot | null;
   setSpot: (s: Spot | null) => void;
-  edit: (f: (a: Ari) => void, live?: boolean) => void;
+  edit: (f: (a: Ari) => void, live?: string) => void;
   cross: boolean;
 }) {
   const [play, setPlay] = useState<number | null>(null),
@@ -468,7 +496,7 @@ function AriEditor({
                 autoFocus={!i}
                 aria-label={`Number ${i + 1}`}
                 value={n}
-                onChange={(e) => edit((x) => (x.nums[i] = e.target.value.replace(",", ".").trim()), true)}
+                onChange={(e) => edit((x) => (x.nums[i] = e.target.value.replace(",", ".").trim()), "number" + i)}
               />
             </label>
           ))}
@@ -527,7 +555,7 @@ function AriEditor({
                 <input
                   aria-label="Unit of the result, if there is one"
                   value={a.unit ?? ""}
-                  onChange={(e) => edit((x) => (x.unit = e.target.value || undefined), true)}
+                  onChange={(e) => edit((x) => (x.unit = e.target.value || undefined), "unit")}
                 />
               </label>
               <Btn c="quiet" i="undo-2" onClick={() => edit((x) => Object.assign(x, newAri(), { nums, rows: [], q: [], op: null }))}>
@@ -544,7 +572,11 @@ function AriEditor({
             <div className="help">
               <h5>
                 <Icon k={a.help} />
-                {{ blocks: "Blocks", jumps: "Number line", dots: `${nums[0]} rows of ${nums[1]}`, place: "Place values" }[a.help]}
+                {
+                  { blocks: "Blocks", jumps: "Number line", dots: dotted(a) ? `${nums[0]} rows of ${nums[1]}` : "Dots", place: "Place values" }[
+                    a.help
+                  ]
+                }
                 <button aria-label="Hide" title="Hide" onClick={() => edit((x) => (x.help = undefined))}>
                   <Icon k="x" />
                 </button>
@@ -569,14 +601,14 @@ function ChartEditor({
   which: number;
   setWhich: (n: number, r: Row) => void;
   e: { cursor: Cursor; place: (c: Cursor) => void };
-  edit: (f: (c: Chart) => void, live?: boolean) => void;
+  edit: (f: (c: Chart) => void, live?: string) => void;
 }) {
   const table = !["fx", "nline"].includes(c.t),
     cell = (r: number, k: 0 | 1, v: string) =>
       edit((x) => {
         x.cells[r][k] = v;
         if (x.cells.at(-1)!.some(Boolean) && x.cells.length < 60) x.cells.push(["", ""]);
-      }, true);
+      }, `cell${r},${k}`);
   const by = (x: number, y: number) =>
     edit((g) => {
       const near = g.pts.findIndex((p) => Math.hypot(p[0] - x, c.t == "nline" ? 0 : p[1] - y) < (g.view[1] - g.view[0]) / 40);
@@ -608,7 +640,7 @@ function ChartEditor({
                     aria-label={k ? "Name of the second column" : "Name of the first column"}
                     placeholder={c.t == "hist" ? (k ? "How many" : "From") : k ? "Number" : c.t == "line" || c.t == "scat" ? "x" : "Name"}
                     value={c.head[k]}
-                    onChange={(ev) => edit((x) => (x.head[k] = ev.target.value), true)}
+                    onChange={(ev) => edit((x) => (x.head[k] = ev.target.value), "head" + k)}
                   />
                 </th>
               ))}
@@ -644,7 +676,14 @@ function ChartEditor({
                     c="quiet"
                     i="x"
                     t="Take this function off"
-                    onClick={(ev) => (ev.stopPropagation(), edit((x) => x.fs.splice(i, 1)), setWhich(0, c.fs[0]))}
+                    onClick={(ev) => {
+                      ev.stopPropagation();
+                      edit((x) => {
+                        x.fs.splice(i, 1);
+                        x.abc = sliders(x);
+                      });
+                      setWhich(0, c.fs[i ? 0 : 1]);
+                    }}
                   />
                 )}
               </div>
@@ -668,7 +707,7 @@ function ChartEditor({
                   value={v}
                   aria-label={k}
                   style={{ "--p": `${((v + 10) / 20) * 100}%` } as React.CSSProperties}
-                  onChange={(ev) => edit((x) => (x.abc[k] = +ev.target.value), true)}
+                  onChange={(ev) => edit((x) => (x.abc[k] = +ev.target.value), "slider" + k)}
                 />
               </label>
             ))}

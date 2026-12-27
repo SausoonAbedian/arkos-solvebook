@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { check, played, read, result, solve, start, type Ari } from "./ari";
-import { addLine, angle, extent, isRect, loop, marked, marksOn, meet, nameAt, nearlyRect, newFig, reach, shape, sizes, snap, straighten, tangents, type Item, type P } from "./geo"; // prettier-ignore
+import { addLine, angle, extent, isRect, loop, marked, marksOn, meet, mirrored, nameAt, nearlyRect, newFig, reach, shape, sizes, snap, straighten, sweep, tangents, within, type Item, type P } from "./geo"; // prettier-ignore
 
 test("the full solution of every kind of calculation is right", () => {
   const cases: [string, string][] = [["478", "256"], ["999", "1"], ["523", "178"], ["1000", "1"], ["348", "26"], ["705", "10"], ["156", "12"], ["17", "5"], ["1000", "8"], ["3", "7"], ["4", "0"]]; // prettier-ignore
@@ -114,4 +114,25 @@ test("the measure of an angle never touches its arc, wherever the angle opens", 
       expect(Math.hypot(...far)).toBeGreaterThan(0.95);
       expect(Math.hypot(x - 5, y - 5)).toBeLessThan(2.4);
     }
+});
+
+test("a mirror keeps an arc as long as it is", () => {
+  const at = (deg: number): P => [5 + 2 * Math.cos((deg * Math.PI) / 180), 5 - 2 * Math.sin((deg * Math.PI) / 180)];
+  for (const t of ["arc", "sect", "ang"] as const) {
+    // the third point only says where it ends; it can lie further out
+    const s: Item = { id: 1, t, p: [[5, 5], at(10), [5, -1]] },
+      m = mirrored(s, [[0, 9], [9, 9]]); // prettier-ignore
+    expect(sweep(m[0], m[1], m[2])).toBeCloseTo(80, 6);
+    if (t != "ang") expect(Math.hypot(m[1][0] - m[0][0], m[1][1] - m[0][1])).toBeCloseTo(2, 6);
+    expect(m[0]).toEqual([5, 13]);
+  }
+  expect(mirrored({ id: 1, t: "seg", p: [[1, 1], [2, 1]] }, [[0, 0], [9, 0]])).toEqual([[1, -1], [2, -1]]); // prettier-ignore
+});
+test("what is moved stays on the figure", () => {
+  const f = { ...newFig(), w: 16, h: 9 },
+    s: Item = { id: 1, t: "circ", p: [[3, 3], [4, 3]] }; // prettier-ignore
+  expect(within(f, [s], [0, 20])).toEqual([0, 5]);
+  expect(within(f, [s], [-9, 1])).toEqual([-2, 1]);
+  // what is larger than the figure moves freely
+  expect(within(f, [{ id: 1, t: "seg", p: [[-3, 1], [20, 1]] }], [2, 0])).toEqual([2, 0]); // prettier-ignore
 });

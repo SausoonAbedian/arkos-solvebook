@@ -1,6 +1,7 @@
 import { plainlyTrue } from "../math/evaluate";
 import type { Entry, Step } from "../model";
 import { check } from "./ari";
+import { seen } from "./geo";
 
 export type Verdict = { state: "right" | "unfinished" | "wrong"; wrong_step: number; say: string; shorter: string };
 
@@ -27,7 +28,7 @@ export const filled = (s: Step) =>
   s.k == "text" || s.k == "alg"
     ? s.row.length > 0
     : s.k == "geo"
-      ? s.fig.items.length + s.fig.inst.length > 0
+      ? seen(s.fig).length + s.fig.inst.length > 0
       : s.k == "ari"
         ? !!(s.ari.op || s.ari.help || s.ari.nums.some(Boolean))
         : true;

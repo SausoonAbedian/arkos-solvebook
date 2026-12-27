@@ -7,6 +7,7 @@ import {
   angle,
   away,
   crossing,
+  depth,
   dist,
   foot,
   isRect,
@@ -15,10 +16,11 @@ import {
   marked,
   meet,
   mid,
+  mirrored,
   moved,
   nearlyRect,
   nextLetter,
-  reflected,
+  reach,
   same,
   shape,
   show,
@@ -27,6 +29,7 @@ import {
   straighten,
   tangents,
   turn,
+  within,
   type Fig,
   type Inst,
   type Item,
@@ -78,7 +81,7 @@ export function GeoEditor({
   sel,
   setSel,
   zoom,
-}: { fig: Fig; edit: (f: (g: Fig) => void, live?: boolean) => void; zoom: number } & GeoState) {
+}: { fig: Fig; edit: (f: (g: Fig) => void, live?: boolean | string) => void; zoom: number } & GeoState) {
   const svg = useRef<SVGSVGElement>(null),
     drag = useRef<Drag | null>(null),
     begun = useRef(false),
@@ -164,8 +167,7 @@ export function GeoEditor({
     }
     if (tool == "m:ruler") return setValue(line ? { p: [mid(...line)[0], mid(...line)[1] + 0.55], t: `${show(dist(...line))} cm` } : null);
     if (tool == "t:refl") {
-      if (line && sel.length)
-        edit((g) => void (g.items = g.items.map((x) => (sel.includes(x.id) ? { ...x, p: x.p.map((q) => reflected(q, line)) } : x))));
+      if (line && sel.length) edit((g) => void (g.items = g.items.map((x) => (sel.includes(x.id) ? { ...x, p: mirrored(x, line) } : x))));
       return;
     }
     if (tool == "c:mid") return void (line && edit((g) => add(g, { t: "pt", p: [mid(...line)], n: nextLetter(g) })));
@@ -251,7 +253,7 @@ export function GeoEditor({
       if (dist(d.a, d.b) > 0.2) setGhost({ id: -1, ...shape(tool, d.a, d.b) });
     } else if (d.k == "move") {
       const p = at(e),
-        by: P = [p[0] - d.from[0], p[1] - d.from[1]];
+        by = within(fig, d.was.filter((s) => sel.includes(s.id)), [p[0] - d.from[0], p[1] - d.from[1]]); // prettier-ignore
       if (!begun.current && Math.hypot(...by) < 0.12) return;
       live((g) => (g.items = d.was.map((s) => (sel.includes(s.id) ? { ...s, p: moved(s, by) } : s))));
     } else if (d.k == "handle") {
@@ -281,8 +283,14 @@ export function GeoEditor({
         });
       });
     } else if (d.k == "inst") {
-      const p = at(e);
-      live((g) => (g.inst = g.inst.map((i) => (i.id == d.id ? { ...i, x: d.was.x + p[0] - d.from[0], y: d.was.y + p[1] - d.from[1] } : i))));
+      const p = at(e),
+        all = reach(d.was),
+        // a part of it always stays on the figure, so that it can be taken again
+        [x, y] = [0, 1].map((k) => {
+          const l = all.map((q) => q[k]);
+          return Math.min([fig.w, fig.h][k] - 1 - Math.min(...l), Math.max(1 - Math.max(...l), p[k] - d.from[k]));
+        });
+      live((g) => (g.inst = g.inst.map((i) => (i.id == d.id ? { ...i, x: d.was.x + x, y: d.was.y + y } : i))));
     } else {
       const p = at(e),
         a = (Math.atan2(p[1] - d.was.y, p[0] - d.was.x) * 180) / Math.PI;
@@ -547,7 +555,7 @@ export function GeoEditor({
                   autoFocus={one.t == "lab" && !one.n}
                   placeholder={one.t == "poly" ? "ABCD".slice(0, Math.min(4, one.p.length)) : ""}
                   aria-label="Name"
-                  onChange={(e) => edit((g) => (g.items = g.items.map((s) => (s.id == one.id ? { ...s, n: e.target.value } : s))), true)}
+                  onChange={(e) => edit((g) => (g.items = g.items.map((s) => (s.id == one.id ? { ...s, n: e.target.value } : s))), "name" + one.id)}
                 />
               </label>
             )}
@@ -561,19 +569,13 @@ export function GeoEditor({
                   set={(v) =>
                     v > 0 &&
                     v < 100 &&
-                    edit(
-                      (g) =>
-                        (g.items = g.items.map((s) =>
-                          s.id == one.id
-                            ? {
-                                ...s,
-                                p: sizes(s)
-                                  .find((x) => x.n == z.n)!
-                                  .set(v),
-                              }
-                            : s,
-                        )),
-                    )
+                    edit((g) => {
+                      const s = g.items.find((x) => x.id == one.id)!;
+                      s.p = sizes(s)
+                        .find((x) => x.n == z.n)!
+                        .set(v);
+                      g.h = Math.max(g.h, Math.ceil(depth(g)));
+                    })
                   }
                 />
                 <span className="dim">{z.unit}</span>
@@ -593,7 +595,7 @@ export function GeoEditor({
           </span>
         )}
         <span style={{ marginLeft: "auto", display: "flex" }}>
-          {fig.h > 5 && <Sq c="quiet" i="chevron-up" t="Less room" onClick={() => edit((g) => (g.h -= 2))} />}
+          {fig.h > 5 && depth(fig) <= fig.h - 2 && <Sq c="quiet" i="chevron-up" t="Less room" onClick={() => edit((g) => (g.h -= 2))} />}
           <Sq c="quiet" i="chevron-down" t="More room" onClick={() => edit((g) => (g.h += 2))} />
         </span>
       </div>
@@ -603,10 +605,14 @@ export function GeoEditor({
 /** A number that counts once it is typed: with Enter, or when one leaves the field. */
 function NumberField({ v, set, label }: { v: number | null; set: (v: number) => void; label: string }) {
   const say = v == null ? "" : show(v),
-    [t, setT] = useState(say);
+    [t, setT] = useState(say),
+    typed = useRef(false);
   useEffect(() => setT(say), [say]);
   const done = () => {
     const n = Number(t.replace(",", "."));
+    // with Enter it is done, and leaving the field doesn't do it again
+    if (!typed.current) return;
+    typed.current = false;
     if (t.trim() && t != say && Number.isFinite(n)) set(n);
   };
   return (
@@ -614,7 +620,7 @@ function NumberField({ v, set, label }: { v: number | null; set: (v: number) => 
       inputMode="decimal"
       aria-label={label}
       value={t}
-      onChange={(e) => setT(e.target.value)}
+      onChange={(e) => ((typed.current = true), setT(e.target.value))}
       onBlur={done}
       onKeyDown={(e) => e.key == "Enter" && done()}
     />

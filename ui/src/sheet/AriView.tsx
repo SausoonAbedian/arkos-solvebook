@@ -84,6 +84,8 @@ export function AriView({
   );
 }
 
+/** Can the numbers be shown as rows of dots? */
+export const dotted = (a: Ari) => a.nums.slice(0, 2).every((s) => Number.isInteger(+s) && +s > 0 && +s < 13);
 /** Pictures that help to think. They show the numbers, never the result. */
 export function Help({ k, a }: { k: string; a: Ari }) {
   const [x, y] = a.nums.map(Number);
@@ -93,8 +95,12 @@ export function Help({ k, a }: { k: string; a: Ari }) {
   }
   if (k == "blocks") {
     if (Math.max(x, y) > 999 || !Number.isInteger(x) || !Number.isInteger(y)) return <p>Blocks show whole numbers up to 999.</p>;
+    const tens = (v: number) => (v > 99 ? 148 + Math.floor(v / 100) * 9 : 48),
+      // the ones of both numbers stand below each other, behind the longest row of tens
+      ones = Math.max(292, ...[x, y].map((v) => tens(v) + Math.floor((v % 100) / 10) * 13 + 10)),
+      wide = ones + 44;
     return (
-      <svg viewBox="0 0 336 226" width="336" height="226" fontSize="13">
+      <svg viewBox={`0 0 ${wide} 226`} width={wide} height="226" fontSize="13">
         {[x, y].map((v, row) => (
           <g key={row} transform={`translate(0 ${row * 112})`}>
             <text x="0" y="50" fontSize="20" fill="#f4fff8">
@@ -104,10 +110,10 @@ export function Help({ k, a }: { k: string; a: Ari }) {
               <Block key={i} x={44 + i * 9} y={i * 1.5} w={90} h={90} k="100" />
             ))}
             {Array.from({ length: Math.floor((v % 100) / 10) }, (_, i) => (
-              <Block key={i} x={(v > 99 ? 148 + Math.floor(v / 100) * 9 : 48) + i * 13} y={0} w={9} h={90} k="10" />
+              <Block key={i} x={tens(v) + i * 13} y={0} w={9} h={90} k="10" />
             ))}
             {Array.from({ length: v % 10 }, (_, i) => (
-              <Block key={i} x={292 + (i % 2) * 14} y={Math.floor(i / 2) * 14} w={9.5} h={9.5} k="1" />
+              <Block key={i} x={ones + (i % 2) * 14} y={Math.floor(i / 2) * 14} w={9.5} h={9.5} k="1" />
             ))}
           </g>
         ))}
@@ -136,7 +142,8 @@ export function Help({ k, a }: { k: string; a: Ari }) {
       </svg>
     );
   }
-  const [rows, cols] = [Math.min(12, x || 0), Math.min(12, y || 0)];
+  if (!dotted(a)) return <p>Dots show up to 12 rows of 12.</p>;
+  const [rows, cols] = [x, y];
   return (
     <svg viewBox={`0 0 ${cols * 24 + 10} ${rows * 24 + 10}`} width={cols * 24 + 10} height={rows * 24 + 10}>
       {Array.from({ length: rows * cols }, (_, i) => (

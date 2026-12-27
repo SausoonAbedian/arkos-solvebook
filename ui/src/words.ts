@@ -2,7 +2,7 @@ import type { Row } from "./math/row";
 import { fromTex, textFromTex, textToTex, toTex } from "./math/tex";
 import type { Problem, Step } from "./model";
 import type { Ari } from "./sheet/ari";
-import { arcEnd, newFig, show, sweep, type Inst, type Item, type P } from "./sheet/geo";
+import { arcEnd, newFig, seen, show, sweep, type Inst, type Item, type P } from "./sheet/geo";
 import { db, newId } from "./store";
 
 const at = (p: P) => `(${show(p[0])}, ${show(p[1])})`;
@@ -41,7 +41,7 @@ const written = (a: Ari) => (a.op ? `written calculation ${a.nums.join(` ${a.op}
 export function describe(s: Step): string {
   if (s.k == "text") return `text: ${textToTex(s.row, true)}`;
   if (s.k == "alg") return `formula: ${toTex(s.row)}`;
-  if (s.k == "geo") return `figure, in cm, y pointing down: ${[...s.fig.items.map(item), ...s.fig.inst.map(lies)].join("; ") || "empty"}`;
+  if (s.k == "geo") return `figure, in cm, y pointing down: ${[...seen(s.fig).map(item), ...s.fig.inst.map(lies)].join("; ") || "empty"}`;
   if (s.k == "ari") return written(s.ari);
   const c = s.chart;
   if (c.t == "fx") return `graph of ${c.fs.map(toTex).join(" and ")}${Object.entries(c.abc).map(([k, v]) => `, ${k} = ${v}`).join("")}`; // prettier-ignore

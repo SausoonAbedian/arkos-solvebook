@@ -88,6 +88,21 @@ export function marked(s: Item, what: "tick" | "arrow", side: number): Pick<Item
   const n = (marksOn(s[what], side) + 1) % 4;
   return what == "tick" ? { tick: all(s.tick, n), arrow: all(s.arrow, 0) } : { arrow: all(s.arrow, n), tick: all(s.tick, 0) };
 }
+/** The marks across the middle of a line: ticks for equal sides, arrows for parallel ones. */
+export function markLines(a: P, b: P, n: number, arrow: boolean): P[][] {
+  const m = mid(a, b),
+    raw = (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI,
+    // the arrows of parallel lines point the same way, wherever each line begins
+    deg = raw > 90 ? raw - 180 : raw <= -90 ? raw + 180 : raw,
+    one: P[] = arrow ? [[-0.1, -0.15], [0.08, 0], [-0.1, 0.15]] : [[0, -0.17], [0, 0.17]]; // prettier-ignore
+  return Array.from({ length: n }, (_, i) => one.map(([x, y]) => turn(plus(m, [x + (i - (n - 1) / 2) * 0.17, y]), m, -deg)));
+}
+/** The middle of the letter of a corner: it stands outside of the figure. */
+export function cornerAt(p: P[], i: number): P {
+  const m = times(p.reduce(plus, [0, 0]), 1 / p.length),
+    l = dist(p[i], m) || 1;
+  return plus(p[i], times(minus(p[i], m), 0.42 / l));
+}
 /** Where the name of an angle is written: in the middle of it, behind the arc, and further out where the name lies along the way. */
 export function nameAt(s: Item): P {
   const [o, a, b] = s.p,
@@ -326,6 +341,30 @@ export function sizes(s: Item): { n: string; unit: string; v: number; set: (v: n
 }
 export const moved = (s: Item, d: P): P[] => s.p.map((p) => plus(p, d));
 export const reflected = (p: P, [a, b]: [P, P]): P => minus(times(foot(p, a, b, false), 2), p);
+/** A shape in the mirror. What is counted against the clock then runs the other way, so its two ends change places. */
+export function mirrored(s: Item, line: [P, P]): P[] {
+  const [o, a, b] = (s.t == "arc" || s.t == "sect" ? [s.p[0], s.p[1], arcEnd(s)] : s.p).map((p) => reflected(p, line));
+  return ["arc", "sect", "ang"].includes(s.t) ? [o, b, a] : s.p.map((p) => reflected(p, line));
+}
+/** How far shapes can be moved, so that they stay on their figure. */
+export function within(f: Pick<Fig, "w" | "h">, l: Item[], by: P): P {
+  const all = l.flatMap(extent);
+  return by.map((d, k) => {
+    const lo = -Math.min(...all.map((p) => p[k])),
+      hi = [f.w, f.h][k] - Math.max(...all.map((p) => p[k]));
+    return lo > hi ? d : Math.min(hi, Math.max(lo, d));
+  }) as P;
+}
+/** What of a figure is seen: a label that nobody wrote on is not. */
+export const seen = (f: Fig) => f.items.filter((s) => s.t != "lab" || s.n?.trim());
+/** How far down the shapes go. */
+export const depth = (f: Fig) =>
+  Math.max(
+    0,
+    ...seen(f)
+      .flatMap(extent)
+      .map((p) => p[1]),
+  );
 export const enlarged = (p: P, o: P, k: number): P => plus(o, times(minus(p, o), k));
 export const center = (l: Item[]): P => {
   const all = l.flatMap((s) => s.p);

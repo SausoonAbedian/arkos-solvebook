@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { evaluate, plainlyTrue } from "./evaluate";
-import { back, end, insert, left, nextEmpty, right, type Cursor, type Row } from "./row";
+import { back, end, held, insert, left, nextEmpty, right, type Cursor, type Row } from "./row";
 import { fromTex, textFromTex, textToTex, toTex } from "./tex";
 
 test("a formula is built with buttons and the cursor goes to the next empty place", () => {
@@ -46,6 +46,9 @@ test("LaTeX goes in and out", () => {
   expect(toTex(fromTex("\\sin(30^\\circ) \\le \\tfrac12"))).toBe("\\sin \\left(30^\\circ\\right)\\le \\frac{1}{2}");
   expect(textToTex(textFromTex("Solve $x^2=4$."))).toBe("Solve $x^{2}=4$.");
   expect(textToTex(textFromTex("5% & more"))).toBe("5\\% \\& more");
+  // signs that LaTeX doesn't take in a text
+  expect(textToTex([..."−4 ≤ π"])).toBe("$-$4 $\\le$ $\\pi$");
+  expect(textToTex([..."−4 ≤ π"], true)).toBe("−4 ≤ π");
   // broken input ends, and nothing throws
   for (const t of ["\\frac{1", "\\left(", "{{{", "\\begin{pmatrix} 1 &", "^", "\\sqrt["]) expect(() => fromTex(t)).not.toThrow();
 });
@@ -103,4 +106,12 @@ test("the spaces an AI writes on purpose are kept, and the others are not", () =
   expect(toTex(fromTex(toTex(fromTex("5\\text{ cm}"))))).toBe(toTex(fromTex("5\\text{ cm}")));
   expect(seen(toTex(fromTex("5\\text{ cm}")))).toBe("5 cm");
   expect(evaluate(fromTex("3\\,000+1"))).toBe(3001);
+});
+
+test("a cursor whose place is gone, as after an undo, goes to the end", () => {
+  const f: Row = ["1", { k: "frac", a: ["2"], b: [] }];
+  expect(held(f, { path: [1, "a"], at: 1 })).toEqual({ path: [1, "a"], at: 1 });
+  expect(held(["1"], { path: [1, "a"], at: 1 })).toEqual({ path: [], at: 1 });
+  expect(held(["1"], { path: [], at: 4 })).toEqual({ path: [], at: 1 });
+  expect(held(["1", "2"], { path: [1, "a"], at: 0 })).toEqual({ path: [], at: 2 });
 });

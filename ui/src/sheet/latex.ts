@@ -1,7 +1,7 @@
 import { textToTex, toTex } from "../math/tex";
 import type { Sheet, Step } from "../model";
 import { versionOf } from "../words";
-import { dist, sweep, type Fig, type Item, type P } from "./geo";
+import { cornerAt, dist, lines, markLines, marksOn, nameAt, seen, sweep, type Fig, type Item, type P } from "./geo";
 
 const n = (v: number) => String(Math.round(v * 1000) / 1000),
   at = (p: P) => `(${n(p[0])},${n(p[1])})`,
@@ -10,10 +10,16 @@ function item(s: Item): string[] {
   const how = [s.dash && "dashed", (s.w ?? 1) > 1 && "thick", s.t == "vec" && "->", s.shade && "fill=black!10"].filter(Boolean).join(","),
     draw = `\\draw${how ? `[${how}]` : ""}`,
     [o, a, b] = s.p,
-    name =
-      s.n && s.t != "lab" && s.t != "poly"
-        ? [`\\node[above] at ${at(s.t == "seg" || s.t == "vec" ? [(o[0] + a[0]) / 2, (o[1] + a[1]) / 2] : o)} {${plain(s.n)}};`]
-        : [];
+    node = (p: P, t: string) => `\\node at ${at(p)} {${plain(t)}};`,
+    name = !s.n
+      ? []
+      : s.t == "poly"
+        ? [...s.n].slice(0, s.p.length).map((c, i) => node(cornerAt(s.p, i), c))
+        : s.t == "ang"
+          ? [node([nameAt(s)[0], nameAt(s)[1] - 0.18], s.n)]
+          : s.t != "lab"
+            ? [`\\node[above] at ${at(s.t == "seg" || s.t == "vec" ? [(o[0] + a[0]) / 2, (o[1] + a[1]) / 2] : o)} {${plain(s.n)}};`]
+            : [];
   // the drawing hangs upside down, so an angle against the clock is counted backwards
   const from = () => (Math.atan2(a[1] - o[1], a[0] - o[0]) * 180) / Math.PI;
   const line: Record<Item["t"], () => string> = {
@@ -27,15 +33,28 @@ function item(s: Item): string[] {
     arc: () => `${draw} ${at(a)} arc[start angle=${n(from())}, end angle=${n(from() - sweep(o, a, b))}, radius=${n(dist(o, a))}];`,
     sect: () =>
       `${draw} ${at(o)} -- ${at(a)} arc[start angle=${n(from())}, end angle=${n(from() - sweep(o, a, b))}, radius=${n(dist(o, a))}] -- cycle;`,
-    ang: () => `${draw} ${at(a)} -- ${at(o)} -- ${at(b)};`,
+    ang: () => {
+      const k = 0.9 / (dist(o, a) || 1);
+      return `${draw} ${at(a)} -- ${at(o)} -- ${at(b)};\n  \\draw ${at([o[0] + (a[0] - o[0]) * k, o[1] + (a[1] - o[1]) * k])} arc[start angle=${n(from())}, end angle=${n(from() - sweep(o, a, b))}, radius=0.9];`;
+    },
     right: () => `\\draw pic[draw,angle radius=3mm]{right angle=A${s.id}--O${s.id}--B${s.id}};`,
     curve: () => `${draw} plot[smooth] coordinates {${s.p.map(at).join(" ")}};`,
   };
   const corners =
     s.t == "right" ? [`\\coordinate (A${s.id}) at ${at(a)}; \\coordinate (O${s.id}) at ${at(o)}; \\coordinate (B${s.id}) at ${at(b)};`] : [];
-  return [...corners, line[s.t](), ...name];
+  const marks = lines(s).flatMap(([p, q], i) =>
+    markLines(p, q, marksOn(s.tick, i) || marksOn(s.arrow, i), !marksOn(s.tick, i)).map((l) => `\\draw ${l.map(at).join(" -- ")};`),
+  );
+  return [...corners, line[s.t](), ...marks, ...name];
 }
-const figure = (f: Fig) => ["\\begin{tikzpicture}[yscale=-1]", ...f.items.flatMap(item).map((l) => "  " + l), "\\end{tikzpicture}"].join("\n");
+const figure = (f: Fig) =>
+  [
+    "\\begin{tikzpicture}[yscale=-1]",
+    ...seen(f)
+      .flatMap(item)
+      .map((l) => "  " + l),
+    "\\end{tikzpicture}",
+  ].join("\n");
 function step(s: Step): string {
   if (s.k == "text") return textToTex(s.row).replaceAll("\n", "\n\n");
   if (s.k == "alg") return `\\[ ${toTex(s.row)} \\]`;
@@ -49,7 +68,10 @@ function step(s: Step): string {
   if (c.t == "fx") return c.fs.map((f) => `Graph of $y = ${toTex(f[0] == "y" ? f.slice(2) : f)}$`).join("\n\n");
   if (c.t == "nline") return `Number line with ${c.pts.map((p) => n(p[0])).join(", ")}`;
   const l = c.cells.filter((r) => r.some(Boolean));
-  return `\\begin{tabular}{ll}\n${[c.head, ...l].map((r) => r.map(plain).join(" & ") + " \\\\").join("\n")}\n\\end{tabular}`;
+  return `\\begin{tabular}{ll}\n${[c.head, ...l]
+    .filter((r) => r.some(Boolean))
+    .map((r) => r.map(plain).join(" & ") + " \\\\")
+    .join("\n")}\n\\end{tabular}`;
 }
 /** The sheet as clean LaTeX. Figures become TikZ drawings; of a chart its values or its function are written. */
 export function latex(s: Sheet): string {

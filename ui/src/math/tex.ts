@@ -42,7 +42,8 @@ function one(p: Piece): string {
 }
 export const toTex = (r: Row): string => r.map(one).join("").trim();
 /** A text with formulas in it. */
-export const textToTex = (r: Row, plain = false): string => r.map((p) => (typeof p == "string" ? (plain ? p : (TEXT[p] ?? p)) : one(p))).join("");
+export const textToTex = (r: Row, plain = false): string =>
+  r.map((p) => (typeof p == "string" ? (plain ? p : (TEXT[p] ?? (SIGNS[p] ? `$${SIGNS[p]}$` : p))) : one(p))).join("");
 
 const BACK: Record<string, string> = {
   ...Object.fromEntries(Object.entries(SIGNS).filter(([, t]) => t.startsWith("\\")).map(([s, t]) => [t.slice(1), s])),

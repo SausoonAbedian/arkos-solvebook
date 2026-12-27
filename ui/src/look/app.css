@@ -811,3 +811,14 @@ body:not(.small) .onep .ai .plate {
 .light .lying svg[role="img"] > rect {
   fill: #fff;
 }
+/* the field in the head of a table has its own room at the sides */
+.vtab th {
+  padding: 0;
+}
+/* where a person marks the steps, the two buttons already say how it is */
+div:has(> .marks2) .end .ok {
+  display: none;
+}
+.help p {
+  min-width: 160px;
+}

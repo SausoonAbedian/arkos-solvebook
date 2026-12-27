@@ -134,6 +134,7 @@ function Axes({
   head,
   W,
   H,
+  low = 40,
 }: {
   xs?: number[];
   ys: number[];
@@ -142,6 +143,8 @@ function Axes({
   head: [string, string];
   W: number;
   H: number;
+  /** The room below, for names. */
+  low?: number;
 }) {
   return (
     <>
@@ -158,7 +161,7 @@ function Axes({
           {say(v)}
         </text>
       ))}
-      <path d={`M48 16V${H - 40}H${W - 12}`} fill="none" stroke={AXIS} strokeWidth="1.4" />
+      <path d={`M48 16V${H - low}H${W - 12}`} fill="none" stroke={AXIS} strokeWidth="1.4" />
       <text x="56" y="16" fill={INK}>
         {head[1]}
       </text>
@@ -170,8 +173,8 @@ function Axes({
 }
 export function ChartView({ c, on }: { c: Chart; on?: (x: number, y: number) => void }) {
   const [W, H] = [410, 290];
-  const wrap = (h: React.ReactNode) => (
-    <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} {...text}>
+  const wrap = (h: React.ReactNode, w = W, high = H) => (
+    <svg viewBox={`0 0 ${w} ${high}`} width={w} height={high} {...text}>
       {h}
     </svg>
   );
@@ -290,6 +293,9 @@ export function ChartView({ c, on }: { c: Chart; on?: (x: number, y: number) => 
           </g>
         );
       }),
+      // every part has its line at the right, however many there are
+      Math.max(W, 340 + 8 * Math.max(...l.map((x) => x[0].length))),
+      Math.max(H, 40 + 24 * l.length),
     );
   }
   // bars and histogram
@@ -298,24 +304,35 @@ export function ChartView({ c, on }: { c: Chart; on?: (x: number, y: number) => 
   const ys = ticks(Math.min(0, ...l.map((x) => x[1])), Math.max(...l.map((x) => x[1]))),
     Y = (v: number) => H - 40 - ((v - ys[0]) / (ys.at(-1)! - ys[0])) * (H - 66),
     room = (W - 70) / l.length,
+    cut = (n: string) => (n.length > 14 ? n.slice(0, 13) + "…" : n),
+    long = Math.max(...l.map((x) => cut(x[0]).length)),
+    // names that are wider than their bar are written slanting
+    lean = long * 7.4 > room,
+    high = H + (lean ? long * 4.8 + (c.head[0] ? 14 : 0) : 0),
     wide = c.t == "hist" ? room - 1 : Math.min(34, room * 0.6);
   return wrap(
     <>
-      <Axes ys={ys} Y={Y} W={W} H={H} head={c.head} />
+      <Axes ys={ys} Y={Y} W={W} H={high} low={40 + high - H} head={c.head} />
       {l.map(([n, v], i) => {
         const x = 54 + i * room + (c.t == "hist" ? 0 : (room - wide) / 2);
         return (
           <g key={i}>
             <rect x={x} y={Math.min(Y(v), Y(0))} width={wide} height={Math.abs(Y(v) - Y(0))} rx="2" fill="#2b62dc" fillOpacity=".7" />
-            <text x={x + wide / 2} y={Y(v) - 7} textAnchor="middle" fontSize="14">
+            <text x={x + wide / 2} y={Y(Math.max(0, v)) - 7} textAnchor="middle" fontSize="14">
               {say(v)}
             </text>
-            <text x={c.t == "hist" ? x : x + wide / 2} y={H - 22} textAnchor="middle" fill={INK}>
-              {n}
+            <text
+              textAnchor={lean ? "end" : "middle"}
+              transform={`translate(${c.t == "hist" ? x : x + wide / 2} ${H - (lean ? 26 : 22)})${lean ? " rotate(-40)" : ""}`}
+              fill={INK}
+            >
+              {cut(n)}
             </text>
           </g>
         );
       })}
     </>,
+    W,
+    high,
   );
 }

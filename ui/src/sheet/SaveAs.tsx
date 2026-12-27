@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type Re
 import { createPortal } from "react-dom";
 import { door } from "../door";
 import { INK, crestP } from "../look/drawings.js";
+import { K } from "../look/art.js";
 import oxanium from "../look/oxanium-latin.woff2?url";
 import playpen from "../look/playpen-math.woff2?url";
 import { Btn, Icon, Plate, Socket, Sq } from "../look/ui";
@@ -22,13 +23,19 @@ const SIZES = {
 } as const;
 type Size = keyof typeof SIZES;
 const MM = 96 / 25.4;
-/** What is printed, piece by piece: a page may only break between two pieces. room is space to write in, in points. */
-type Bit = { key: string; h?: ReactNode; room?: number };
+/** What is printed, piece by piece: a page may only break between two pieces. room is space to write in, in points. k: how much smaller it is, so that it fits on the page. */
+type Bit = { key: string; h?: ReactNode; room?: number; k?: number };
 
+/** A page can also break between the lines of a text. */
+const lines = (x: Step): Step[] => {
+  if (x.k != "text") return [x];
+  const at = [-1, ...x.row.flatMap((p, i) => (p == "\n" ? [i] : [])), x.row.length];
+  return at.slice(1).map((to, i) => ({ ...x, row: x.row.slice(at[i] + 1, to) }));
+};
 function bits(s: Sheet, only: boolean): Bit[] {
   return s.entries.flatMap((e, i): Bit[] => {
     const v = versionOf(e.no, e.v),
-      part = (l: Step[], t: string, k: string): Bit[] => l.map((x, j) => ({ key: `${e.id}${k}${j}`, h: <>{!j && <h4>{t}</h4>}<StepBody s={x} /></> })); // prettier-ignore
+      part = (l: Step[], t: string, k: string): Bit[] => l.flatMap(lines).map((x, j) => ({ key: `${e.id}${k}${j}`, h: <>{!j && <h4>{t}</h4>}<StepBody s={x} /></> })); // prettier-ignore
     if (only && !v) return [];
     const asked = v ? part(v.steps, s.entries.length > 1 ? `Problem ${i + 1}` : "Problem", "p") : [];
     return only
@@ -39,24 +46,50 @@ function bits(s: Sheet, only: boolean): Bit[] {
 const Leaf = ({ l, w, h, m, zoom = 1 }: { l: Bit[]; w: number; h: number; m: number; zoom?: number }) => (
   <div className="pp" style={{ width: w, height: h, padding: m, zoom }}>
     {l.map((b) => (
-      <div className="block" key={b.key}>
+      <div className="block" key={b.key} style={{ "--k": b.k } as CSSProperties}>
         {b.room ? <div className="room" style={{ height: b.room }} /> : b.h}
       </div>
     ))}
   </div>
 );
 
-/** An SVG as it looks here, on its own: with its colors and fonts inside. */
-async function alone(svg: SVGSVGElement): Promise<string> {
+/** A copy of an SVG that looks the same without the style of the app. */
+function dressed(svg: SVGSVGElement): SVGSVGElement {
   const c = svg.cloneNode(true) as SVGSVGElement,
     [from, to] = [svg, c].map((x) => [x, ...x.querySelectorAll<SVGElement>("*")]);
   from.forEach((e, i) => {
     const s = getComputedStyle(e);
-    for (const k of ["fill", "stroke", "fill-opacity", "stroke-opacity", "stroke-width", "opacity", "font-family", "font-size", "text-anchor"])
+    for (const k of [
+      "fill",
+      "stroke",
+      "fill-opacity",
+      "stroke-opacity",
+      "stroke-width",
+      "opacity",
+      "font-family",
+      "font-size",
+      "font-weight",
+      "text-anchor",
+    ])
       to[i].setAttribute(k, s.getPropertyValue(k));
     to[i].removeAttribute("style");
     to[i].removeAttribute("class");
+    // such as the handle by which an instrument is turned
+    if (i && s.display == "none") to[i].remove();
   });
+  return c;
+}
+/** A drawing as it looks here, on its own: with its colors and fonts inside, and with the instruments that lie on it. */
+async function alone(svg: SVGSVGElement, on: SVGSVGElement[]): Promise<string> {
+  const c = dressed(svg),
+    box = svg.viewBox.baseVal;
+  for (const i of on) {
+    const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    g.append(...dressed(i).childNodes);
+    const [x, y, r] = [i.style.left, i.style.top, i.style.rotate].map((v) => parseFloat(v) || 0);
+    g.setAttribute("transform", `translate(${x / K + box.x} ${y / K + box.y}) rotate(${r})`);
+    c.append(g);
+  }
   const data = async (u: string) => {
     const b = new Uint8Array(await (await fetch(u)).arrayBuffer());
     let t = "";
@@ -101,7 +134,13 @@ export function SaveAs({ s, close }: { s: Sheet; close: () => void }) {
     if (kind != "pdf") return;
     // every piece is measured at its real width, then laid onto pages
     const z = document.body.style.zoom ? Number(document.body.style.zoom) : 1,
-      tall = [...probe.current!.children].map((x) => x.getBoundingClientRect().height / z + 4),
+      blocks = [...probe.current!.children] as HTMLElement[],
+      small = blocks.map((x) => {
+        x.style.setProperty("--k", "1");
+        const n = x.querySelector<HTMLElement>(":scope > :is(.geo, .chart, .arx, .math)");
+        return n ? Math.min(1, x.clientWidth / Math.max(parseFloat(n.style.width) || 0, n.scrollWidth), (h - 2 * m - 60) / n.offsetHeight) : 1;
+      }),
+      tall = blocks.map((x, i) => (x.style.setProperty("--k", String(small[i])), x.getBoundingClientRect().height / z + 4)),
       out: Bit[][] = [[]];
     let y = 0;
     all.forEach((b, i) => {
@@ -109,7 +148,7 @@ export function SaveAs({ s, close }: { s: Sheet; close: () => void }) {
         out.push([]);
         y = 0;
       }
-      out.at(-1)!.push(b);
+      out.at(-1)!.push({ ...b, k: small[i] });
       y += tall[i];
     });
     setPages(out);
@@ -135,7 +174,7 @@ export function SaveAs({ s, close }: { s: Sheet; close: () => void }) {
     if (kind == "ark") return void say(() => door.saveFile({ name: s.n + ".arkos", data: pack(s), text: true }));
     void say(async () => {
       const svg = shown.current!.querySelector("svg")!,
-        t = await alone(svg);
+        t = await alone(svg, [...shown.current!.querySelectorAll<SVGSVGElement>("svg.inst")]);
       return fmt == "svg"
         ? door.saveFile({ name: s.n + ".svg", data: t, text: true })
         : door.saveFile({ name: s.n + ".png", data: await png(t, svg.clientWidth, svg.clientHeight) });

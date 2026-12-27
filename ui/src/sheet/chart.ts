@@ -59,7 +59,7 @@ export const pairs = (c: Chart): [number, number][] =>
     .sort((a, b) => a[0] - b[0]);
 export const named = (c: Chart): [string, number][] =>
   c.cells
-    .map((r) => [r[0].trim(), Number(r[1].replace(",", "."))] as [string, number])
+    .map((r) => [r[0].trim(), Number(r[1].replace(",", ".").replace("−", "-"))] as [string, number])
     .filter((r, i) => c.cells[i][1].trim() && Number.isFinite(r[1]));
 /** What a histogram shows: where every class begins, and how many are in it. Numbers in both columns are the classes and how many; a single column is values that are counted here. */
 export function classes(c: Chart): [number, number][] {
