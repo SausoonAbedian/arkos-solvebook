@@ -839,3 +839,7 @@ div:has(> .marks2) .end .ok {
 .math.lines {
   flex-wrap: wrap;
 }
+/* one can click beside a line, not only on its letters */
+.step.on .txt {
+  flex: 1;
+}

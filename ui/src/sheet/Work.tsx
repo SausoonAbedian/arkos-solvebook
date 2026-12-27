@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Btn, Icon, Sq } from "../look/ui";
 import { Formula, Words } from "../math/Formula";
-import { back, end, held, inFormula, insert, left, right, type Cursor, type Piece, type Row } from "../math/row";
+import { ahead, back, end, held, inFormula, insert, left, lineEnd, right, type Cursor, type Piece, type Row } from "../math/row";
 import type { Chart, Step, StepKind } from "../model";
 import { newId, tell } from "../store";
 import { AriView, Help, dotted } from "./AriView";
@@ -112,6 +112,11 @@ export function useWork({
     x.k == "alg" || x.k == "text" ? x.row : x.k == "chart" && x.chart.t == "fx" ? (x.chart.fs[which] ?? null) : null;
   const row = s ? rowOf(s) : null;
   const cursor = row ? held(row, kept) : kept;
+  /** The cursor goes somewhere else: what is written there is a new change. */
+  const place = (c: Cursor) => {
+    last.current = "";
+    setCursor(c);
+  };
   const write = ([r, c]: [Row, Cursor], live?: string, anew?: boolean) => {
     change(
       (x) => {
@@ -181,7 +186,7 @@ export function useWork({
     },
     key,
     digit,
-    move: (d) => row && setCursor((d < 0 ? left : right)(row, cursor)),
+    move: (d) => row && place((d < 0 ? left : right)(row, cursor)),
     back() {
       if (s?.k == "ari") {
         if (!spot || !s.ari.op) return;
@@ -202,7 +207,7 @@ export function useWork({
         ari((a) => (a.rows[spot.r].c[c] = ""));
         return setSpot({ r: spot.r, c });
       }
-      if (row) write(back(row, cursor));
+      if (row) write(back(row, cursor), "back");
     },
     ari(what, v) {
       if (what == "help") return void using("ari", (x) => x.k == "ari" && (x.ari.help = x.ari.help == v ? undefined : v));
@@ -299,6 +304,16 @@ export function useWork({
       return (done(), setSpot({ r: Math.max(Q, Math.min(s.ari.rows.length - 1, spot.r + d[0])), c: Math.max(0, spot.c + d[1]) }));
     }
     if (e.key == "Backspace") return (done(), bench.back());
+    if (row && e.key == "Delete") return (done(), write(ahead(row, cursor), "back"));
+    if (row && (e.key == "Home" || e.key == "End")) return (done(), place(lineEnd(row, cursor, e.key == "Home" ? -1 : 1)));
+    if (s.k == "text" && (e.key == "ArrowUp" || e.key == "ArrowDown")) {
+      // to what is seen a line above or below, as if it was clicked
+      const c = document.querySelector(".step.on .cur")?.getBoundingClientRect(),
+        spot = c && { clientX: c.x + 1, clientY: c.y + c.height / 2 + (e.key == "ArrowUp" ? -1 : 1) * c.height * 1.5 };
+      const to = spot && document.elementFromPoint(spot.clientX, spot.clientY)?.closest(".step.on .txt, .step.on .pc");
+      to?.dispatchEvent(new MouseEvent("click", { bubbles: true, ...spot }));
+      return done();
+    }
     if (e.key == "ArrowLeft" || e.key == "ArrowRight") return (done(), bench.move(e.key == "ArrowLeft" ? -1 : 1));
     // shortcut: no input methods or dead keys; the app is in English, for other languages a hidden text field has to take the words
     if (s.k == "text" && (e.key.length == 1 || e.key == "Enter") && !(t.closest?.("button") && (e.key == " " || e.key == "Enter")))
@@ -323,18 +338,30 @@ export function useWork({
   const i = at ? steps.findIndex((x) => x.id == at.id) : -1,
     after = steps.length - i - 1,
     span = after == 1 ? `step ${i + 2}` : `steps ${i + 2} to ${steps.length}`;
-  const edit = { cursor, place: setCursor };
+  const edit = { cursor, place };
   const body = (x: Step): ReactNode => {
     if (x.k == "alg")
       return (
-        <div className="math" onClick={() => setCursor(end(x.row))}>
+        <div className="math" onClick={() => place(end(x.row))}>
           <Formula row={x.row} e={edit} />
           {!x.row.length && <span className="hold">&ensp;Use the buttons at the left</span>}
         </div>
       );
     if (x.k == "text")
       return (
-        <div className="txt" onClick={() => setCursor(end(x.row))}>
+        <div
+          className="txt"
+          onClick={(ev) => {
+            // beside a line: to the end of that line, or to its beginning
+            const l = [...ev.currentTarget.querySelectorAll<HTMLElement>(":scope > .wd > .pc")]
+                .map((el) => ({ el, r: el.getBoundingClientRect() }))
+                .filter(({ r }) => r.top <= ev.clientY && r.bottom >= ev.clientY),
+              to = l.findLast(({ r }) => r.left <= ev.clientX) ?? l[0];
+            if (!to) return place(end(x.row));
+            const clientX = to.r.left > ev.clientX ? to.r.left : to.r.right - 0.5;
+            to.el.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX, clientY: ev.clientY }));
+          }}
+        >
           <Words row={x.row} e={edit} />
         </div>
       );
@@ -345,7 +372,7 @@ export function useWork({
       <ChartEditor
         c={x.chart}
         which={which}
-        setWhich={(n, r) => (setWhich(n), setCursor(end(r)))}
+        setWhich={(n, r) => (setWhich(n), place(end(r)))}
         e={edit}
         edit={(f, live) => change((y) => y.k == "chart" && f(y.chart), live)}
       />

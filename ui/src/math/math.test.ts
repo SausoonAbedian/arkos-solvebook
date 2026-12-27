@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { evaluate, plainlyTrue } from "./evaluate";
-import { back, end, held, insert, left, nextEmpty, right, type Cursor, type Row } from "./row";
+import { ahead, back, end, held, insert, lineEnd, left, nextEmpty, right, type Cursor, type Row } from "./row";
 import { fromTex, textFromTex, textToTex, toTex } from "./tex";
 
 test("a formula is built with buttons and the cursor goes to the next empty place", () => {
@@ -114,4 +114,18 @@ test("a cursor whose place is gone, as after an undo, goes to the end", () => {
   expect(held(["1"], { path: [1, "a"], at: 1 })).toEqual({ path: [], at: 1 });
   expect(held(["1"], { path: [], at: 4 })).toEqual({ path: [], at: 1 });
   expect(held(["1", "2"], { path: [1, "a"], at: 0 })).toEqual({ path: [], at: 2 });
+});
+
+test("in a text one can go to the ends of a line and delete ahead", () => {
+  const t: Row = [..."ab\ncde\nf"];
+  expect(lineEnd(t, { path: [], at: 5 }, -1).at).toBe(3);
+  expect(lineEnd(t, { path: [], at: 5 }, 1).at).toBe(6);
+  expect(lineEnd(t, { path: [], at: 0 }, -1).at).toBe(0);
+  expect(lineEnd(t, { path: [], at: 8 }, 1).at).toBe(8);
+  expect(ahead(t, { path: [], at: 0 })).toEqual([[..."b\ncde\nf"], { path: [], at: 0 }]);
+  expect(ahead(t, { path: [], at: 8 })).toEqual([t, { path: [], at: 8 }]);
+  // a structure is never deleted while something is in it: one goes into it
+  const f: Row = [{ k: "frac", a: ["1"], b: [] }];
+  expect(ahead(f, { path: [], at: 0 })).toEqual([f, { path: [0, "a"], at: 0 }]);
+  expect(ahead([{ k: "sup", a: [] }], { path: [], at: 0 })).toEqual([[], { path: [], at: 0 }]);
 });

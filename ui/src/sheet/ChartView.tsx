@@ -111,15 +111,21 @@ export function Plane({ c, on, children }: { c: Chart; on?: (x: number, y: numbe
           <circle key={i} cx={X(p[0])} cy={Y(p[1])} r="4.500" fill="#23262b" />
         ))}
       </svg>
-      {marks.map(([x, y, t], i) => (
-        <g key={i} transform={`translate(${X(x)} ${Y(y)})`}>
-          <circle r="4.400" style={{ fill: "#fff" }} stroke="#23262b" strokeWidth="2" />
-          <rect x={-t.length * 4 - 6} y="-31" width={t.length * 8 + 12} height="20" rx="5" style={{ fill: "#fff" }} stroke="#23262b" />
-          <text y="-16.500" textAnchor="middle" fontSize="13" fontWeight="600" fill="#23262b">
-            {t}
-          </text>
-        </g>
-      ))}
+      {marks.map(([x, y, t], i) => {
+        const half = t.length * 4 + 6,
+          // at the edges the label moves in, so that all of it can be read
+          dx = Math.min(W - half, Math.max(half, X(x))) - X(x),
+          dy = Y(y) < 32 ? 44 : 0;
+        return (
+          <g key={i} transform={`translate(${X(x)} ${Y(y)})`}>
+            <circle r="4.400" style={{ fill: "#fff" }} stroke="#23262b" strokeWidth="2" />
+            <rect x={dx - half} y={dy - 31} width={2 * half} height="20" rx="5" style={{ fill: "#fff" }} stroke="#23262b" />
+            <text x={dx} y={dy - 16.5} textAnchor="middle" fontSize="13" fontWeight="600" fill="#23262b">
+              {t}
+            </text>
+          </g>
+        );
+      })}
       {children}
     </svg>
   );

@@ -122,6 +122,19 @@ export function back(root: Row, c: Cursor): [Row, Cursor] {
   rowAt(next, o.outer).splice(o.at, 1);
   return [next, { path: o.outer, at: o.at }];
 }
+/** Takes out what stands behind the cursor, or goes into it. */
+export function ahead(root: Row, c: Cursor): [Row, Cursor] {
+  const p = rowAt(root, c.path)[c.at];
+  if (p === undefined) return [root, c];
+  return typeof p == "string" || empty(p) ? back(root, { ...c, at: c.at + 1 }) : [root, right(root, c)];
+}
+/** The beginning or the end of the line one is in. */
+export function lineEnd(root: Row, c: Cursor, way: -1 | 1): Cursor {
+  const row = rowAt(root, c.path);
+  let at = c.at;
+  while (way < 0 ? at > 0 && row[at - 1] != "\n" : at < row.length && row[at] != "\n") at += way;
+  return { ...c, at };
+}
 /** Is the cursor inside a formula that stands in a text? */
 export const inFormula = (root: Row, c: Cursor) => {
   const p = root[c.path[0] as number];
