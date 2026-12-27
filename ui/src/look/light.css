@@ -1032,13 +1032,6 @@
   background: var(--act);
   border-color: #275cd0;
 }
-.light .acts {
-  background: var(--up);
-  border-color: transparent;
-  box-shadow: var(--page);
-  top: -17px;
-  right: 16px;
-}
 .light .acts button:hover,
 .light .acts button[aria-pressed="true"] {
   background: var(--veil);

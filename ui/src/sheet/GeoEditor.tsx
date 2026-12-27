@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { K, n3 } from "../look/art.js";
-import { Btn, Icon, Sq } from "../look/ui";
+import { Btn, Icon } from "../look/ui";
 import { Instrument, Shape, outline } from "./Figure";
 import {
   addLine,
@@ -615,15 +615,9 @@ export function GeoEditor({
           <span className="dim">
             {DRAWS.includes(tool)
               ? "Click or drag on the figure. Alt turns snapping off."
-              : fig.items.length
-                ? "Click something to change it. Shift adds to what is chosen."
-                : "Choose a shape at the left, then click here."}
+              : !fig.items.length && "Choose a shape at the left, then click here."}
           </span>
         )}
-        <span style={{ marginLeft: "auto", display: "flex" }}>
-          {fig.h > 5 && depth(fig) <= fig.h - 2 && <Sq c="quiet" i="chevron-up" t="Less room" onClick={() => edit((g) => (g.h -= 2))} />}
-          <Sq c="quiet" i="chevron-down" t="More room" onClick={() => edit((g) => (g.h += 2))} />
-        </span>
       </div>
     </div>
   );

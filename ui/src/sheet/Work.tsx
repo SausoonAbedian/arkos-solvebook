@@ -459,6 +459,26 @@ export function useWork({
               acts={
                 x.id == s?.id && (
                   <div className="acts">
+                    {x.k == "geo" && (
+                      <>
+                        <button
+                          title="Less space for the figure"
+                          aria-label="Less space for the figure"
+                          disabled={x.fig.h <= 5 || depth(x.fig) > x.fig.h - 2}
+                          onClick={() => change((y) => y.k == "geo" && (y.fig.h -= 2))}
+                        >
+                          <Icon k="less-space" />
+                        </button>
+                        <button
+                          title="More space for the figure"
+                          aria-label="More space for the figure"
+                          onClick={() => change((y) => y.k == "geo" && (y.fig.h += 2))}
+                        >
+                          <Icon k="more-space" />
+                        </button>
+                        <i />
+                      </>
+                    )}
                     <button
                       title="Squares behind this step"
                       aria-label="Squares behind this step"
@@ -481,6 +501,7 @@ export function useWork({
                     <button title="Delete step" aria-label="Delete step" onClick={() => (save(steps.toSpliced(n, 1)), setActive(null))}>
                       <Icon k="trash-2" />
                     </button>
+                    <i />
                     <button title="Done" aria-label="Done" onClick={close}>
                       <Icon k="done" />
                     </button>

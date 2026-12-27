@@ -283,7 +283,6 @@
     .bubble,
     .tell,
     .help,
-    .acts,
     .backp,
     .dl .op > .in,
     .calcu .fr > .in,
@@ -502,10 +501,6 @@
 }
 .handmade .step.can:hover:not(.on, .bad) {
   background: linear-gradient(90deg, transparent 60px, #f7f9f8 60px);
-}
-.handmade .step.on .acts {
-  border-image-width: 22px;
-  border-image-outset: 11px;
 }
 .handmade :is(.tool, .key, .ftool, .allin, .aidb, .addb, .zoom button, .backb, .plx, .instb, .grip, .more):hover {
   background: none;

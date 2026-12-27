@@ -892,8 +892,8 @@ body:not(.small) .onep .ai .plate {
 .geo.live {
   display: flow-root;
 }
-/* an instrument on a figure that is not worked on is only looked at */
-.geo:not(.live) > .inst {
+/* a figure that is not worked on is only looked at: its drawing reaches over the part above, and must not take the clicks there */
+.geo:not(.live) > svg {
   pointer-events: none;
 }
 .geo:not(.live) > .inst .turn {
