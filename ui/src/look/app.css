@@ -549,10 +549,9 @@ body:not(.small) .onep .ai .plate {
 }
 /* the designer of a problem: the paper is as wide and stands as every other page, and the tools are beside it */
 .light .sheetp.nolist {
-  --side: max(24px, 50% - var(--paper) / 2);
-  grid-template-columns: max(160px, 50% - var(--paper) / 2) minmax(0, 1fr);
-  grid-template-areas: "dock work";
-  padding-right: var(--side);
+  /* the room at the right is a column too: a padding would make the 50% another one */
+  grid-template-columns: max(160px, 50% - var(--paper) / 2) minmax(0, 1fr) max(24px, 50% - var(--paper) / 2);
+  grid-template-areas: "dock work .";
 }
 .light .sheetp.nolist .dock {
   justify-self: end;
@@ -564,8 +563,8 @@ body:not(.small) .onep .ai .plate {
 }
 .light .sheetp.nolist .work .ph {
   position: relative;
-  min-height: 58px;
-  padding: 8px 12px 0 calc(12px + 56px * var(--z));
+  min-height: 46px;
+  padding: 6px 12px 0 calc(12px + 56px * var(--z));
 }
 /* the margin line goes on up to the edge of the paper; it moves with the writing when that gets larger */
 .light .sheetp.nolist .ph::before {
@@ -603,20 +602,23 @@ body:not(.small) .onep .ai .plate {
 .sc .begin {
   margin: 0 28px 10px 72px;
 }
+.light .sheetp.nolist .paper {
+  padding-top: 20px;
+}
 .nameit {
-  margin: 4vh 28px 0 72px;
+  margin: -8px 28px 0 68px;
 }
 .nameit label {
-  font-size: 22px;
+  font-size: 16px;
 }
 .nameit > div {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-top: 14px;
+  margin-top: 6px;
 }
 .nameit .field {
-  width: min(460px, 70%);
+  width: min(400px, 70%);
 }
 .light.handmade .nameit .field:focus-within {
   border-image-source: var(--pz-f-gray);
