@@ -283,11 +283,13 @@ export function GeoEditor({
       });
     } else if (d.k == "inst") {
       const p = at(e),
-        all = reach(d.was),
-        // a part of it always stays on the figure, so that it can be taken again
+        // a part of it always stays on the figure, so that it can be taken again; of a compass it is the needle
+        needle = d.was.open != null,
+        all = needle ? [[d.was.x, d.was.y] as P] : reach(d.was),
+        least = needle ? 0 : 1,
         [x, y] = [0, 1].map((k) => {
           const l = all.map((q) => q[k]);
-          return Math.min([fig.w, fig.h][k] - 1 - Math.min(...l), Math.max(1 - Math.max(...l), p[k] - d.from[k]));
+          return Math.min([fig.w, fig.h][k] - least - Math.min(...l), Math.max(least - Math.max(...l), p[k] - d.from[k]));
         });
       live((g) => (g.inst = g.inst.map((i) => (i.id == d.id ? { ...i, x: d.was.x + x, y: d.was.y + y } : i))));
     } else {
@@ -357,7 +359,7 @@ export function GeoEditor({
   const box = chosen.flatMap((s) => s.p),
     spot = box.length
       ? {
-          left: n3(Math.min(fig.w - 4, Math.max(0.2, Math.min(...box.map((p) => p[0])))) * K),
+          left: n3(Math.min(fig.w - 6, Math.max(0.2, Math.min(...box.map((p) => p[0])))) * K),
           top: n3(Math.min(fig.h - 0.9, Math.max(...box.map((p) => p[1])) + 0.6) * K),
         }
       : null;
@@ -476,7 +478,7 @@ export function GeoEditor({
           <div
             className="bubble"
             style={{
-              left: n3(Math.min(fig.w - 5, Math.max(0.2, inst.x)) * K),
+              left: n3(Math.min(fig.w - (inst.open == null ? 5 : 8), Math.max(0.2, inst.x)) * K),
               top: n3(Math.min(fig.h - 1, Math.max(0.2, inst.y + (inst.k == "ruler" ? 1.5 : 0.5))) * K),
             }}
           >
@@ -493,11 +495,14 @@ export function GeoEditor({
                 <button
                   className="hot"
                   onClick={() =>
-                    edit((g) =>
-                      inst.k == "comp"
-                        ? add(g, { t: "circ", p: [[inst.x, inst.y], turn([inst.x + inst.open!, inst.y], [inst.x, inst.y], -inst.r)] })
-                        : add(g, { t: "pt", p: [turn([inst.x + inst.open!, inst.y], [inst.x, inst.y], -inst.r)], n: nextLetter(g) }),
-                    )
+                    edit((g) => {
+                      const o: P = [inst.x, inst.y],
+                        to = turn([o[0] + inst.open!, o[1]], o, -inst.r);
+                      if (inst.k == "comp") add(g, { t: "circ", p: [o, to] });
+                      else add(g, { t: "pt", p: [to], n: nextLetter(g) });
+                      // the whole circle has its place on the figure
+                      g.h = Math.max(g.h, Math.ceil(depth(g)));
+                    })
                   }
                 >
                   <Icon k={inst.k == "comp" ? "circ" : "pt"} />

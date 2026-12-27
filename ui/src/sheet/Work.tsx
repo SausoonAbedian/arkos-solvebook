@@ -256,7 +256,7 @@ export function useWork({
         f.inst.push({
           id: f.next++,
           k,
-          x: ["prot", "prot360"].includes(k) ? f.w / 2 : 1.5,
+          x: ["prot", "prot360", "comp", "div"].includes(k) ? f.w / 2 : 1.5,
           y: k == "comp" || k == "div" ? f.h - 1 : f.h / 2 + 1,
           r: 0,
           ...(k == "comp" || k == "div" ? { open: 3 } : {}),
