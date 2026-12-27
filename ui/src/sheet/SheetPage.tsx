@@ -68,14 +68,19 @@ const Layout = ({
     addEventListener("resize", again);
     return () => removeEventListener("resize", again);
   }, []);
-  // a figure or chart that is wider than the sheet gets smaller, so that nothing of it is cut off
+  // a figure, chart or formula that is wider than the sheet gets smaller, so that nothing of it is cut off
   useLayoutEffect(() => {
-    for (const n of paper.current!.querySelectorAll<HTMLElement>(".step .bd>:is(.geo,.chart,.chartrow,.arx),.step .bd>div>.geo")) {
+    for (const n of paper.current!.querySelectorAll<HTMLElement>(".step .bd>:is(.geo,.chart,.chartrow,.arx,.math),.step .bd>div>.geo")) {
       n.style.zoom = "";
+      n.classList.remove("lines");
       const t = n.closest<HTMLElement>(".step")!,
         room = t.querySelector<HTMLElement>(".bd")!.clientWidth,
         k = room / Math.max(parseFloat(n.style.width) || 0, n.scrollWidth);
-      if (k < 0.995 && room) n.style.zoom = String(k);
+      if (k > 0.995 || !room) continue;
+      // a formula stays large enough to be read; what is then still too long goes on in the next line
+      const least = n.classList.contains("math") ? 0.6 : 0;
+      n.style.zoom = String(Math.max(least, k));
+      n.classList.toggle("lines", k < least);
     }
   });
   return (

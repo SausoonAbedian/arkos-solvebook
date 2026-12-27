@@ -18,7 +18,7 @@ export function OneProblem({ no, from }: { no: number; from: Page }) {
     at = Math.min(v, last),
     ver = p.vers[at],
     // the kept result stays hidden before the problem is solved; one can ask for it
-    names = { curs: "Curriculums", progress: "Progress" } as Record<string, string>;
+    names = { curs: "Curriculums", progress: "Progress", sheet: "Sheet" } as Record<string, string>;
   const users = (i: number) => db.sheets.filter((s) => s.entries.some((e) => e.no == no && e.v == i)).map((s) => s.n);
   return (
     <Framed

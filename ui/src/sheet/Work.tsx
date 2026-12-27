@@ -67,14 +67,18 @@ export function useWork({
 
   /** What was changed last, by its name: only what goes on with the same thing is taken back together with it. */
   const last = useRef("");
-  const change = (f: (x: Step) => void, live: boolean | string = false, anew?: boolean) => {
+  /** Changes the open step. What changes nothing is not kept, and it says so. */
+  const change = (f: (x: Step) => void, live: boolean | string = false, anew?: boolean): boolean => {
     const l = structuredClone(steps),
       x = l.find((y) => y.id == active);
-    if (!x) return;
+    if (!x) return false;
+    const was = JSON.stringify(x);
     f(x);
+    if (JSON.stringify(x) == was) return false;
     delete x.mark;
     save(l, live === true || (!!live && live == last.current && !anew));
     last.current = typeof live == "string" ? live : "";
+    return true;
   };
   const open = (x: Step) => {
     if (x.id == active) return;

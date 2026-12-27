@@ -283,6 +283,10 @@ export function Dock({ b, fly, setFly }: { b: Bench; fly: string; setFly: (f: st
     const f = panel.current,
       from = d.querySelector(`[data-fly="${fly}"]`);
     if (!f || !from) return;
+    // a panel that is higher than the window gets closer together, and what is still too much can be scrolled
+    f.classList.remove("tall");
+    f.classList.toggle("tall", f.offsetHeight > d.clientHeight - 16);
+    f.style.setProperty("--room", d.clientHeight - 66 + "px");
     const z = d.getBoundingClientRect().width / d.offsetWidth || 1,
       top = (from.getBoundingClientRect().top - d.getBoundingClientRect().top) / z - 10;
     f.style.top = Math.max(8, Math.min(top, d.clientHeight - f.offsetHeight - 8)) + "px";

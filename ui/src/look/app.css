@@ -13,8 +13,12 @@
 .math:has(> .pc) {
   gap: 0;
 }
-.txt .wd {
-  white-space: nowrap;
+/* a word or formula goes to the next line as a whole; only one that is longer than a line is broken */
+.txt :is(.wd, .m) {
+  display: inline-block;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .cur {
   display: inline-block;
@@ -821,4 +825,17 @@ div:has(> .marks2) .end .ok {
 }
 .help p {
   min-width: 160px;
+}
+.light .sheetp .fly.tall:not(.case) {
+  width: 285px;
+}
+.fly.tall .fgrid {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+.fly.tall .bd2 {
+  max-height: var(--room);
+  overflow: hidden auto;
+}
+.math.lines {
+  flex-wrap: wrap;
 }

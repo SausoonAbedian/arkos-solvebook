@@ -81,7 +81,7 @@ export function GeoEditor({
   sel,
   setSel,
   zoom,
-}: { fig: Fig; edit: (f: (g: Fig) => void, live?: boolean | string) => void; zoom: number } & GeoState) {
+}: { fig: Fig; edit: (f: (g: Fig) => void, live?: boolean | string) => boolean; zoom: number } & GeoState) {
   const svg = useRef<SVGSVGElement>(null),
     drag = useRef<Drag | null>(null),
     begun = useRef(false),
@@ -239,8 +239,7 @@ export function GeoEditor({
     svg.current!.setPointerCapture(e.pointerId);
   }
   const live = (f: (g: Fig) => void) => {
-    edit(f, begun.current);
-    begun.current = true;
+    begun.current = edit(f, begun.current) || begun.current;
   };
   function move(e: PointerEvent) {
     const d = drag.current;
