@@ -94,6 +94,15 @@ export function useWork({
     setCursor(end(x.k == "alg" || x.k == "text" ? x.row : x.k == "chart" ? (x.chart.fs[0] ?? []) : []));
     setSpot(x.k == "ari" ? firstSpot(x.ari) : null);
   };
+  /** Out of the step one works on. One that is still empty goes. */
+  const close = () => {
+    if (s && !filled(s)) save(steps.filter((x) => x != s), true); // prettier-ignore
+    last.current = "";
+    setActive(null);
+    setFly("");
+    setTool("sel");
+    setSel([]);
+  };
   const add = (k: StepKind, after?: number, f?: (x: Step) => void) => {
     const x: Step = { ...newBody(k), id: newId() },
       // in the designer a part that was begun and left empty makes room for the next one
@@ -289,13 +298,15 @@ export function useWork({
   const keys = useRef<(e: KeyboardEvent) => void>(() => {});
   keys.current = (e) => {
     const t = e.target as HTMLElement;
-    if (t.closest?.("input,textarea,.over")) return;
+    if (e.key == "Escape" && t.closest?.(".step.on input")) t.blur();
+    else if (t.closest?.("input,textarea,.over")) return;
     // what comes after a way back is a new change
     if (e.ctrlKey) last.current = "";
     const ctrl = e.ctrlKey && !e.altKey;
     if (ctrl && e.key.toLowerCase() == "z") return (e.preventDefault(), e.shiftKey ? redo() : undo());
     if (ctrl && e.key.toLowerCase() == "y") return (e.preventDefault(), redo());
-    if (e.key == "Escape") return (setFly(""), setAt(null), setTool("sel"), setSel([]));
+    // first what is chosen is let go, then the step
+    if (e.key == "Escape") return fly || at || tool != "sel" || sel.length ? (setFly(""), setAt(null), setTool("sel"), setSel([])) : close();
     if (!s || ctrl) return;
     const done = () => e.preventDefault();
     if (s.k == "geo" && (e.key == "Delete" || e.key == "Backspace") && sel.length) return (done(), bench.mark("delete"), setSel([]));
@@ -326,12 +337,30 @@ export function useWork({
     e.preventDefault();
     write(insert(row, inFormula(row, cursor) ? { path: [], at: (cursor.path[0] as number) + 1 } : cursor, ...t));
   };
+  // a click beside the step one works on closes it, and one beside its figure lets go what is chosen there. A click, not only a press: one can still scroll and drag
+  const beside = useRef<(e: MouseEvent) => void>(() => {});
+  const pressed = useRef<EventTarget | null>(null);
+  beside.current = (e) => {
+    const t = e.target as Element;
+    if (!s || pressed.current != t || !t.isConnected) return;
+    if (t.matches(".step.on, .step.on .bd, .step.on .bd > div")) return (setTool("sel"), setSel([]));
+    if (!t.closest(".step, .addrow, .ins, .backp, .lying, .dock, .ai, .over, .menu, .toast, button, input, label")) close();
+  };
   useEffect(() => {
     const f = (e: KeyboardEvent) => keys.current(e),
-      p = (e: ClipboardEvent) => paste.current(e);
+      p = (e: ClipboardEvent) => paste.current(e),
+      d = (e: PointerEvent) => void (pressed.current = e.target),
+      c = (e: MouseEvent) => beside.current(e);
     addEventListener("keydown", f);
     addEventListener("paste", p);
-    return () => (removeEventListener("keydown", f), removeEventListener("paste", p));
+    addEventListener("pointerdown", d, true);
+    addEventListener("click", c);
+    return () => {
+      removeEventListener("keydown", f);
+      removeEventListener("paste", p);
+      removeEventListener("pointerdown", d, true);
+      removeEventListener("click", c);
+    };
   }, []);
 
   /* ----- the steps ----- */
@@ -438,6 +467,9 @@ export function useWork({
                     <button title="Delete step" aria-label="Delete step" onClick={() => (save(steps.toSpliced(n, 1)), setActive(null))}>
                       <Icon k="trash-2" />
                     </button>
+                    <button title="Done" aria-label="Done" onClick={close}>
+                      <Icon k="done" />
+                    </button>
                   </div>
                 )
               }
@@ -475,7 +507,7 @@ export function useWork({
       {aids}
     </>
   );
-  return { dock: <Dock b={bench} fly={fly} setFly={setFly} />, list, aids, add, zoom, leave: () => setActive(null) };
+  return { dock: <Dock b={bench} fly={fly} setFly={setFly} />, list, aids, add, zoom, leave: close };
 }
 
 const firstSpot = (a: Ari): Spot | null => {

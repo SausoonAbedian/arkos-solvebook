@@ -125,10 +125,7 @@ function RemoveAll() {
     <div className="mod" role="alertdialog" aria-label="Do you want to back up first?" onKeyDown={(e) => e.key == "Escape" && setAsk(false)}>
       <div className="mt">
         <b>Do you want to back up first?</b>
-        <small>
-          Then everything is removed, and that can't be undone.
-          {Object.keys(db.drafts).length > 0 && " A problem you are still making is not in the backup. Save it first."}
-        </small>
+        <small>Then everything is removed, and that can't be undone.</small>
       </div>
       <Btn
         c="quiet"

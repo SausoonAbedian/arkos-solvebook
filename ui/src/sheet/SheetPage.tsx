@@ -3,7 +3,7 @@ import { Brand, Btn, Entry as MenuEntry, Head, Icon, Item, Menu, Plate, Sign, So
 import { STATUS, TOP, put, type Entry, type Step, type StepKind } from "../model";
 import { Picker } from "../pages/Bank";
 import { Dots } from "../pages/Tree";
-import { change, db, dropProblem, newEntry, newProblem, sheetWith, tell, undoable, useDb, type Draft } from "../store";
+import { change, db, dropProblem, forget, keepProblem, newEntry, newProblem, sheetWith, undoable, useDb } from "../store";
 import { useAi } from "./AiPanel";
 import { SaveAs } from "./SaveAs";
 import { KINDS, StepBox } from "./Steps";
@@ -463,85 +463,69 @@ function Solving({
   );
 }
 
-/** Making or changing a problem: a sheet that is the editor of a single one. A new one gets its name first. Saving a change makes a new version. */
+/** Making or changing a problem: a sheet that is the editor of a single one. A new one gets its name first. Everything is kept at once: a problem is in the bank as soon as something is written in it, and what is changed in one visit is one new version. */
 export function ProblemEditor({ no, from, own = TOP }: Extract<Page, { p: "edit" }>) {
   useDb();
   const go = useGo(),
-    p = no == null ? null : db.problems.get(no)!,
-    k = String(no ?? "new"),
-    last = p?.vers.at(-1),
-    [d, setD] = useState<Draft>(() => db.drafts[k] ?? { t: p?.t ?? "", steps: structuredClone(last?.steps ?? []) }),
+    mine = useRef({ no, version: false, made: false }),
+    p = mine.current.no == null ? undefined : db.problems.get(mine.current.no),
+    [t, setT] = useState(p?.t ?? ""),
+    // the parts as they are here, also those that are still empty
+    [steps, setSteps] = useState<Step[]>(() => structuredClone(p?.vers.at(-1)!.steps ?? [])),
     [name, setName] = useState(""),
     [menu, setMenu] = useState(false),
     past = useRef<Step[][]>([]),
     next = useRef<Step[][]>([]);
-  const set = (x: Partial<Draft>) => {
-    const n = { ...d, ...x };
-    setD(n);
-    change(() => (db.drafts[k] = n));
-  };
-  const swap = (a: Step[][], b: Step[][]) => {
-    const s = a.pop();
-    if (s) (b.push(d.steps), set({ steps: s }));
-  };
-  const w = useWork({
-    steps: d.steps,
-    next: "Next part",
-    all: true,
-    // it gets its name first
-    locked: !d.t,
-    save: (steps, live) => {
-      if (!live || !past.current.length) past.current.push(d.steps);
-      next.current = [];
-      set({ steps });
-    },
-    undo: () => swap(past.current, next.current),
-    redo: () => swap(next.current, past.current),
-  });
-  const leave = () => (change(() => delete db.drafts[k]), go(from)),
-    // a part that was begun and left empty is not kept
-    steps = d.steps.filter(filled),
-    other = !!p && JSON.stringify(last!.steps) != JSON.stringify(steps),
-    changed = !p || other || d.t != p.t;
-  const saveIt = () => {
-    const at = new Date().toISOString();
+  const keep = (n: string, l: Step[]) => {
+    setT(n);
+    setSteps(l);
+    const full = l.filter(filled),
+      me = mine.current;
     change(() => {
-      if (p) {
-        p.t = d.t;
-        if (other) p.vers.push({ at, steps, end: [] });
-      } else {
-        const q = newProblem({ t: d.t, d: 2, src: "Made by hand", steps, hand: true });
+      const q = me.no == null ? undefined : db.problems.get(me.no);
+      if (q && me.made && !full.length) (forget(q.no), Object.assign(me, { no: null }));
+      else if (q) keepProblem(q, n, full, me);
+      else if (full.length) {
+        const q = newProblem({ t: n, d: 2, src: "Made by hand", steps: full, hand: true });
+        Object.assign(me, { no: q.no, version: true, made: true });
         put(db.groups, q.no, own);
         // made from a sheet, it goes right onto it
         const s = from.p == "sheet" && db.sheets.find((x) => x.id == from.id);
         if (s) {
-          if (!s.entries.length && s.n == "New sheet") s.n = d.t;
+          if (!s.entries.length && s.n == "New sheet") s.n = n;
           s.open = s.entries.length;
           s.entries.push(newEntry(q.no));
         }
       }
-      delete db.drafts[k];
     });
-    go(from);
   };
-  const cancelIt = () => {
-    leave();
-    // work is never thrown away without a way back to it
-    if (changed && steps.length)
-      tell(p ? `The changes of “${d.t}” are not kept.` : `“${d.t}” is not kept.`, () => {
-        change(() => (db.drafts[k] = d));
-        go({ p: "edit", no, from, own });
-      });
+  const swap = (a: Step[][], b: Step[][]) => {
+    const s = a.pop();
+    if (s) (b.push(steps), keep(t, s));
   };
-  const cancel = (
-    <Btn c="quiet bk" i="chevron-left" onClick={cancelIt}>
-      {changed ? "Cancel" : "Back"}
+  const w = useWork({
+    steps,
+    next: "Next part",
+    all: true,
+    // it gets its name first
+    locked: !t,
+    save: (l, live) => {
+      if (!live || !past.current.length) past.current.push(steps);
+      next.current = [];
+      keep(t, l);
+    },
+    undo: () => swap(past.current, next.current),
+    redo: () => swap(next.current, past.current),
+  });
+  const back = (
+    <Btn c="quiet bk" i="chevron-left" onClick={() => go(from)}>
+      Back
     </Btn>
   );
-  if (!d.t)
+  if (!t)
     return (
-      <Layout head={<Head on="bank" />} dock={w.dock} zoom={1} plate={cancel}>
-        <form className="nameit" onSubmit={(e) => (e.preventDefault(), name.trim() && set({ t: name.trim() }))}>
+      <Layout head={<Head on="bank" />} dock={w.dock} zoom={1} plate={back}>
+        <form className="nameit" onSubmit={(e) => (e.preventDefault(), name.trim() && keep(name.trim(), steps))}>
           <label htmlFor="pname">What is the name of the problem?</label>
           <div>
             <span className="field">
@@ -562,51 +546,36 @@ export function ProblemEditor({ no, from, own = TOP }: Extract<Page, { p: "edit"
       zoom={w.zoom}
       plate={
         <span className="naming">
-          {cancel}
-          <Title n={d.t} label="Name of the problem" set={(t) => set({ t })} pen />
+          {back}
+          <Title n={t} label="Name of the problem" set={(n) => keep(n, steps)} pen />
         </span>
       }
       top={
-        <>
-          <Btn c="quiet saveit" i="check" disabled={!steps.length || !changed} onClick={saveIt}>
-            {p ? "Save" : "Save to the bank"}
-          </Btn>
-          {p && (
-            <span className={`hered ${menu ? "open" : ""}`}>
-              <Dots of={p.t} open={menu} set={setMenu} />
-              {menu && (
-                <Menu close={() => setMenu(false)}>
-                  <MenuEntry
-                    i="plus"
-                    disabled={changed}
-                    title={changed ? "Save it first" : undefined}
-                    onClick={() => go({ p: "sheet", id: sheetWith(p).id })}
-                  >
-                    Put it on a sheet
+        p && (
+          <span className={`hered ${menu ? "open" : ""}`}>
+            <Dots of={p.t} open={menu} set={setMenu} />
+            {menu && (
+              <Menu close={() => setMenu(false)}>
+                <MenuEntry i="plus" onClick={() => go({ p: "sheet", id: sheetWith(p).id })}>
+                  Put it on a sheet
+                </MenuEntry>
+                {p.vers.length > 1 && (
+                  <MenuEntry i="history" onClick={() => go({ p: "problem", no: p.no, from })}>
+                    Older versions
                   </MenuEntry>
-                  {p.vers.length > 1 && (
-                    <MenuEntry
-                      i="history"
-                      disabled={changed}
-                      title={changed ? "Save it first" : undefined}
-                      onClick={() => go({ p: "problem", no: p.no, from })}
-                    >
-                      Older versions
-                    </MenuEntry>
-                  )}
-                  <hr />
-                  <MenuEntry i="trash-2" onClick={() => (leave(), dropProblem(p))}>
-                    Delete problem
-                  </MenuEntry>
-                </Menu>
-              )}
-            </span>
-          )}
-        </>
+                )}
+                <hr />
+                <MenuEntry i="trash-2" onClick={() => (go(from), dropProblem(p))}>
+                  Delete problem
+                </MenuEntry>
+              </Menu>
+            )}
+          </span>
+        )
       }
     >
       <section>
-        {!d.steps.length && <p className="dim begin">What does the problem say? Begin with a text, a figure or a formula.</p>}
+        {!steps.length && <p className="dim begin">What does the problem say? Begin with a text, a figure or a formula.</p>}
         {w.list}
       </section>
     </Layout>

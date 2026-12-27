@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from "react";
 import armenia from "./data/armenia.json";
 import { beforeClosing, door, type Ai } from "./door";
+import { filled } from "./sheet/check";
 import { CURS, TOP, type Entry, type Group, type Problem, type Sheet, type Step } from "./model";
 
-export type Draft = { t: string; steps: Step[] };
 /** Everything the app knows. It is changed only inside change(), which draws the screens again and saves. */
 export const db = {
   sheets: [] as Sheet[],
@@ -11,8 +11,6 @@ export const db = {
   curs: { k: CURS, n: "All curriculums", l: [], kids: [] } as Group,
   groups: { k: TOP, n: "All problems", l: [], kids: [] } as Group,
   ais: [] as Ai[],
-  /** Problems that are being made and not yet saved to the bank, so that leaving the page loses nothing. */
-  drafts: {} as Record<string, Draft>,
   next: 1,
 };
 /** For a button that needs an AI: without one it is disabled and says what is missing. */
@@ -54,7 +52,6 @@ const documents = (): Record<string, unknown> => ({
   ...Object.fromEntries([...db.problems.values()].map((p) => ["problem:" + p.no, p])),
   curriculums: db.curs,
   groups: db.groups,
-  drafts: db.drafts,
   next: db.next,
 });
 export const trouble = { save: "" };
@@ -105,6 +102,7 @@ const school = () =>
   );
 export async function load() {
   const [docs, ais] = await Promise.all([door.load(), door.ais()]);
+  let drafts: Record<string, { t: string; steps: Step[] }> = {};
   stored = docs;
   db.ais = ais;
   for (const [k, v] of Object.entries(docs)) {
@@ -113,16 +111,23 @@ export async function load() {
     else if (k.startsWith("problem:")) db.problems.set(d.no, d);
     else if (k == "curriculums") db.curs = d;
     else if (k == "groups") db.groups = d;
-    else if (k == "drafts") db.drafts = d;
+    else if (k == "drafts") drafts = d;
     else if (k == "next") db.next = d;
   }
   db.problems = new Map([...db.problems].sort((a, b) => a[0] - b[0]));
   if (!docs.curriculums) change(() => db.curs.kids.push(school()));
+  // earlier, what was being made waited here until one saved it; now it belongs to the bank
+  for (const [k, d] of Object.entries(drafts)) {
+    const p = db.problems.get(Number(k)),
+      steps = d.steps.filter(filled);
+    if (p) change(() => keepProblem(p, d.t || p.t, steps, { version: false }));
+    else if (d.t && steps.length) change(() => newProblem({ t: d.t, d: 2, src: "Made by hand", steps, hand: true }));
+  }
 }
 /** Everything as on the first day. Only the AIs stay. */
 export const removeAll = () =>
   change(() => {
-    Object.assign(db, { sheets: [], problems: new Map(), drafts: {} });
+    Object.assign(db, { sheets: [], problems: new Map() });
     Object.assign(db.curs, { l: [], kids: [school()] });
     Object.assign(db.groups, { l: [], kids: [] });
   });
@@ -171,6 +176,23 @@ export function newProblem(p: { t: string; d: 1 | 2 | 3; src: string; steps: Ste
   return q;
 }
 
+/** Keeps a problem as it is now. The first change of a visit makes a new version, so that sheets keep the one they use, and the following ones go on in it. visit says whether that version is there already. */
+export function keepProblem(p: Problem, t: string, steps: Step[], visit: { version: boolean }) {
+  const now = JSON.stringify(steps),
+    is = (v?: Problem["vers"][0]) => !!v && JSON.stringify(v.steps) == now,
+    at = new Date().toISOString();
+  p.t = t;
+  if (!visit.version) {
+    if (is(p.vers.at(-1))) return;
+    p.vers.push({ at, steps, end: [] });
+    visit.version = true;
+  } else if (is(p.vers.at(-2))) {
+    // everything was taken back
+    p.vers.pop();
+    visit.version = false;
+  } else p.vers[p.vers.length - 1] = { at, steps, end: [] };
+}
+
 /* ----- the note at the bottom, with a way back until the next one ----- */
 export const note = { say: "", undo: null as (() => void) | null };
 export function tell(say: string, undo: (() => void) | null = null) {
@@ -186,14 +208,24 @@ export function undoable(say: string, f: () => void) {
     for (const p of db.problems.values()) p.gone = gone.includes(p.no) || undefined;
   });
 }
+const takeOut = (g: Group, no: number) => {
+  g.l = g.l.filter((n) => n != no);
+  for (const x of g.kids) takeOut(x, no);
+};
 /** Takes a problem out of the bank, its groups and the curriculums. */
 export const dropProblem = (p: Problem) =>
   undoable(`“${p.t}” is deleted from the bank. Sheets that use it keep it.`, () => {
     p.gone = true;
-    const out = (g: Group) => {
-      g.l = g.l.filter((n) => n != p.no);
-      g.kids.forEach(out);
-    };
-    out(db.curs);
-    out(db.groups);
+    takeOut(db.curs, p.no);
+    takeOut(db.groups, p.no);
   });
+/** A new problem in which nothing is written any more was never there. */
+export function forget(no: number) {
+  db.problems.delete(no);
+  takeOut(db.curs, no);
+  takeOut(db.groups, no);
+  for (const s of db.sheets) {
+    s.entries = s.entries.filter((e) => e.no != no);
+    s.open = Math.max(0, Math.min(s.open, s.entries.length - 1));
+  }
+}
