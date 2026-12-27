@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { Brand, Btn, Head, Icon, Item, Plate, Sign, Socket, Sq, useGo, type Page } from "../look/ui";
+import { Brand, Btn, Entry as MenuEntry, Head, Icon, Item, Menu, Plate, Sign, Socket, Sq, useGo, type Page } from "../look/ui";
 import { STATUS, TOP, put, type Entry, type Step, type StepKind } from "../model";
 import { Picker } from "../pages/Bank";
-import { change, db, newEntry, newProblem, undoable, useDb, type Draft } from "../store";
+import { Dots } from "../pages/Tree";
+import { change, db, dropProblem, newEntry, newProblem, sheetWith, undoable, useDb, type Draft } from "../store";
 import { useAi } from "./AiPanel";
 import { SaveAs } from "./SaveAs";
 import { KINDS, StepBox } from "./Steps";
@@ -452,6 +453,7 @@ export function ProblemEditor({ no, from, own = TOP }: Extract<Page, { p: "edit"
     last = p?.vers.at(-1),
     [d, setD] = useState<Draft>(() => db.drafts[k] ?? { t: p?.t ?? "", steps: structuredClone(last?.steps ?? []) }),
     [name, setName] = useState(""),
+    [menu, setMenu] = useState(false),
     past = useRef<Step[][]>([]),
     next = useRef<Step[][]>([]);
   const set = (x: Partial<Draft>) => {
@@ -479,13 +481,15 @@ export function ProblemEditor({ no, from, own = TOP }: Extract<Page, { p: "edit"
   });
   const leave = () => (change(() => delete db.drafts[k]), go(from)),
     // a part that was begun and left empty is not kept
-    steps = d.steps.filter(filled);
+    steps = d.steps.filter(filled),
+    other = !!p && JSON.stringify(last!.steps) != JSON.stringify(steps),
+    changed = !p || other || d.t != p.t;
   const saveIt = () => {
     const at = new Date().toISOString();
     change(() => {
       if (p) {
         p.t = d.t;
-        if (JSON.stringify(last!.steps) != JSON.stringify(steps)) p.vers.push({ at, steps, end: [] });
+        if (other) p.vers.push({ at, steps, end: [] });
       } else {
         const q = newProblem({ t: d.t, d: 2, src: "Made by hand", steps, hand: true });
         put(db.groups, q.no, own);
@@ -499,11 +503,11 @@ export function ProblemEditor({ no, from, own = TOP }: Extract<Page, { p: "edit"
       }
       delete db.drafts[k];
     });
-    go(p && from.p != "sheet" ? { p: "problem", no: p.no, from } : from);
+    go(from);
   };
   const cancel = (
     <Btn c="quiet bk" i="chevron-left" onClick={leave}>
-      Cancel
+      {changed ? "Cancel" : "Back"}
     </Btn>
   );
   if (!d.t)
@@ -535,9 +539,42 @@ export function ProblemEditor({ no, from, own = TOP }: Extract<Page, { p: "edit"
         </span>
       }
       top={
-        <Btn c="quiet saveit" i="check" disabled={!steps.length} onClick={saveIt}>
-          {p ? "Save" : "Save to the bank"}
-        </Btn>
+        <>
+          <Btn c="quiet saveit" i="check" disabled={!steps.length || !changed} onClick={saveIt}>
+            {p ? "Save" : "Save to the bank"}
+          </Btn>
+          {p && (
+            <span className={`hered ${menu ? "open" : ""}`}>
+              <Dots of={p.t} open={menu} set={setMenu} />
+              {menu && (
+                <Menu close={() => setMenu(false)}>
+                  <MenuEntry
+                    i="plus"
+                    disabled={changed}
+                    title={changed ? "Save it first" : undefined}
+                    onClick={() => go({ p: "sheet", id: sheetWith(p).id })}
+                  >
+                    Put it on a sheet
+                  </MenuEntry>
+                  {p.vers.length > 1 && (
+                    <MenuEntry
+                      i="history"
+                      disabled={changed}
+                      title={changed ? "Save it first" : undefined}
+                      onClick={() => go({ p: "problem", no: p.no, from })}
+                    >
+                      Older versions
+                    </MenuEntry>
+                  )}
+                  <hr />
+                  <MenuEntry i="trash-2" onClick={() => (leave(), dropProblem(p))}>
+                    Delete problem
+                  </MenuEntry>
+                </Menu>
+              )}
+            </span>
+          )}
+        </>
       }
     >
       <section>

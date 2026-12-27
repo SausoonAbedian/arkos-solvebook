@@ -182,7 +182,7 @@ export function Menu({ close, children, c = "" }: { close: () => void; children:
   useLayoutEffect(() => {
     const r = at.current!.getBoundingClientRect();
     if (r.bottom > innerHeight - 8) setUp(true);
-    if (r.right > (at.current!.closest("#view")?.getBoundingClientRect().right ?? innerWidth) - 8) setLeft(true);
+    if (r.right > (at.current!.closest(".work, #view")?.getBoundingClientRect().right ?? innerWidth) - 8) setLeft(true);
   }, []);
   const end = useRef(close);
   end.current = close;

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Btn, Icon, useGo, type Page } from "../look/ui";
 import { Formula } from "../math/Formula";
 import { groupsOf, when } from "../model";
-import { change, db, newEntry, newSheet, numberOf, undoable, useDb } from "../store";
+import { change, db, dropProblem, numberOf, sheetWith, useDb } from "../store";
 import { StepBox } from "../sheet/Steps";
 import { Back, Fact, Framed, Side } from "./Bank";
 import { curriculumsOf } from "../find";
@@ -77,18 +77,7 @@ export function OneProblem({ no, from }: { no: number; from: Page }) {
           <div className="end2">
             {at == last ? (
               <>
-                <Btn
-                  c="pri"
-                  i="plus"
-                  onClick={() => {
-                    const s = newSheet();
-                    change(() => {
-                      s.n = p.t;
-                      s.entries.push(newEntry(no));
-                    });
-                    go({ p: "sheet", id: s.id });
-                  }}
-                >
+                <Btn c="pri" i="plus" onClick={() => go({ p: "sheet", id: sheetWith(p).id })}>
                   Put it on a sheet
                 </Btn>
                 <div className="row">
@@ -100,15 +89,7 @@ export function OneProblem({ no, from }: { no: number; from: Page }) {
                     i="trash-2"
                     onClick={() => {
                       go(from);
-                      undoable(`“${p.t}” is deleted from the bank. Sheets that use it keep it.`, () => {
-                        p.gone = true;
-                        const out = (g: typeof db.curs) => {
-                          g.l = g.l.filter((n) => n != no);
-                          g.kids.forEach(out);
-                        };
-                        out(db.curs);
-                        out(db.groups);
-                      });
+                      dropProblem(p);
                     }}
                   >
                     Delete

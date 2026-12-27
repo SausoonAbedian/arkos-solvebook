@@ -306,7 +306,6 @@ export function useWork({
       return (
         <div className="txt" onClick={() => setCursor(end(x.row))}>
           <Words row={x.row} e={edit} />
-          {!x.row.length && <span className="hold">Write here. The buttons at the left put a formula into the text.</span>}
         </div>
       );
     if (x.k == "geo")

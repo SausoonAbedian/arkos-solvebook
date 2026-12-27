@@ -747,3 +747,8 @@ body:not(.small) .onep .ai .plate {
   justify-self: center;
   color: var(--ink);
 }
+/* what can't be done right now is gray, and is not pointed at */
+.light.handmade .menu button:disabled {
+  opacity: 0.4;
+  --wash: none;
+}

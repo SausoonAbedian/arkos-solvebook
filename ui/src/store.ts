@@ -141,6 +141,15 @@ export function newSheet(): Sheet {
   change(() => db.sheets.push(s));
   return s;
 }
+/** A new sheet with one problem on it. */
+export function sheetWith(p: Problem): Sheet {
+  const s = newSheet();
+  change(() => {
+    s.n = p.t;
+    s.entries.push(newEntry(p.no));
+  });
+  return s;
+}
 /** Problems that are in the bank: a deleted one stays only for the sheets that use it. */
 export const bank = () => [...db.problems.values()].filter((p) => !p.gone);
 /** Problems are counted in the order in which they were made. */
@@ -173,3 +182,14 @@ export function undoable(say: string, f: () => void) {
     for (const p of db.problems.values()) p.gone = gone.includes(p.no) || undefined;
   });
 }
+/** Takes a problem out of the bank, its groups and the curriculums. */
+export const dropProblem = (p: Problem) =>
+  undoable(`“${p.t}” is deleted from the bank. Sheets that use it keep it.`, () => {
+    p.gone = true;
+    const out = (g: Group) => {
+      g.l = g.l.filter((n) => n != p.no);
+      g.kids.forEach(out);
+    };
+    out(db.curs);
+    out(db.groups);
+  });

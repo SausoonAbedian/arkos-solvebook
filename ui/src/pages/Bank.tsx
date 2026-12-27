@@ -260,7 +260,7 @@ function Editable({ root, v, into, top }: { root: Group; v: Seen; into: (g: Grou
         key={p.no}
         p={p}
         except={cur ? named(pathTo(root, v.at)?.[1] ?? root) : undefined}
-        open={() => go({ p: "problem", no: p.no, from })}
+        open={() => go({ p: "edit", no: p.no, from })}
         end={<Dots of={p.t} open={menu == "p" + p.no} set={(o) => setMenu(o ? "p" + p.no : "")} />}
         drag={draggable("p" + p.no)}
         menu={
