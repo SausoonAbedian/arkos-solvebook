@@ -5,6 +5,7 @@ import { Formula } from "../math/Formula";
 import type { Piece, Row } from "../math/row";
 import type { StepKind } from "../model";
 import { COLORS } from "./Figure";
+import { LIES } from "./geo";
 
 /** What the tools do. Which of them are there depends on the step that is worked on. */
 export type Bench = {
@@ -16,6 +17,8 @@ export type Bench = {
   add: (k: StepKind) => void;
   tool: string;
   setTool: (t: string) => void;
+  /** The open step has a formula to write in: a formula, a text, or the function of a graph. */
+  writes: boolean;
   /** Buttons of formulas. */
   key: (...p: Piece[]) => void;
   /** Buttons of written arithmetic. */
@@ -72,20 +75,19 @@ const TOOLS: Record<string, Tool[]> = {
   aids: T("calc,calculator,Calculator|times,mul,Multiplica­tion table|add,addh,Addition table|frac,fbar,Fraction bars|dice,dices,Dice"),
 }; // prettier-ignore
 TOOLS.helps[0] = ["blocks", "blocks", "Blocks of 1, 10 and 100"];
-export const INSTRUMENTS: [string, string, string, string, () => string][] = [
-  ["prot", "Protractor, 180°", "1/1/2/9", "-5.2 -5.2 10.4 6.1", () => ART.prot()],
-  ["prot360", "Protractor, 360°", "1/9/2/15", "-4.7 -4.7 9.4 9.4", () => ART.prot(1)],
-  ["sq45", "Set square, 45°", "1/15/2/21", "-.4 -7.1 7.6 7.5", () => ART.square(6.8, 6.8, 1.1)],
-  ["comp", "Compass", "1/21/2/25", "-.8 -9.4 4.2 9.7", () => ART.compass(2.6)],
-  ["sq30", "Set square, 30° and 60°", "2/1/3/10", "-.4 -5.8 10.4 6.1", () => ART.square(9.6, 5.543, 1.05)],
-  ["curve", "Curve ruler", "2/10/3/18", "-.4 -.4 13 4", () => ART.bend([[0, 1.6], [3, 0.4], [6.5, 1.8], [9.5, 0.6], [12, 1.5]]).body], // prettier-ignore
-  ["div", "Dividers", "2/18/3/25", "-1.1 -9.4 4.2 9.7", () => ART.dividers(2)],
-  ["ruler", "Ruler", "3/1/4/19", "-.6 -.1 14.2 1.5", () => ART.ruler(13)],
+export const INSTRUMENTS: [string, string, string, () => string][] = [
+  ["prot", "Protractor, 180°", "1/1/2/9", () => ART.prot()],
+  ["prot360", "Protractor, 360°", "1/9/2/15", () => ART.prot(1)],
+  ["sq45", "Set square, 45°", "1/15/2/21", () => ART.square(6.8, 6.8, 1.1)],
+  ["comp", "Compass", "1/21/2/25", () => ART.compass(2.6)],
+  ["sq30", "Set square, 30° and 60°", "2/1/3/10", () => ART.square(9.6, 5.543, 1.05)],
+  ["curve", "Curve ruler", "2/10/3/18", () => ART.bend([[0, 1.6], [3, 0.4], [6.5, 1.8], [9.5, 0.6], [12, 1.5]]).body], // prettier-ignore
+  ["div", "Dividers", "2/18/3/25", () => ART.dividers(2)],
+  ["ruler", "Ruler", "3/1/4/19", () => ART.ruler(13)],
   [
     "trace",
     "Tracing paper",
     "3/19/4/25",
-    "-.2 -.2 7 6",
     () => `<path d="M0 0H5.6L6.6 1V5.6H0z" fill="#d6ffe4" fill-opacity=".14" stroke="#b6ffd0" stroke-width=".08"/>`,
   ],
 ];
@@ -209,7 +211,7 @@ function Panel({ k, b, close }: { k: string; b: Bench; close: () => void }) {
     return (
       <>
         <div className="casebox">
-          {INSTRUMENTS.map(([id, n, area, box, art]) => (
+          {INSTRUMENTS.map(([id, n, area, art]) => (
             <button
               key={id}
               className="bed"
@@ -218,7 +220,7 @@ function Panel({ k, b, close }: { k: string; b: Bench; close: () => void }) {
               onDragStart={(ev) => ev.dataTransfer.setData("instrument", id)}
               onClick={() => (b.place(id), close())}
             >
-              <svg viewBox={box} aria-hidden="true" dangerouslySetInnerHTML={{ __html: art() }} />
+              <svg viewBox={LIES[id].join(" ")} aria-hidden="true" dangerouslySetInnerHTML={{ __html: art() }} />
               <span>{n}</span>
             </button>
           ))}
@@ -312,7 +314,7 @@ export function Dock({ b, fly, setFly }: { b: Bench; fly: string; setFly: (f: st
     ),
     /** The toolbox of one kind of step. Where all of them are there, the others are closed while one is in use. */
     box = (k: StepKind, t: string, h: ReactNode) =>
-      mine == k || (b.all && !mine)
+      mine == k || (k == "alg" && b.writes) || (b.all && !mine)
         ? group(t, h)
         : b.all && (
             <div className="grp">
@@ -339,7 +341,7 @@ export function Dock({ b, fly, setFly }: { b: Bench; fly: string; setFly: (f: st
       // a click on a tool leaves the keyboard where it was: a space then goes on in the text and doesn't press the tool again
       onMouseDown={(ev) => (ev.target as Element).closest("input,[draggable=true]") || ev.preventDefault()}
     >
-      {(kind == "geo" || kind == "alg" || kind == "text") && (
+      {(kind == "geo" || b.writes) && (
         <div className="g3">
           {kind == "geo" ? (
             tool("sel", "Select", () => b.setTool("sel"), b.tool == "sel")

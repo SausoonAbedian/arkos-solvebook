@@ -12,6 +12,7 @@ import {
   isRect,
   lines,
   loop,
+  marked,
   meet,
   mid,
   moved,
@@ -90,6 +91,12 @@ export function GeoEditor({
     setPicks([]);
     setValue(null);
   }, [tool]);
+  // an instrument that was just put here shows what it can do
+  const lay = useRef(fig.items.length ? fig.inst.length : 0);
+  useEffect(() => {
+    if (fig.inst.length > lay.current) setHeld(fig.inst.at(-1)!.id);
+    lay.current = fig.inst.length;
+  }, [fig.inst]);
 
   const at = (e: { clientX: number; clientY: number }): P => {
     // of the box around it: the drawing itself has room for letters outside of it
@@ -125,7 +132,12 @@ export function GeoEditor({
     const small = l.find((x) => x.s.t == "pt" && x.d < 0.25);
     return small?.s ?? (l[0]?.d < 0.28 ? l[0].s : null);
   };
-  const lineAt = (s: Item, p: P) => lines(s).sort((a, b) => dist(p, foot(p, ...a)) - dist(p, foot(p, ...b)))[0];
+  /** The side of a shape that is nearest: its number, or -1 for a round one. */
+  const sideAt = (s: Item, p: P) => {
+    const l = lines(s).map((x) => dist(p, foot(p, ...x)));
+    return l.indexOf(Math.min(...l));
+  };
+  const lineAt = (s: Item, p: P): [P, P] | undefined => lines(s)[sideAt(s, p)];
   /** Everything in the same group is chosen together. */
   const withGroup = (s: Item) => (s.g ? fig.items.filter((x) => x.g == s.g).map((x) => x.id) : [s.id]);
   const add = (g: Fig, x: Omit<Item, "id">) => {
@@ -144,8 +156,7 @@ export function GeoEditor({
       if (!s) return;
       return edit((g) => {
         const x = g.items.find((y) => y.id == s.id)!;
-        if (what == "tick") Object.assign(x, { tick: ((x.tick ?? 0) + 1) % 4, arrow: 0 });
-        if (what == "arrow") Object.assign(x, { arrow: ((x.arrow ?? 0) + 1) % 4, tick: 0 });
+        if ((what == "tick" || what == "arrow") && line) Object.assign(x, marked(x, what, sideAt(x, p)));
         if (what == "shade") x.shade = !x.shade;
         if (what == "dash") x.dash = !x.dash;
         if (what == "w") x.w = ((x.w ?? 1) % 4) + 1;

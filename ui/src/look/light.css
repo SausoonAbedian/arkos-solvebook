@@ -1134,7 +1134,8 @@
   stroke: var(--org);
   fill: none;
 }
-.light :is(.paper, .figs) .geo.squares::before,
+.light .squares .geo::before,
+.light .squares:not(:has(.geo)),
 .light .empty.squares {
   background-image: linear-gradient(var(--rule) 1px, transparent 1px), linear-gradient(90deg, var(--rule) 1px, transparent 1px);
 }

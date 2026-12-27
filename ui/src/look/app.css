@@ -759,3 +759,55 @@ body:not(.small) .onep .ai .plate {
   gap: 14px;
   margin-left: auto;
 }
+/* a figure begins where its part does: the room its drawing has for letters outside of it must not pull it up over the part above */
+.geo.live {
+  display: flow-root;
+}
+/* an instrument on a figure that is not worked on is only looked at */
+.geo:not(.live) > .inst {
+  pointer-events: none;
+}
+.geo:not(.live) > .inst .turn {
+  display: none;
+}
+/* a calculation is printed in black like the rest of a problem; only the learner writes it with the pen */
+.light :is(.ar, .cr) {
+  color: var(--ink);
+}
+.light :is(.cr, .cr .ar + .ar) {
+  border-color: var(--ink);
+}
+.light :is(.ar .l path, .cq path) {
+  stroke: var(--ink);
+}
+.light #sol :is(.cr, .cr .ar + .ar) {
+  color: var(--pen);
+  border-color: var(--pen);
+}
+.light #sol :is(.ar .l path, .cq path) {
+  stroke: var(--pen);
+}
+.arx > .unit {
+  align-self: flex-end;
+  margin-left: -40px;
+  font-size: 26px;
+}
+/* aids that don't fit beside each other go below */
+.lying {
+  flex-wrap: wrap;
+}
+.cd {
+  position: relative;
+}
+.cd > i {
+  position: absolute;
+  left: 10px;
+  top: 8px;
+  font-size: 12px;
+  font-style: normal;
+  opacity: 0.7;
+}
+/* dice are white; the rule that darkens white drawings on paper is not for them */
+.light .lying svg[role="img"] > rect {
+  fill: #fff;
+}

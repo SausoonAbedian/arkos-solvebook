@@ -152,6 +152,7 @@ export function useWork({
   };
   const bench: Bench = {
     kind: s?.k ?? null,
+    writes: !!row,
     all,
     off: all && locked,
     add,
@@ -605,7 +606,7 @@ function ChartEditor({
                 <th key={k}>
                   <input
                     aria-label={k ? "Name of the second column" : "Name of the first column"}
-                    placeholder={k ? "Number" : c.t == "line" || c.t == "scat" ? "x" : "Name"}
+                    placeholder={c.t == "hist" ? (k ? "How many" : "From") : k ? "Number" : c.t == "line" || c.t == "scat" ? "x" : "Name"}
                     value={c.head[k]}
                     onChange={(ev) => edit((x) => (x.head[k] = ev.target.value), true)}
                   />

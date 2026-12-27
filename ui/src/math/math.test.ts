@@ -76,3 +76,15 @@ test("the places of a structure are filled one by one, also when a button made t
   const [root, c] = insert([], end([]), { k: "frac", a: nothing, b: nothing });
   expect(toTex(insert(root, c, "5")[0])).toBe("\\frac{5}{}");
 });
+test("a calculator for school counts angles in degrees", () => {
+  const deg = (s: string) => evaluate(fromTex(s), {}, true);
+  expect(deg("\\sin 30")).toBeCloseTo(0.5, 12);
+  expect(deg("\\cos 60")).toBeCloseTo(0.5, 12);
+  expect(deg("\\sin 180")).toBe(0);
+  expect(deg("\\tan 45")).toBeCloseTo(1, 12);
+  expect(deg("\\tan 90")).toBeNull();
+  expect(deg("\\sin^{-1} 0.5")).toBeCloseTo(30, 10);
+  expect(deg("\\sin 30^\\circ")).toBeCloseTo(0.5, 12);
+  // everywhere else nothing changes
+  expect(evaluate(fromTex("\\sin 30"))).toBeCloseTo(Math.sin(30), 12);
+});

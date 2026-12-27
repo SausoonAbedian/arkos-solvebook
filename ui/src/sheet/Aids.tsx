@@ -7,11 +7,13 @@ import type { Row } from "../math/row";
 const KEYS = ["sin", "cos", "tan", "√", "(", ")", "π", "÷", "7", "8", "9", "×", "4", "5", "6", "−", "1", "2", "3", "+", "0", ".", "C", "="];
 function Calculator() {
   const [row, setRow] = useState<Row>([]),
-    [say, setSay] = useState("");
+    [say, setSay] = useState(""),
+    // degrees, as in school; with π in it the angle is meant the other way
+    deg = !row.includes("π");
   const press = (k: string) => {
     if (k == "C") return (setRow([]), setSay(""));
     if (k == "=") {
-      const v = evaluate(row);
+      const v = evaluate(row, {}, deg);
       return setSay(v == null ? "?" : String(+v.toPrecision(10)).replace("-", "−"));
     }
     setRow([...row, k]);
@@ -20,6 +22,7 @@ function Calculator() {
   return (
     <div className="calcu">
       <div className="cd">
+        {row.some((p) => ["sin", "cos", "tan"].includes(p as string)) && <i>{deg ? "degrees" : "radians"}</i>}
         <small className="m">
           <Formula row={row} />
           &nbsp;

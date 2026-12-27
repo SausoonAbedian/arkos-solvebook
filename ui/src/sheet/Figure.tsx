@@ -1,6 +1,6 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { ART, HAND, K, TYPED, n3, turner } from "../look/art.js";
-import { arcEnd, lines, mid, smooth, sweep, turn, type Fig, type Inst, type Item, type P } from "./geo";
+import { arcEnd, extent, lines, marksOn, mid, reach, smooth, sweep, turn, type Fig, type Inst, type Item, type P } from "./geo";
 
 const [handFont, typedFont] = [HAND, TYPED].map((s: string) => s.slice(13, -1));
 /** The colors of the drawing pencils. The first is each shape's own: blue for straight ones, orange for round ones. */
@@ -38,7 +38,9 @@ export function outline(s: Item): string {
 /** Ticks for equal sides, or arrows for parallel ones, across the middle of a line. */
 function Marks({ a, b, n, arrow }: { a: P; b: P; n: number; arrow?: boolean }) {
   const m = mid(a, b),
-    deg = (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI;
+    raw = (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI,
+    // the arrows of parallel lines point the same way, wherever each line begins
+    deg = raw > 90 ? raw - 180 : raw <= -90 ? raw + 180 : raw;
   return (
     <g
       transform={`translate(${m.map(n3).join(" ")}) rotate(${n3(deg)})`}
@@ -112,7 +114,11 @@ export function Shape({ s }: { s: Item }) {
         />
       )}
       {round && s.t != "ell" && s.t != "arc" && <circle cx={o[0]} cy={o[1]} r=".06" fill="var(--ink,#fff)" />}
-      {(s.tick || s.arrow) && lines(s).map(([p, q], i) => <Marks key={i} a={p} b={q} n={s.tick || s.arrow!} arrow={!s.tick} />)}
+      {(s.tick || s.arrow) &&
+        lines(s).map(([p, q], i) => {
+          const t = marksOn(s.tick, i);
+          return <Marks key={i} a={p} b={q} n={t || marksOn(s.arrow, i)} arrow={!t} />;
+        })}
       {s.n && (s.t == "seg" || s.t == "vec") && text(mid(o, a)[0] + 0.1, mid(o, a)[1] - 0.25, s.n)}
       {s.n && s.t == "ang" && text(...turn([o[0] + 1.35, o[1]], o, (Math.atan2(o[1] - a[1], a[0] - o[0]) * 180) / Math.PI + sweep(o, a, b) / 2), s.n)}
       {s.n && s.t == "poly" && [...s.n].slice(0, s.p.length).map((c, i) => text(...away(s.p, i), c))}
@@ -156,24 +162,22 @@ export function Instrument({ i, ...o }: { i: Inst } & React.SVGProps<SVGSVGEleme
 
 /** A figure, only as large as what is drawn on it. */
 export function Figure({ fig, children }: { fig: Fig; children?: ReactNode }) {
-  const p = fig.items.flatMap((s) => (s.t == "circ" ? circleBox(s) : s.p));
+  const p = [...fig.items.flatMap(extent), ...fig.inst.flatMap(reach)];
   if (!p.length) return <p className="dim">An empty figure</p>;
   const m = 0.8,
     [x0, y0] = [0, 1].map((k) => Math.min(...p.map((q) => q[k])) - m),
     [w, h] = [0, 1].map((k) => Math.max(...p.map((q) => q[k])) + m - [x0, y0][k]);
   return (
-    <div className="geo" style={{ width: n3(w * K), height: n3(h * K) }}>
+    <div className="geo" style={{ width: n3(w * K), height: n3(h * K), "--x": `${n3(-x0 * K)}px`, "--y": `${n3(-y0 * K)}px` } as CSSProperties}>
       <svg viewBox={`${n3(x0)} ${n3(y0)} ${n3(w)} ${n3(h)}`} width={n3(w * K)} height={n3(h * K)}>
         {fig.items.map((s) => (
           <Shape key={s.id} s={s} />
         ))}
       </svg>
+      {fig.inst.map((i) => (
+        <Instrument key={i.id} i={{ ...i, x: i.x - x0, y: i.y - y0 }} />
+      ))}
       {children}
     </div>
   );
 }
-const circleBox = (s: Item): P[] => {
-  const [o, a] = s.p,
-    r = Math.hypot(a[0] - o[0], a[1] - o[1]);
-  return [[o[0] - r, o[1] - r], [o[0] + r, o[1] + r]]; // prettier-ignore
-};

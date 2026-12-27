@@ -2,14 +2,24 @@ import type { Row } from "./math/row";
 import { fromTex, textFromTex, textToTex, toTex } from "./math/tex";
 import type { Problem, Step } from "./model";
 import type { Ari } from "./sheet/ari";
-import { arcEnd, newFig, show, type Item, type P } from "./sheet/geo";
+import { arcEnd, newFig, show, type Inst, type Item, type P } from "./sheet/geo";
 import { db, newId } from "./store";
 
 const at = (p: P) => `(${show(p[0])}, ${show(p[1])})`;
+const sides = (v: Item["tick"], what: string) =>
+  Array.isArray(v)
+    ? v
+        .map((n, i) => n && `${n} ${what} on side ${i + 1}`)
+        .filter(Boolean)
+        .join(" and ")
+    : v && `${v} ${what}`;
+const TOOL: Record<string, string> = { ruler: "ruler", prot: "protractor", prot360: "round protractor", sq45: "set square of 45°", sq30: "set square of 30° and 60°", comp: "compass", div: "dividers", curve: "curve ruler", trace: "tracing paper" }; // prettier-ignore
+const lies = (i: Inst) =>
+  `${TOOL[i.k]} with its zero at ${at([i.x, i.y])}${i.r ? `, turned ${show(i.r)}° clockwise` : ""}${i.open ? `, open ${show(i.open)} cm` : ""}`;
 function item(s: Item): string {
   const p = s.p.map(at),
     n = s.n ? ` "${s.n}"` : "",
-    marks = [s.dash && "dashed", s.shade && "shaded", s.tick && `${s.tick} equality ticks`, s.arrow && "parallel mark"].filter(Boolean).join(", ");
+    marks = [s.dash && "dashed", s.shade && "shaded", sides(s.tick, "equality ticks"), sides(s.arrow, "parallel marks")].filter(Boolean).join(", ");
   const what = {
     pt: `point${n} at ${p[0]}`,
     lab: `label${n} at ${p[0]}`,
@@ -31,7 +41,7 @@ const written = (a: Ari) => (a.op ? `written calculation ${a.nums.join(` ${a.op}
 export function describe(s: Step): string {
   if (s.k == "text") return `text: ${textToTex(s.row, true)}`;
   if (s.k == "alg") return `formula: ${toTex(s.row)}`;
-  if (s.k == "geo") return `figure, in cm, y pointing down: ${s.fig.items.map(item).join("; ") || "empty"}`;
+  if (s.k == "geo") return `figure, in cm, y pointing down: ${[...s.fig.items.map(item), ...s.fig.inst.map(lies)].join("; ") || "empty"}`;
   if (s.k == "ari") return written(s.ari);
   const c = s.chart;
   if (c.t == "fx") return `graph of ${c.fs.map(toTex).join(" and ")}${Object.entries(c.abc).map(([k, v]) => `, ${k} = ${v}`).join("")}`; // prettier-ignore

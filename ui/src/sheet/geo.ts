@@ -11,8 +11,9 @@ export type Item = {
   w?: number;
   dash?: boolean;
   shade?: boolean;
-  tick?: number;
-  arrow?: number;
+  /** Marks for equal and for parallel lines: how many every side has. One number counts for all sides. */
+  tick?: number | number[];
+  arrow?: number | number[];
   /** Shapes with the same number are one group. */
   g?: number;
 };
@@ -44,10 +45,14 @@ export const angle = (o: P, a: P, b: P) => {
 
 /** What a tool puts on the sheet, drawn from one corner to the other. */
 export function shape(tool: string, a: P, b: P): Pick<Item, "t" | "p"> {
-  const [x0, x1] = [Math.min(a[0], b[0]), Math.max(a[0], b[0])],
+  let [x0, x1] = [Math.min(a[0], b[0]), Math.max(a[0], b[0])],
     [y0, y1] = [Math.min(a[1], b[1]), Math.max(a[1], b[1])];
+  // drawn straight sideways or down it gets its other side too, around the line that was drawn
+  const wide = (u: number, l: number): [number, number] => [Math.max(0, u - l / 2), Math.max(0, u - l / 2) + l];
+  if (y1 - y0 < 0.3) [y0, y1] = wide(mid(a, b)[1], (x1 - x0) * 0.75);
+  else if (x1 - x0 < 0.3) [x0, x1] = wide(mid(a, b)[0], (y1 - y0) * 0.75);
   const at = (...l: P[]): P[] => l.map(([u, v]) => [x0 + u * (x1 - x0), y0 + v * (y1 - y0)]);
-  const m: P = mid(a, b);
+  const m: P = mid([x0, y0], [x1, y1]);
   if (tool == "rect") return { t: "poly", p: at([0, 0], [1, 0], [1, 1], [0, 1]) };
   if (tool == "tri") return { t: "poly", p: at([0.4, 0], [1, 1], [0, 1]) };
   if (tool == "poly") return { t: "poly", p: at([0.1, 0.25], [0.55, 0], [1, 0.4], [0.8, 1], [0.1, 0.9]) };
@@ -72,6 +77,51 @@ export const lines = (s: Item): [P, P][] =>
       : s.t == "ang" || s.t == "sect"
         ? [[s.p[0], s.p[1]], [s.p[0], s.t == "ang" ? s.p[2] : arcEnd(s)]] // prettier-ignore
         : [];
+/** How many marks a side has. */
+export const marksOn = (v: number | number[] | undefined, side: number) => (Array.isArray(v) ? (v[side] ?? 0) : (v ?? 0));
+/** One more mark on one side, and after the third none. A side has marks of one kind only. */
+export function marked(s: Item, what: "tick" | "arrow", side: number): Pick<Item, "tick" | "arrow"> {
+  const all = (v: Item["tick"], to: number) => {
+    const l = lines(s).map((_, i) => (i == side ? to : marksOn(v, i)));
+    return l.some(Boolean) ? (l.length == 1 ? l[0] : l) : undefined;
+  };
+  const n = (marksOn(s[what], side) + 1) % 4;
+  return what == "tick" ? { tick: all(s.tick, n), arrow: all(s.arrow, 0) } : { arrow: all(s.arrow, n), tick: all(s.tick, 0) };
+}
+/** Points around all that is drawn of a shape: a round one goes beyond its own points. */
+export function extent(s: Item): P[] {
+  const [o, a, b] = s.p;
+  if (s.t == "circ" || s.t == "ell") {
+    const u = minus(a, o),
+      k = s.t == "ell" ? dist(o, b) / (dist(o, a) || 1) : 1,
+      // the other axis stands upright on the first
+      half: P = [Math.hypot(u[0], u[1] * k), Math.hypot(u[1], u[0] * k)];
+    return [minus(o, half), plus(o, half)];
+  }
+  if (s.t == "arc" || s.t == "sect") {
+    const all = sweep(o, a, b);
+    return [...(s.t == "sect" ? [o] : []), ...Array.from({ length: 25 }, (_, i) => turn(a, o, (all * i) / 24))];
+  }
+  return s.p;
+}
+/** The room of every instrument around its own zero: from where, how wide and how high. */
+export const LIES: Record<string, [number, number, number, number]> = {
+  prot: [-5.2, -5.2, 10.4, 6.1],
+  prot360: [-4.7, -4.7, 9.4, 9.4],
+  sq45: [-0.4, -7.1, 7.6, 7.5],
+  comp: [-0.8, -9.4, 4.2, 9.7],
+  sq30: [-0.4, -5.8, 10.4, 6.1],
+  curve: [-0.4, -0.4, 13, 4],
+  div: [-1.1, -9.4, 4.2, 9.7],
+  ruler: [-0.6, -0.1, 14.2, 1.5],
+  trace: [-0.2, -0.2, 7, 6],
+};
+/** The corners of an instrument where it lies. */
+export function reach(i: Inst): P[] {
+  const [x, y, w, h] = LIES[i.k],
+    more = i.open == null ? 0 : i.open - 2.6;
+  return ([[x, y], [x + w + more, y], [x + w + more, y + h], [x, y + h]] as P[]).map((p) => turn(plus(p, [i.x, i.y]), [i.x, i.y], -i.r)); // prettier-ignore
+}
 /** The end of an arc lies on its circle, wherever its handle is. */
 export const arcEnd = (s: Item): P => {
   const r = dist(s.p[0], s.p[1]),

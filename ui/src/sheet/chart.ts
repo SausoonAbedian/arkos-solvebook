@@ -61,6 +61,24 @@ export const named = (c: Chart): [string, number][] =>
   c.cells
     .map((r) => [r[0].trim(), Number(r[1].replace(",", "."))] as [string, number])
     .filter((r, i) => c.cells[i][1].trim() && Number.isFinite(r[1]));
+/** What a histogram shows: where every class begins, and how many are in it. Numbers in both columns are the classes and how many; a single column is values that are counted here. */
+export function classes(c: Chart): [number, number][] {
+  const l = pairs(c);
+  if (l.length) {
+    const from = [...new Set(l.map((r) => r[0]))],
+      many = (x: number) => l.reduce((n, r) => (Math.abs(r[0] - x) < step / 1000 ? n + r[1] : n), 0),
+      step = from.length > 1 ? Math.min(...from.slice(1).map((x, i) => x - from[i])) : 1,
+      at = from.map((x) => (x - from[0]) / step);
+    // classes that nobody is in are shown empty, where all are equally wide
+    const even = at.at(-1)! <= 40 && at.every((v) => Math.abs(v - Math.round(v)) < 1e-3);
+    const all = even ? Array.from({ length: Math.round(at.at(-1)!) + 1 }, (_, i) => +(from[0] + i * step).toPrecision(12)) : from;
+    return all.map((x) => [x, many(x)]);
+  }
+  const v = numbers(c, 1).length ? numbers(c, 1) : numbers(c, 0);
+  if (!v.length) return [];
+  const t = ticks(Math.min(...v), Math.max(...v) + 1e-9, Math.max(3, Math.ceil(Math.sqrt(v.length))));
+  return t.slice(0, -1).map((a, i) => [a, v.filter((x) => x >= a && (x < t[i + 1] || (i == t.length - 2 && x == t[i + 1]))).length]);
+}
 /** The five numbers of a box plot: least, first quarter, middle, third quarter, greatest. */
 export function five(l: number[]): number[] | null {
   if (!l.length) return null;

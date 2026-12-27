@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Icon } from "../look/ui";
 import { Formula, Words } from "../math/Formula";
 import type { Body, Step, StepKind } from "../model";
-import { AriView } from "./AriView";
+import { AriView, Help } from "./AriView";
 import { newAri } from "./ari";
 import { newChart } from "./chart";
 import { ChartView } from "./ChartView";
@@ -38,7 +38,12 @@ export function StepBody({ s }: { s: Step }) {
     return (
       <div className="arx">
         <AriView a={s.ari} />
-        {s.ari.unit && <span className="m">{s.ari.unit}</span>}
+        {s.ari.unit && <span className="m unit">{s.ari.unit}</span>}
+        {s.ari.help && (
+          <div className="help">
+            <Help k={s.ari.help} a={s.ari} />
+          </div>
+        )}
       </div>
     );
   return (

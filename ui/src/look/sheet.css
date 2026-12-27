@@ -1058,7 +1058,8 @@ hr.thin {
   font-size: 1.35em;
   line-height: 1.05;
 }
-.sum span {
+/* only the two rows themselves: what stands in them is not made smaller once more */
+.sum > span {
   font-size: 0.55em;
 }
 .slot {
@@ -1097,17 +1098,18 @@ hr.thin {
   position: relative;
   overflow: visible;
 }
-.geo.squares::before,
+.squares .geo::before,
+.squares:not(:has(.geo)),
 .empty.squares {
   background-image: linear-gradient(#2a8f5855 1px, transparent 1px), linear-gradient(90deg, #2a8f5855 1px, transparent 1px);
   background-size: 37.8px 37.8px;
 }
-.geo.squares::before {
+/* one square is one centimeter, and they lie where the figure has them */
+.squares .geo::before {
   content: "";
   position: absolute;
   inset: 0;
-  -webkit-mask-image: radial-gradient(ellipse at 45% 50%, #000 55%, transparent 100%);
-  mask-image: radial-gradient(ellipse at 45% 50%, #000 55%, transparent 100%);
+  background-position: var(--x, 0) var(--y, 0);
 }
 .inst {
   position: absolute;

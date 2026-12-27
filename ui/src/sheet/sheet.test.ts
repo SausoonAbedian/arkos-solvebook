@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { check, played, read, result, solve, start, type Ari } from "./ari";
-import { addLine, angle, isRect, loop, meet, nearlyRect, newFig, sizes, snap, straighten, tangents, type Item, type P } from "./geo";
+import { addLine, angle, extent, isRect, loop, marked, marksOn, meet, nearlyRect, newFig, reach, shape, sizes, snap, straighten, tangents, type Item, type P } from "./geo"; // prettier-ignore
 
 test("the full solution of every kind of calculation is right", () => {
   const cases: [string, string][] = [["478", "256"], ["999", "1"], ["523", "178"], ["1000", "1"], ["348", "26"], ["705", "10"], ["156", "12"], ["17", "5"], ["1000", "8"], ["3", "7"], ["4", "0"]]; // prettier-ignore
@@ -64,4 +64,42 @@ test("measuring, sizes, tangents and straightening", () => {
   const s = straighten(rough);
   expect(isRect(s)).toBe(true);
   s.forEach((p, i) => expect(Math.hypot(p[0] - rough[i][0], p[1] - rough[i][1])).toBeLessThan(0.5));
+});
+test("a shape that is dragged straight sideways or down is still a shape", () => {
+  for (const tool of ["rect", "tri", "poly", "reg", "para", "trap", "ell"])
+    for (const to of [
+      [6, 4],
+      [2, 8],
+    ] as P[]) {
+      const p = extent({ id: 1, ...shape(tool, [2, 4], to) }),
+        size = [0, 1].map((k) => Math.max(...p.map((q) => q[k])) - Math.min(...p.map((q) => q[k])));
+      expect([tool, Math.min(...size) > 1]).toEqual([tool, true]);
+    }
+});
+test("the room a round shape takes is all of it, not only its points", () => {
+  const box = (s: Omit<Item, "id">) => {
+    const p = extent({ id: 1, ...s });
+    return [0, 1].flatMap((k) => [Math.min(...p.map((q) => q[k])), Math.max(...p.map((q) => q[k]))]).map((v) => Math.round(v * 100) / 100);
+  };
+  expect(box({ t: "ell", p: [[5, 5], [8, 5], [5, 3]] })).toEqual([2, 8, 3, 7]); // prettier-ignore
+  expect(box({ t: "circ", p: [[5, 5], [5, 7]] })).toEqual([3, 7, 3, 7]); // prettier-ignore
+  // half a circle, from right to left over the top
+  expect(box({ t: "arc", p: [[5, 5], [7, 5], [3, 5]] })).toEqual([3, 7, 3, 5]); // prettier-ignore
+  expect(box({ t: "seg", p: [[1, 2], [3, 4]] })).toEqual([1, 3, 2, 4]); // prettier-ignore
+  // a ruler that stands upright reaches down as far as it was wide
+  const r = reach({ id: 1, k: "ruler", x: 5, y: 2, r: 90 });
+  expect(Math.max(...r.map((q) => q[1])) - Math.min(...r.map((q) => q[1]))).toBeGreaterThan(13);
+});
+test("a mark belongs to the side that was clicked", () => {
+  let s: Item = { id: 1, t: "poly", p: [[0, 0], [4, 0], [4, 3], [0, 3]] }; // prettier-ignore
+  s = { ...s, ...marked(s, "tick", 1) };
+  expect([0, 1, 2, 3].map((i) => marksOn(s.tick, i))).toEqual([0, 1, 0, 0]);
+  s = { ...s, ...marked(s, "arrow", 1) };
+  expect([marksOn(s.tick, 1), marksOn(s.arrow, 1), marksOn(s.arrow, 0)]).toEqual([0, 1, 0]);
+  for (let i = 0; i < 3; i++) s = { ...s, ...marked(s, "arrow", 1) };
+  expect(s.arrow).toBeUndefined();
+  // figures from before have one number for all sides, and one more click changes only one of them
+  const old = { ...s, tick: 2 };
+  expect(marksOn(old.tick, 3)).toBe(2);
+  expect([0, 1].map((i) => marksOn(marked(old, "tick", 0).tick, i))).toEqual([3, 2]);
 });

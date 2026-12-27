@@ -1,9 +1,9 @@
 import type { Piece, Row } from "./row";
 
-/** Works out what a formula is worth. Only numbers, the letters it is given, and what is written here count; for all else the answer is null. */
-export function evaluate(row: Row, letters: Record<string, number> = {}): number | null {
+/** Works out what a formula is worth. deg: angles are in degrees, as on a calculator for school; everywhere else they are not, except with a °. Only numbers, the letters it is given, and what is written here count; for all else the answer is null. */
+export function evaluate(row: Row, letters: Record<string, number> = {}, deg = false): number | null {
   try {
-    const v = parse(row, letters);
+    const v = parse(row, letters, deg ? Math.PI / 180 : 1);
     return Number.isFinite(v) ? v : null;
   } catch {
     return null;
@@ -23,10 +23,11 @@ const no = (): never => {
 };
 const is = <K extends string>(p: Piece | undefined, k: K): p is Extract<Piece, { k: K }> => typeof p == "object" && p.k == k;
 
-function parse(row: Row, letters: Record<string, number>): number {
+/** unit: what an angle of 1 is worth. */
+function parse(row: Row, letters: Record<string, number>, unit: number): number {
   const t = row.filter((p) => p != " ");
   let i = 0;
-  const inner = (r: Row) => (r.length ? parse(r, letters) : no());
+  const inner = (r: Row) => (r.length ? parse(r, letters, unit) : no());
   const sum = (): number => {
     let v = product();
     while (t[i] == "+" || t[i] == "−") v = t[i++] == "+" ? v + product() : v - product();
@@ -64,7 +65,7 @@ function parse(row: Row, letters: Record<string, number>): number {
         v = v ** inner(p.a);
       } else if (p == "°") {
         i++;
-        v = (v * Math.PI) / 180;
+        v = (v * Math.PI) / 180 / unit;
       } else if (p == "%") {
         i++;
         v /= 100;
@@ -91,13 +92,21 @@ function parse(row: Row, letters: Record<string, number>): number {
       }
       if (p == "√") return Math.sqrt(power());
       if (p in FUNCTIONS) {
-        let f = FUNCTIONS[p];
+        const plain = FUNCTIONS[p];
+        // sin 180° is 0 and tan 90° is nothing: what is left over from rounding doesn't count
+        let f =
+          unit == 1 || !INVERSE[p]
+            ? plain
+            : (x: number) => {
+                const y = Math.round(plain(x * unit) * 1e14) / 1e14;
+                return Math.abs(y) > 1e14 ? no() : y;
+              };
         let raise: number | null = null;
         const n = t[i];
         if (is(n, "sup")) {
           i++;
           const e = inner(n.a);
-          if (e == -1 && INVERSE[p]) f = INVERSE[p];
+          if (e == -1 && INVERSE[p]) f = (x) => INVERSE[p](x) / unit;
           else raise = e;
         } else if (is(n, "sub")) {
           i++;

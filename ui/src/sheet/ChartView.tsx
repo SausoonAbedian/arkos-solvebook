@@ -1,5 +1,5 @@
 import type { Chart } from "../model";
-import { five, named, numbers, pairs, ticks, value, zeros } from "./chart";
+import { classes, five, named, numbers, pairs, ticks, value, zeros } from "./chart";
 
 const INK = "#c4f6d8",
   AXIS = "#2fae69",
@@ -293,13 +293,7 @@ export function ChartView({ c, on }: { c: Chart; on?: (x: number, y: number) => 
     );
   }
   // bars and histogram
-  let l = named(c);
-  if (c.t == "hist") {
-    const v = numbers(c, 1).length ? numbers(c, 1) : numbers(c, 0);
-    if (!v.length) return none;
-    const t = ticks(Math.min(...v), Math.max(...v) + 1e-9, Math.max(3, Math.ceil(Math.sqrt(v.length))));
-    l = t.slice(0, -1).map((a, i) => [say(a), v.filter((x) => x >= a && (x < t[i + 1] || (i == t.length - 2 && x == t[i + 1]))).length]);
-  }
+  const l: [string, number][] = c.t == "hist" ? classes(c).map(([a, n]) => [say(a), n]) : named(c);
   if (!l.length) return none;
   const ys = ticks(Math.min(0, ...l.map((x) => x[1])), Math.max(...l.map((x) => x[1]))),
     Y = (v: number) => H - 40 - ((v - ys[0]) / (ys.at(-1)! - ys[0])) * (H - 66),

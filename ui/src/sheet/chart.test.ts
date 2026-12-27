@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { fromTex } from "../math/tex";
-import { five, letters, newChart, numbers, pairs, ticks, value, zeros } from "./chart";
+import { classes, five, letters, newChart, numbers, pairs, ticks, value, zeros } from "./chart";
 
 test("roots are found, also where the curve only touches a grid point, and jumps are no roots", () => {
   const f = fromTex("ax^2+bx+c");
@@ -20,4 +20,15 @@ test("box plot and axis", () => {
   expect(five([])).toBeNull();
   expect(ticks(0, 9)).toEqual([0, 2, 4, 6, 8, 10]);
   expect(ticks(0, 0.7).at(-1)).toBeGreaterThanOrEqual(0.7);
+});
+test("a histogram takes counted classes as well as single values", () => {
+  const h = (...cells: [string, string][]) => classes({ ...newChart("hist"), cells });
+  expect(h(["130", "6"], ["120", "2"], ["150", "4"], ["", ""])).toEqual([[120, 2], [130, 6], [140, 0], [150, 4]]); // prettier-ignore
+  // only one column: every value counts once, whichever column it is
+  expect(h(["", "1"], ["", "2"], ["", "2"], ["", "9"]).reduce((n, x) => n + x[1], 0)).toBe(4);
+  expect(h(["1", ""], ["2", ""], ["9", ""]).reduce((n, x) => n + x[1], 0)).toBe(3);
+  // names are no classes
+  expect(h(["Ann", "3"], ["Ben", "5"]).reduce((n, x) => n + x[1], 0)).toBe(2);
+  expect(h(["5", "8"])).toEqual([[5, 8]]);
+  expect(h(["", ""])).toEqual([]);
 });
