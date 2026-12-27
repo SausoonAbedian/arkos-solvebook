@@ -6,8 +6,7 @@ import { put } from "../model";
 import { StepBox } from "../sheet/Steps";
 import { answering, change, db, newProblem, useDb } from "../store";
 import { card, endOf, type Card, type Found } from "../words";
-import { Back, Fact, Framed, Side } from "./Bank";
-import { Level } from "./OneProblem";
+import { Back, Framed, Side } from "./Bank";
 import { Places } from "./Places";
 
 const problems = async (text: string, pictures: Picture[] = []) =>
@@ -83,10 +82,8 @@ function Cards({ first, src, back }: { first: Card[]; src: string; back: () => v
       {l.map((c, i) => (
         <article key={i} className={`found one ${c.no ? "yes" : ""}`} style={{ display: "block" }}>
           <div className="res">
-            <div className="facts">
-              <Fact k={c.t}>
-                <Level d={c.d} />
-              </Fact>
+            <div className="fact">
+              <b>{c.t}</b>
             </div>
             {c.steps.map((s, j) => (
               <StepBox key={s.id} n={j + 1} s={s} fixed />

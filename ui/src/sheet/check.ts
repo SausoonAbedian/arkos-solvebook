@@ -22,3 +22,12 @@ export function checkHere(e: Pick<Entry, "no" | "steps">): Verdict | null {
 /** Can the app judge all of it without an AI? Whether a given problem is solved it can't say. The answer never depends on whether the work is right, because a button that follows it would give that away. */
 export const canCheckHere = (e: Pick<Entry, "no" | "steps">) =>
   e.no == null && e.steps.some((s) => s.k != "text") && e.steps.every((s) => judge(s) != null);
+/** Is there anything in it? */
+export const filled = (s: Step) =>
+  s.k == "text" || s.k == "alg"
+    ? s.row.length > 0
+    : s.k == "geo"
+      ? s.fig.items.length + s.fig.inst.length > 0
+      : s.k == "ari"
+        ? !!(s.ari.op || s.ari.help || s.ari.nums.some(Boolean))
+        : true;

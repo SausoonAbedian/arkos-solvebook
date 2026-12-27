@@ -795,30 +795,11 @@
   background: var(--paper-bg);
   box-shadow: var(--page);
 }
-.light .nolist {
-  width: min(var(--paper) + 206px, 100%);
-  margin: 0 auto;
-}
-.light .nolist::before {
-  inset: 0 24px 0 182px;
-}
-.light .small .nolist::before {
-  left: 172px;
-}
-.light .nolist .sheetw {
-  margin-left: 34px;
-}
-.light .small .nolist .sheetw {
-  width: calc(100% - 46px);
-}
 .light .onep {
   grid-template-columns: minmax(0, 1fr) 336px;
 }
 .light .onep .sheetw {
   width: calc(100% - 18px);
-}
-.light .nolist .work::before {
-  left: 50px;
 }
 .light :is(.nolist, .onep) .work {
   padding-block: 0;
@@ -830,9 +811,6 @@
 .light .onep .ai {
   padding: 0 14px 0 0;
 }
-.light .nolist .ai {
-  padding: 0 34px 0 0;
-}
 .light :is(.nolist, .onep) .ai .sh {
   border-left: 1px solid var(--line);
 }
@@ -841,9 +819,6 @@
 }
 .light .onep .work .ph {
   padding-left: 38px;
-}
-.light .nolist .work .ph {
-  padding-left: 80px;
 }
 .light .probs {
   padding: 6px 0 18px 20px;
@@ -1889,12 +1864,6 @@
 .light .picker .rows > .mysheet:last-child::after {
   left: 0;
   right: 0;
-}
-.light .lvl i {
-  background: #d5dfd9;
-}
-.light .lvl i.on {
-  background: var(--orange);
 }
 .light .tk {
   border-color: var(--faint);

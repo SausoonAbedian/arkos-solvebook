@@ -10,11 +10,11 @@ import { Figure } from "./Figure";
 import { newFig } from "./geo";
 
 export const KINDS: Record<StepKind, [string, string]> = {
-  geo: ["Geometry", "rect"],
-  alg: ["Algebra", "alg"],
-  ari: ["Arithmetic", "ari"],
-  chart: ["Chart", "chart"],
-  text: ["Text", "text"],
+  geo: ["Geometry", "s-geo"],
+  alg: ["Algebra", "s-alg"],
+  ari: ["Arithmetic", "s-ari"],
+  chart: ["Chart", "s-chart"],
+  text: ["Text", "s-text"],
 };
 export const newBody = (k: StepKind): Body =>
   k == "geo" ? { k, fig: newFig() } : k == "ari" ? { k, ari: newAri() } : k == "chart" ? { k, chart: newChart("fx") } : { k, row: [] };

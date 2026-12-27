@@ -477,12 +477,6 @@ body:not(.small) .onep .ai .plate {
 .made .tr {
   --d: 0;
 }
-.made .tr .lvl {
-  margin-left: auto;
-}
-.made .tg {
-  margin-left: 0;
-}
 /* nothing is numbered here: the text stands under the name */
 .made .step {
   grid-template-columns: minmax(0, 1fr);
@@ -490,11 +484,11 @@ body:not(.small) .onep .ai .plate {
 .made :is(.idx, .end) {
   display: none;
 }
-.outline.off .made :is(.step, .lvl),
-.made.out :is(.step, .lvl) {
+.outline.off .made .step,
+.made.out .step {
   opacity: 0.5;
 }
-.its.busy .outline.off .made :is(.step, .lvl) {
+.its.busy .outline.off .made .step {
   opacity: 1;
 }
 /* an AI that is turned off: only the way to turn it on, and its menu, stay clear */
@@ -552,4 +546,101 @@ body:not(.small) .onep .ai .plate {
 .file button .ico {
   width: 19px;
   height: 19px;
+}
+/* the designer of a problem: the paper is as wide and stands as every other page, and the tools are beside it */
+.light .sheetp.nolist {
+  --side: max(24px, 50% - var(--paper) / 2);
+  grid-template-columns: max(160px, 50% - var(--paper) / 2) minmax(0, 1fr);
+  grid-template-areas: "dock work";
+  padding-right: var(--side);
+}
+.light .sheetp.nolist .dock {
+  justify-self: end;
+  width: 154px;
+}
+.light .sheetp.nolist .sheetw {
+  width: calc(100% - 24px);
+  margin: 0 12px;
+}
+.light .sheetp.nolist .work .ph {
+  position: relative;
+  min-height: 58px;
+  padding: 8px 12px 0 calc(12px + 56px * var(--z));
+}
+/* the margin line goes on up to the edge of the paper; it moves with the writing when that gets larger */
+.light .sheetp.nolist .ph::before {
+  content: "";
+  position: absolute;
+  left: calc(12px + 46px * var(--z));
+  top: 0;
+  bottom: 0;
+  width: calc(10px * var(--z));
+  background: var(--pz-margin) 0 100%/100% 240px repeat-y;
+}
+/* the open buttons of a toolbox lie over the paper's left side: what is written moves aside */
+.light .sheetp.nolist :is(.sc > section, .ph > .plate) {
+  transition: margin-left 0.15s;
+}
+.light .sheetp.nolist.open :is(.sc > section, .ph > .plate) {
+  margin-left: 124px;
+}
+.naming,
+.title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.title > .ico {
+  flex: none;
+  width: 19px;
+  height: 19px;
+  opacity: 0.45;
+}
+.title:hover > .ico {
+  opacity: 1;
+}
+.sc .begin {
+  margin: 0 28px 10px 72px;
+}
+.nameit {
+  margin: 4vh 28px 0 72px;
+}
+.nameit label {
+  font-size: 22px;
+}
+.nameit > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+.nameit .field {
+  width: min(460px, 70%);
+}
+.light.handmade .nameit .field:focus-within {
+  border-image-source: var(--pz-f-gray);
+}
+/* the name of a toolbox that is closed */
+.boxh {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 28px;
+  padding: 0 8px 0 2px;
+  font-size: 14px;
+  color: var(--dim);
+}
+.boxh:hover {
+  color: var(--ink);
+}
+.boxh .ico {
+  width: 13px;
+  height: 13px;
+}
+.addrow .addb .ico,
+.kinds .addb .ico {
+  width: 22px;
+  height: 22px;
 }

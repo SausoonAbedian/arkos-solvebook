@@ -1,18 +1,42 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { Brand, Btn, Icon, Item, Nav, Plate, Seg, Sign, Socket, Sq, useGo, type Page } from "../look/ui";
-import type { Row } from "../math/row";
-import { fromTex, toTex } from "../math/tex";
-import { STATUS, TOP, inside, pathTo, put, under, type Entry, type Step, type StepKind } from "../model";
-import { Picker, Side } from "../pages/Bank";
-import { Places } from "../pages/Places";
-import { LEVEL } from "../find";
-import { change, db, newEntry, newId, newProblem, numberOf, undoable, useDb, type Draft } from "../store";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Brand, Btn, Head, Icon, Item, Plate, Sign, Socket, Sq, useGo, type Page } from "../look/ui";
+import { STATUS, TOP, put, type Entry, type Step, type StepKind } from "../model";
+import { Picker } from "../pages/Bank";
+import { change, db, newEntry, newProblem, undoable, useDb, type Draft } from "../store";
 import { useAi } from "./AiPanel";
 import { SaveAs } from "./SaveAs";
 import { KINDS, StepBox } from "./Steps";
+import { filled } from "./check";
 import { useWork } from "./Work";
 
-/** The page of the sheet and of the editor: tools, what is in the middle, and the panel at the right. */
+/** A name that can be changed right where it stands. pen: with the sign that says so. */
+function Title({ n, set, label, pen }: { n: string; set: (n: string) => void; label: string; pen?: boolean }) {
+  const [name, setName] = useState<string | null>(null);
+  const keep = () => {
+    if (name?.trim()) set(name.trim());
+    setName(null);
+  };
+  return name == null ? (
+    <button className="title" title="Rename" onClick={() => setName(n)}>
+      <span className="ell">{n}</span>
+      {pen && <Icon k="pencil" />}
+    </button>
+  ) : (
+    <input
+      className="field"
+      style={{ height: 34, width: 300 }}
+      autoFocus
+      value={name}
+      aria-label={label}
+      onFocus={(x) => x.target.select()}
+      onChange={(x) => setName(x.target.value)}
+      onBlur={keep}
+      onKeyDown={(x) => (x.key == "Enter" ? keep() : x.key == "Escape" && setName(null))}
+    />
+  );
+}
+
+/** The page of the sheet and of the editor: tools, what is in the middle, and on a sheet the panel at the right. */
 const Layout = ({
   head,
   dock,
@@ -31,7 +55,7 @@ const Layout = ({
   list?: ReactNode;
   plate: ReactNode;
   top?: ReactNode;
-  side: ReactNode;
+  side?: ReactNode;
   children: ReactNode;
   zoom: number;
   frame?: string;
@@ -65,7 +89,7 @@ const Layout = ({
           <section className="work">
             <div className="sheetw">
               <Socket c={frame}>
-                <div className="ph">
+                <div className="ph" style={{ "--z": zoom } as CSSProperties}>
                   <span className="plate">{plate}</span>
                   <span className="rule" />
                   {top}
@@ -78,11 +102,13 @@ const Layout = ({
               </Socket>
             </div>
           </section>
-          <aside className="ai">
-            <div className="sh">
-              <Socket c={`slim ${frame}`}>{side}</Socket>
-            </div>
-          </aside>
+          {side && (
+            <aside className="ai">
+              <div className="sh">
+                <Socket c={`slim ${frame}`}>{side}</Socket>
+              </div>
+            </aside>
+          )}
         </div>
       </main>
     </>
@@ -94,8 +120,7 @@ export function SheetPage({ id, save }: { id: number; save?: boolean }) {
   const go = useGo(),
     s = db.sheets.find((x) => x.id == id),
     [picking, setPicking] = useState(false),
-    [saving, setSaving] = useState(!!save),
-    [name, setName] = useState<string | null>(null);
+    [saving, setSaving] = useState(!!save);
   useEffect(() => {
     // the sheet may have gone with an undo
     if (!s) go({ p: "sheets" });
@@ -108,10 +133,6 @@ export function SheetPage({ id, save }: { id: number; save?: boolean }) {
       f();
       s.at = new Date().toISOString();
     });
-  const keepName = () => {
-    if (name?.trim()) touch(() => (s.n = name.trim()));
-    setName(null);
-  };
   const add = (nos: number[]) => {
     touch(() => {
       if (!s.entries.length && s.n == "New sheet") s.n = db.problems.get(nos[0])!.t;
@@ -131,23 +152,7 @@ export function SheetPage({ id, save }: { id: number; save?: boolean }) {
       <Brand />
       <div className="doc">
         <Sq c="quiet" i="house" t="Home" onClick={() => go({ p: "home" })} />
-        {name == null ? (
-          <button title="Rename" onClick={() => setName(s.n)} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-            {s.n}
-          </button>
-        ) : (
-          <input
-            className="field"
-            style={{ height: 34, width: 300 }}
-            autoFocus
-            value={name}
-            aria-label="Name of the sheet"
-            onFocus={(x) => x.target.select()}
-            onChange={(x) => setName(x.target.value)}
-            onBlur={keepName}
-            onKeyDown={(x) => (x.key == "Enter" ? keepName() : x.key == "Escape" && setName(null))}
-          />
-        )}
+        <Title n={s.n} label="Name of the sheet" set={(n) => touch(() => (s.n = n))} />
       </div>
       <div className="hr">
         <Btn i="layers" onClick={() => go({ p: "bank" })}>
@@ -441,25 +446,15 @@ function Solving({
   );
 }
 
-/** Making or changing a problem: a sheet that is the editor of a single one. Saving a change makes a new version. */
-export function ProblemEditor({ no, from, own, cur }: Extract<Page, { p: "edit" }>) {
+/** Making or changing a problem: a sheet that is the editor of a single one. A new one gets its name first. Saving a change makes a new version. */
+export function ProblemEditor({ no, from, own = TOP }: Extract<Page, { p: "edit" }>) {
   useDb();
   const go = useGo(),
     p = no == null ? null : db.problems.get(no)!,
     k = String(no ?? "new"),
-    where = (root: typeof db.curs) => (no == null ? [] : [root, ...under(root)].filter((g) => g.l.includes(no)).map((g) => g.k)),
     last = p?.vers.at(-1),
-    [d, setD] = useState<Draft>(
-      () =>
-        db.drafts[k] ?? {
-          t: p?.t ?? "",
-          d: p?.d ?? 2,
-          steps: structuredClone(last?.steps ?? []),
-          end: last?.end.length ? [{ id: newId(), k: "alg", row: last.end }] : [],
-          cur: p ? where(db.curs) : cur != null ? [cur] : [],
-          own: p ? where(db.groups).filter((x) => x != TOP) : own != null && own != TOP ? [own] : [],
-        },
-    ),
+    [d, setD] = useState<Draft>(() => db.drafts[k] ?? { t: p?.t ?? "", steps: structuredClone(last?.steps ?? []) }),
+    [name, setName] = useState(""),
     past = useRef<Step[][]>([]),
     next = useRef<Step[][]>([]);
   const set = (x: Partial<Draft>) => {
@@ -474,6 +469,7 @@ export function ProblemEditor({ no, from, own, cur }: Extract<Page, { p: "edit" 
   const w = useWork({
     steps: d.steps,
     next: "Next part",
+    all: true,
     save: (steps, live) => {
       if (!live || !past.current.length) past.current.push(d.steps);
       next.current = [];
@@ -482,118 +478,74 @@ export function ProblemEditor({ no, from, own, cur }: Extract<Page, { p: "edit" 
     undo: () => swap(past.current, next.current),
     redo: () => swap(next.current, past.current),
   });
-  const end = d.end[0]?.k == "alg" ? d.end[0].row : [],
-    leave = () => (change(() => delete db.drafts[k]), go(from));
+  const leave = () => (change(() => delete db.drafts[k]), go(from)),
+    // a part that was begun and left empty is not kept
+    steps = d.steps.filter(filled);
   const saveIt = () => {
-    const steps = d.steps.filter((s) => (s.k != "text" && s.k != "alg") || s.row.length),
-      t = d.t.trim() || "A problem without a name";
-    let q = p;
+    const at = new Date().toISOString();
     change(() => {
-      const same = p && JSON.stringify([last!.steps, last!.end]) == JSON.stringify([steps, end]);
-      if (!p) q = newProblem({ t, d: d.d, src: "Made by hand", steps, end, hand: true });
-      else {
-        Object.assign(p, { t, d: d.d });
-        if (!same) p.vers.push({ at: new Date().toISOString(), steps, end });
-      }
-      for (const [root, l] of [
-        [db.curs, d.cur],
-        [db.groups, d.own],
-      ] as const) {
-        // prettier-ignore
-        for (const g of [root, ...under(root)]) if (!l.includes(g.k)) g.l = g.l.filter((n) => n != q!.no);
-        for (const x of l) if (pathTo(root, x) && !inside(pathTo(root, x)!.at(-1)!).includes(q!.no)) put(root, q!.no, x);
-      }
-      delete db.drafts[k];
-      // made from a sheet, it goes right onto it
-      if (from.p == "sheet") {
-        const s = db.sheets.find((x) => x.id == from.id);
-        if (s && !p) {
-          if (!s.entries.length && s.n == "New sheet") s.n = t;
+      if (p) {
+        p.t = d.t;
+        if (JSON.stringify(last!.steps) != JSON.stringify(steps)) p.vers.push({ at, steps, end: [] });
+      } else {
+        const q = newProblem({ t: d.t, d: 2, src: "Made by hand", steps, hand: true });
+        put(db.groups, q.no, own);
+        // made from a sheet, it goes right onto it
+        const s = from.p == "sheet" && db.sheets.find((x) => x.id == from.id);
+        if (s) {
+          if (!s.entries.length && s.n == "New sheet") s.n = d.t;
           s.open = s.entries.length;
-          s.entries.push(newEntry(q!.no));
+          s.entries.push(newEntry(q.no));
         }
       }
+      delete db.drafts[k];
     });
     go(p && from.p != "sheet" ? { p: "problem", no: p.no, from } : from);
   };
+  const cancel = (
+    <Btn c="quiet bk" i="chevron-left" onClick={leave}>
+      Cancel
+    </Btn>
+  );
+  if (!d.t)
+    return (
+      <Layout head={<Head on="bank" />} dock={null} zoom={1} plate={cancel}>
+        <form className="nameit" onSubmit={(e) => (e.preventDefault(), name.trim() && set({ t: name.trim() }))}>
+          <label htmlFor="pname">What is the name of the problem?</label>
+          <div>
+            <span className="field">
+              <input id="pname" autoFocus autoComplete="off" maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
+            </span>
+            <Btn c="quiet" disabled={!name.trim()}>
+              Continue
+              <Icon k="arrow-right" />
+            </Btn>
+          </div>
+        </form>
+      </Layout>
+    );
   return (
     <Layout
-      head={
-        <header className="head" id="head">
-          <Brand />
-          <div className="doc">
-            <span>{p ? p.t : "New problem"}</span>
-            <small>{p ? "" : "Not in the bank yet"}</small>
-          </div>
-          <div className="hr">
-            <Nav on="bank" />
-          </div>
-        </header>
-      }
+      head={<Head on="bank" />}
       dock={w.dock}
       open={w.wide}
       zoom={w.zoom}
       plate={
-        <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          <Btn c="quiet bk" i="chevron-left" onClick={leave}>
-            Cancel
-          </Btn>
-          {p ? `Problem ${numberOf(p.no)}` : "New problem"}
+        <span className="naming">
+          {cancel}
+          <Title n={d.t} label="Name of the problem" set={(t) => set({ t })} pen />
         </span>
       }
-      top={p && <span className="chip">Version {p.vers.length}</span>}
-      side={
-        <Side t="About this problem">
-          <label className="lab" htmlFor="en">
-            Name
-          </label>
-          <label className="field">
-            <input id="en" value={d.t} placeholder="A name for it" onChange={(x) => set({ t: x.target.value })} />
-          </label>
-          <Places cur={d.cur} own={d.own} setCur={(l) => set({ cur: l })} setOwn={(l) => set({ own: l })} />
-          <div className="lab">Difficulty</div>
-          <Seg c="full" label="Difficulty" v={d.d} set={(x) => set({ d: x })} of={([1, 2, 3] as const).map((x) => [x, LEVEL[x]])} />
-          <EndValue v={end} set={(row) => set({ end: row.length ? [{ id: 0, k: "alg", row }] : [] })} />
-          <div className="end2">
-            <Btn c="pri" i="check" disabled={!d.steps.length} onClick={saveIt}>
-              {p ? "Save" : "Save to the bank"}
-            </Btn>
-            {p && <p className="dim sml">A change makes version {p.vers.length + 1}. Sheets that use an older one keep it.</p>}
-          </div>
-        </Side>
+      top={
+        <Btn c="quiet saveit" i="check" disabled={!steps.length} onClick={saveIt}>
+          {p ? "Save" : "Save to the bank"}
+        </Btn>
       }
     >
       <section>
-        {!d.steps.length && (
-          <p className="dim" style={{ margin: "6px 28px 14px 46px" }}>
-            What does the problem say? Begin with a text, a figure or a formula.
-          </p>
-        )}
+        {!d.steps.length && <p className="dim begin">What does the problem say? Begin with a text, a figure or a formula.</p>}
         {w.list}
       </section>
     </Layout>
-  );
-}
-/** The end value is typed: a number, or LaTeX for more. */
-function EndValue({ v, set }: { v: Row; set: (r: Row) => void }) {
-  const [t, setT] = useState(() => toTex(v));
-  return (
-    <>
-      <label className="lab" htmlFor="ev">
-        End value, if there is one
-      </label>
-      <label className="field">
-        <input
-          id="ev"
-          value={t}
-          placeholder="4"
-          onChange={(x) => {
-            setT(x.target.value);
-            set(fromTex(x.target.value.replaceAll("$", "")));
-          }}
-        />
-      </label>
-      <p className="dim sml">Only this is kept, never the steps. Nobody sees it before the problem is solved.</p>
-    </>
   );
 }

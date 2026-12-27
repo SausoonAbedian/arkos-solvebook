@@ -427,25 +427,6 @@
 .newin .btn {
   height: 34px;
 }
-.lvl {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-}
-.lvl i {
-  width: 5px;
-  height: 11px;
-  background: #17442b;
-  transform: skewX(-20deg);
-  border-radius: 1px;
-}
-.lvl i.on {
-  background: #5fe39b;
-}
-.lvl em {
-  font-style: normal;
-  margin-left: 6px;
-}
 .tk {
   pointer-events: none;
   width: 24px;

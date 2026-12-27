@@ -5,17 +5,7 @@ import { groupsOf, when } from "../model";
 import { change, db, newEntry, newSheet, numberOf, undoable, useDb } from "../store";
 import { StepBox } from "../sheet/Steps";
 import { Back, Fact, Framed, Side } from "./Bank";
-import { LEVEL, curriculumsOf } from "../find";
-
-/** How hard, as three slits. */
-export const Level = ({ d }: { d: number }) => (
-  <span className="lvl" title={LEVEL[d]}>
-    {[1, 2, 3].map((i) => (
-      <i key={i} className={i <= d ? "on" : ""} />
-    ))}
-    <em>{LEVEL[d]}</em>
-  </span>
-);
+import { curriculumsOf } from "../find";
 
 /** One problem and its versions. */
 export function OneProblem({ no, from }: { no: number; from: Page }) {
@@ -43,9 +33,6 @@ export function OneProblem({ no, from }: { no: number; from: Page }) {
       side={
         <Side t={p.t}>
           <div className="facts">
-            <Fact k="Difficulty">
-              <Level d={p.d} />
-            </Fact>
             <Fact k="From">{p.src}</Fact>
             <Fact k="Curriculum">{curriculumsOf(no).join(", ") || "None"}</Fact>
             <Fact k="My groups">

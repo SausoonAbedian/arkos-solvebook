@@ -4,7 +4,6 @@ import { StepBox } from "../sheet/Steps";
 import { change, db, newProblem } from "../store";
 import { card, endOf, readProblems, type Answer, type Found } from "../words";
 import { Chat, Named, Tick, type Kind, type Shown } from "./Chat";
-import { Level } from "./OneProblem";
 
 const id = (f: Found) => JSON.stringify([f.name, f.level, f.end, f.steps]);
 function One({ f, fresh, on, set }: { f: Found; fresh: boolean; on: boolean; set?: () => void }) {
@@ -16,7 +15,6 @@ function One({ f, fresh, on, set }: { f: Found; fresh: boolean; on: boolean; set
       <div className={`tr ${fresh ? "fresh" : ""} ${on ? "" : "out"}`}>
         <b>{c.t}</b>
         {fresh && <small>new</small>}
-        <Level d={c.d} />
         <Tick t={c.t} on={on} set={set} />
       </div>
       {c.steps.map((s, i) => (

@@ -3,7 +3,7 @@ import armenia from "./data/armenia.json";
 import { beforeClosing, door, type Ai } from "./door";
 import { CURS, TOP, type Entry, type Group, type Problem, type Sheet, type Step } from "./model";
 
-export type Draft = { t: string; d: 1 | 2 | 3; steps: Step[]; end: Step[]; cur: number[]; own: number[] };
+export type Draft = { t: string; steps: Step[] };
 /** Everything the app knows. It is changed only inside change(), which draws the screens again and saves. */
 export const db = {
   sheets: [] as Sheet[],

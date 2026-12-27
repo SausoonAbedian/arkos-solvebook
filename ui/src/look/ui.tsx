@@ -9,7 +9,7 @@ export type Page =
   | { p: "sheet"; id: number; save?: boolean }
   | { p: "bank" | "curs" | "ask"; at?: number }
   | { p: "problem"; no: number; from: Page }
-  | { p: "edit"; no: number | null; from: Page; own?: number; cur?: number };
+  | { p: "edit"; no: number | null; from: Page; own?: number };
 export const Go = createContext<(p: Page) => void>(() => {});
 export const useGo = () => useContext(Go);
 

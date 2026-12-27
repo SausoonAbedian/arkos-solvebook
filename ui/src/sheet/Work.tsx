@@ -12,6 +12,7 @@ import { Dock, type Bench } from "./Dock";
 import { GeoEditor } from "./GeoEditor";
 import { center, enlarged, moved, turn, type P } from "./geo";
 import { KINDS, StepBox, newBody } from "./Steps";
+import { filled } from "./check";
 import { Aids } from "./Aids";
 
 export const AddRow = ({ t = "Next step", add, mid }: { t?: string; add: (k: StepKind) => void; mid?: boolean }) => (
@@ -34,6 +35,7 @@ export function useWork({
   redo,
   locked,
   next,
+  all,
 }: {
   steps: Step[];
   /** Keeps the steps as they are now. With live it belongs to the change before, so that one undo takes back both. */
@@ -42,6 +44,8 @@ export function useWork({
   redo: () => void;
   locked?: boolean;
   next?: string;
+  /** Every toolbox is there from the start, and a tool that doesn't fit the open step begins one of its own. */
+  all?: boolean;
 }) {
   // prettier-ignore
   const [active, setActive] = useState<number | null>(null),
@@ -82,13 +86,17 @@ export function useWork({
     setCursor(end(x.k == "alg" || x.k == "text" ? x.row : x.k == "chart" ? (x.chart.fs[0] ?? []) : []));
     setSpot(x.k == "ari" ? firstSpot(x.ari) : null);
   };
-  const add = (k: StepKind, after?: number) => {
+  const add = (k: StepKind, after?: number, f?: (x: Step) => void) => {
     const x: Step = { ...newBody(k), id: newId() },
-      l = [...steps];
+      // in the designer a part that was begun and left empty makes room for the next one
+      l = steps.filter((y) => !all || filled(y) || y.id == after);
+    f?.(x);
     l.splice(after == null ? l.length : l.findIndex((y) => y.id == after) + 1, 0, x);
     save(l);
     open(x);
   };
+  /** What a tool does: to the open step, or to a new one. */
+  const using = (k: StepKind, f: (x: Step) => void) => (s?.k == k ? change(f) : all && !locked && add(k, undefined, f));
 
   /* ----- formulas: the row one writes in is a step's, or a function of a graph ----- */
   const rowOf = (x: Step): Row | null =>
@@ -105,8 +113,12 @@ export function useWork({
     setCursor(c);
   };
   const key = (...p: Piece[]) => {
-    if (s?.k == "ari") return digit(p[0] as string);
-    if (!s || !row) return;
+    if (!s || !row) {
+      add("alg", undefined, (x) => x.k == "alg" && (x.row = insert([], { path: [], at: 0 }, ...p)[0]));
+      setCursor(insert([], { path: [], at: 0 }, ...p)[1]);
+      // the buttons stay open, for the next sign
+      return setFly(fly);
+    }
     if (s.k == "text" && !inFormula(row, cursor)) {
       // in a text the buttons begin a formula
       const [r, c] = insert(row, cursor, { k: "m", a: [] });
@@ -140,14 +152,18 @@ export function useWork({
   };
   const bench: Bench = {
     kind: s?.k ?? null,
+    all,
+    add,
     tool: s?.k == "chart" ? s.chart.t : s?.k == "ari" ? (s.ari.help ?? "") : tool,
     setTool: (t) => {
+      if (s?.k != "geo") using("geo", () => {});
       setTool(t);
       setFly("");
       // only a mirror needs to know what was chosen before
       if (t != "sel" && t != "t:refl") setSel([]);
     },
     key,
+    digit,
     move: (d) => row && setCursor((d < 0 ? left : right)(row, cursor)),
     back() {
       if (s?.k == "ari") {
@@ -172,9 +188,8 @@ export function useWork({
       if (row) write(back(row, cursor));
     },
     ari(what, v) {
-      if (s?.k != "ari") return;
-      if (what == "help") return ari((a) => (a.help = a.help == v ? undefined : v));
-      if (!s.ari.op) return;
+      if (what == "help") return void using("ari", (x) => x.k == "ari" && (x.ari.help = x.ari.help == v ? undefined : v));
+      if (s?.k != "ari" || !s.ari.op) return;
       const n = width(s.ari),
         empty = Array.from({ length: n }, () => "");
       if (what == "row") {
@@ -211,7 +226,7 @@ export function useWork({
       });
     },
     place(k) {
-      change((x) => {
+      using("geo", (x) => {
         if (x.k != "geo") return;
         const f = x.fig;
         f.inst.push({
@@ -226,7 +241,7 @@ export function useWork({
       setTool("sel");
     },
     chart(what) {
-      change((x) => {
+      using("chart", (x) => {
         if (x.k != "chart") return;
         const c = x.chart;
         if (what == "roots" || what == "cross" || what == "shade") c[what] = !c[what];

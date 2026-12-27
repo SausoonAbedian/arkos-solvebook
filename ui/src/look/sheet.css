@@ -573,9 +573,6 @@
 .fly:not(.case) {
   width: 200px;
 }
-.small .sheetp.nolist.open .work {
-  padding-left: 204px;
-}
 .ftool {
   width: 84px;
   height: 62px;

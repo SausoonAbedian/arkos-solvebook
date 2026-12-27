@@ -439,13 +439,7 @@ export function Bank({ at = TOP }: { at?: number }) {
     [into, setInto] = useState<Group | null>(null),
     empty = !bank().length && !db.groups.kids.length;
   const ways: WayIn[] = [
-    [
-      "pen",
-      "blue",
-      "Make one yourself",
-      "On a sheet, with every tool",
-      () => go({ p: "edit", no: null, from: { p: "bank", at: v.at }, own: v.at == TOP ? undefined : v.at }),
-    ],
+    ["pen", "blue", "Make one yourself", "On a sheet, with every tool", () => go({ p: "edit", no: null, from: { p: "bank", at: v.at }, own: v.at })],
     ["make", "green", "Problems from AI", "Write a command, or add a document", () => go({ p: "ask", at: v.at }), "ai"],
     ["open", "orange", "From a file", "A picture, PDF, Word or LaTeX", () => go({ p: "file" }), "ai"],
   ];

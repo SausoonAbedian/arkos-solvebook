@@ -9,10 +9,15 @@ import { COLORS } from "./Figure";
 /** What the tools do. Which of them are there depends on the step that is worked on. */
 export type Bench = {
   kind: StepKind | null;
+  /** Every toolbox is there, not only the one of the open step. */
+  all?: boolean;
+  add: (k: StepKind) => void;
   tool: string;
   setTool: (t: string) => void;
-  /** Buttons of formulas and of written arithmetic. */
+  /** Buttons of formulas. */
   key: (...p: Piece[]) => void;
+  /** Buttons of written arithmetic. */
+  digit: (v: string) => void;
   back: () => void;
   move: (d: -1 | 1) => void;
   ari: (what: "row" | "small" | "line" | "cross" | "help" | "unit", v?: string) => void;
@@ -263,7 +268,9 @@ function Panel({ k, b, close }: { k: string; b: Bench; close: () => void }) {
 export function Dock({ b, fly, setFly }: { b: Bench; fly: string; setFly: (f: string) => void }) {
   const at = useRef<HTMLElement>(null),
     panel = useRef<HTMLDivElement>(null),
-    { kind } = b;
+    [peek, setPeek] = useState(""),
+    { kind } = b,
+    mine = kind == "text" ? "alg" : kind;
   useLayoutEffect(() => {
     // the tools never run past the bottom: they move closer together first, and only then the groups lose their names
     const d = at.current!;
@@ -291,7 +298,7 @@ export function Dock({ b, fly, setFly }: { b: Bench; fly: string; setFly: (f: st
       </button>
     ),
     key = (s: string) => (
-      <button key={s} className="key" onClick={() => b.key(s)}>
+      <button key={s} className="key" onClick={() => b.digit(s)}>
         <span className="m">{s}</span>
       </button>
     ),
@@ -300,6 +307,26 @@ export function Dock({ b, fly, setFly }: { b: Bench; fly: string; setFly: (f: st
         <h4>{t}</h4>
         {h}
       </div>
+    ),
+    /** The toolbox of one kind of step. Where all of them are there, the others are closed while one is in use. */
+    box = (k: StepKind, t: string, h: ReactNode) =>
+      mine == k || (b.all && !mine)
+        ? group(t, h)
+        : b.all && (
+            <div className="grp">
+              <button className="boxh" aria-expanded={peek == k} onClick={() => setPeek(peek == k ? "" : k)}>
+                {t}
+                <Icon k={peek == k ? "chevron-up" : "chevron-down"} />
+              </button>
+              {peek == k && h}
+            </div>
+          ),
+    pictures = (
+      <button className="grow" data-fly="helps" aria-expanded={fly == "helps"} title="Pictures" onClick={() => open("helps")}>
+        <Icon k="blocks" />
+        <span className="lb">Pictures</span>
+        <Icon k="chevron-right" />
+      </button>
     );
   return (
     <nav
@@ -324,9 +351,20 @@ export function Dock({ b, fly, setFly }: { b: Bench; fly: string; setFly: (f: st
           {kind == "geo" && tool("trash-2", "Delete what is selected", () => b.mark("delete"))}
         </div>
       )}
-      {kind == "geo" && group("Geometry", groups("geo"))}
-      {(kind == "alg" || kind == "text") && group("Algebra", <div className="gtiles">{groups("alg")}</div>)}
-      {kind == "chart" && group("Charts", groups("chart"))}
+      {box("geo", "Geometry", <div className="gtiles">{groups("geo")}</div>)}
+      {box("alg", "Algebra", <div className="gtiles">{groups("alg")}</div>)}
+      {kind != "ari" &&
+        box(
+          "ari",
+          "Arithmetic",
+          <div className="gtiles">
+            <button className="grow" title="Written calculation" onClick={() => b.add("ari")}>
+              <Icon k="s-ari" />
+              <span className="lb">Calculation</span>
+            </button>
+            {pictures}
+          </div>,
+        )}
       {kind == "ari" && (
         <>
           <div className="kids">
@@ -358,17 +396,14 @@ export function Dock({ b, fly, setFly }: { b: Bench; fly: string; setFly: (f: st
                   <span className="lb">{n}</span>
                 </button>,
               )}
-              <button className="grow" data-fly="helps" aria-expanded={fly == "helps"} onClick={() => open("helps")}>
-                <Icon k="blocks" />
-                <span className="lb">Pictures</span>
-                <Icon k="chevron-right" />
-              </button>
+              {pictures}
             </>,
           )}
         </>
       )}
+      {box("chart", "Charts", <div className="gtiles">{groups("chart")}</div>)}
       <div className="dsp" />
-      {kind == "geo" && (
+      {(kind == "geo" || (b.all && (!kind || peek == "geo"))) && (
         <div className="grp">
           <h4>Instruments</h4>
           <div className="g3">

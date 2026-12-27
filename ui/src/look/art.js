@@ -340,6 +340,29 @@ export const small = {
     ["a", "M22 3H42V11H22z"],
   ],
   pencil: SIGN.pen,
+  // a set square, x², the four signs of arithmetic, bars, and a letter
+  "s-geo": [
+    ["h", "M4 3L61 60H4z"],
+    ["c", "M17 33L32 48H17z"],
+  ],
+  "s-alg": [
+    ["h", "M2 20H16L24 32L32 20H46L31 40L47 62H33L24 49L15 62H1L17 40z"],
+    ["a", "M43 2H62V16L52 22H62V29H43V20L54 13V9H43z"],
+  ],
+  "s-ari": [
+    ["h", plus(15, 15, 13, 4.5)],
+    ["h", "M36 10.500H62V19.500H36z"],
+    ["h", "M9 36L15 42.500L21 36L27.500 42L21.500 48.500L27.500 55L21 61L15 54.500L9 61L2.500 55L8.500 48.500L2.500 42z"],
+    ["h", "M36 38H62V46H36z"],
+    ["h", "M36 51.500H62V59.500H36z"],
+  ],
+  "s-chart": [
+    ["h", "M2 53H62V61H2z"],
+    ["h", "M7 30H20V48H7z"],
+    ["h", "M25.500 16H38.500V48H25.500z"],
+    ["h", "M44 3H57V48H44z"],
+  ],
+  "s-text": [["h", "M4 4H60V21H51V15H38V50H46V60H18V50H26V15H13V21H4z"]],
 };
 export const latch = `<g><path d="M-36,19L-28,3H28L36,19Z" fill="url(#hsteel)" stroke="#3f8a60" stroke-width=".9"/><rect class="bar-light" x="-20" y="9" width="40" height="3.4" rx="1.6"/></g>`;
 const slits = (t) =>

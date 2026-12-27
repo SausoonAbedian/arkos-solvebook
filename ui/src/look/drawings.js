@@ -1222,14 +1222,7 @@ const half = (r) => {
 };
 const PAPERS = [
   [":is(.homep,.pagep)", (r) => ({ ...r, line: 1, hole: 37.5 }), 1],
-  [
-    ".sheetp.nolist",
-    (r) => {
-      const l = document.body.classList.contains("small") ? 172 : 182;
-      return half({ ...r, x: r.x + l, w: r.w - l - 24 });
-    },
-    0,
-  ],
+  [".sheetp.nolist .work", half, 0],
   [".onep", (r) => r, 1],
   [".sheetp:not(.nolist) .probs .op>.in", (r) => ({ ...r, end: r.y + r.h, hole: r.w - 22 })],
   [".sheetp:not(.nolist) .work .op>.in", (r) => half({ ...r, end: r.y + r.h })],

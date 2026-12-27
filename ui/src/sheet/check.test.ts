@@ -1,7 +1,9 @@
 import { expect, test } from "vitest";
 import { fromTex } from "../math/tex";
 import type { Step } from "../model";
-import { canCheckHere, checkHere } from "./check";
+import { newAri } from "./ari";
+import { canCheckHere, checkHere, filled } from "./check";
+import { newFig } from "./geo";
 
 const alg = (t: string, id = 1): Step => ({ id, k: "alg", row: fromTex(t) }),
   text: Step = { id: 9, k: "text", row: ["S", "o"] };
@@ -24,4 +26,14 @@ test("whether the check is offered never says if the work is right", () => {
     }
   expect(canCheckHere({ no: null, steps: [text] })).toBe(false);
   expect(canCheckHere({ no: null, steps: [] })).toBe(false);
+});
+
+test("only what was begun and left empty counts as empty", () => {
+  expect([alg(""), { ...text, row: [] }, { id: 1, k: "geo", fig: newFig() }, { id: 1, k: "ari", ari: newAri() }].some((s) => filled(s as Step))).toBe(
+    false,
+  );
+  expect(filled(text)).toBe(true);
+  expect(filled({ id: 1, k: "geo", fig: { ...newFig(), items: [{ id: 1, t: "pt", p: [[1, 1]] }] } })).toBe(true);
+  // numbers without a sign between them are work too
+  expect(filled({ id: 1, k: "ari", ari: { ...newAri(), nums: ["12", ""] } })).toBe(true);
 });

@@ -1,7 +1,6 @@
 import { TOP, inside, pathTo, under, type Group, type Problem } from "./model";
 import { bank, changes, db } from "./store";
 
-export const LEVEL = ["", "Easy", "Medium", "Hard"];
 export const named = (g: Group) => g.n || (db.curs.kids.includes(g) ? "New curriculum" : "No name yet");
 /** The curriculums a problem stands in. */
 export const curriculumsOf = (no: number) => places().get(no) ?? [];
@@ -25,7 +24,7 @@ export function lookup(root: Group, v: View, all = bank()) {
     q = v.q.trim().toLowerCase(),
     top = x.k == TOP,
     within = new Set(top || q ? inside(x) : x.l);
-  const fits = (p: Problem) => [p.t, p.src, LEVEL[p.d], ...(q ? curriculumsOf(p.no) : [])].join(" ").toLowerCase().includes(q);
+  const fits = (p: Problem) => [p.t, p.src, ...(q ? curriculumsOf(p.no) : [])].join(" ").toLowerCase().includes(q);
   const list = all.filter((p) => (top ? q || !within.has(p.no) : within.has(p.no)) && fits(p));
   return {
     x,
