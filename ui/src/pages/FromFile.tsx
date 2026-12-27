@@ -121,13 +121,13 @@ function Cards({ first, src, back }: { first: Card[]; src: string; back: () => v
 }
 
 type Leaf = { url: string; n: number };
-const base64 = (b: ArrayBuffer) => {
+export const base64 = (b: ArrayBuffer) => {
   let t = "";
   for (const x of new Uint8Array(b)) t += String.fromCharCode(x);
   return btoa(t);
 };
 /** A picture small enough for an AI, as JPEG on white. */
-async function shrink(f: Blob): Promise<Picture> {
+export async function shrink(f: Blob): Promise<Picture> {
   const b = await createImageBitmap(f),
     k = Math.min(1, 2000 / Math.max(b.width, b.height)),
     c = Object.assign(document.createElement("canvas"), { width: Math.round(b.width * k), height: Math.round(b.height * k) }),
@@ -156,7 +156,8 @@ async function drawPage(p: Pdf, n: number, wide: number): Promise<string> {
   await page.render({ canvas: c, canvasContext: c.getContext("2d"), viewport: v }).promise;
   return c.toDataURL("image/jpeg", 0.88);
 }
-const MOST = 10;
+/** The most pictures of one question. */
+export const MOST = 10;
 
 export function FromFile() {
   const file = useRef<HTMLInputElement>(null),

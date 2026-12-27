@@ -62,7 +62,7 @@ const curriculum: Kind<Line, { say: string; name: string; groups: Line[] }> = {
   title: "New curriculum from AI",
   back: { t: "Curriculums", to: { p: "curs" } },
   example: "Five weeks of fractions, age 10, with a small test at the end.",
-  takeOver: "Take over the curriculum from this document.",
+  takeOver: "Take over the curriculum from what was added.",
   it: "it",
   same: "No line of the curriculum was changed.",
   keepIt: () => "Keep this curriculum",

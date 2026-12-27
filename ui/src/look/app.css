@@ -494,3 +494,51 @@ body:not(.small) .onep .ai .plate {
 .mod > .onoff {
   min-width: 96px;
 }
+/* what was added to a command: each file with its X right behind its name */
+.files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  padding: 6px 0 2px 6px;
+}
+.file {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 300px;
+  height: 40px;
+  font-size: 15px;
+  color: var(--ink);
+}
+.file > :is(.ico, img) {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  padding: 3px;
+  color: var(--blue);
+}
+.file > img {
+  padding: 0;
+  object-fit: cover;
+  border: 1px solid var(--line3);
+  border-radius: 4px;
+}
+.file button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-left: -4px;
+  color: var(--mute);
+}
+.file button:hover:not(:disabled) {
+  color: var(--red);
+}
+.file button:disabled {
+  opacity: 0.35;
+}
+.file button .ico {
+  width: 19px;
+  height: 19px;
+}

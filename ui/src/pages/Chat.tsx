@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { askAloud, soFar, stopped } from "../ask";
-import { door } from "../door";
+import { door, type Picture } from "../door";
 import { crestP } from "../look/drawings.js";
-import { Btn, Head, Icon, Pie, Sign, Sq, useGo, type Page } from "../look/ui";
+import { Btn, Head, Icon, Pie, Sign, useGo, type Page } from "../look/ui";
 import { Words } from "../math/Formula";
 import { textFromTex } from "../math/tex";
 import { answering, needsAi } from "../store";
 import { Back } from "./Bank";
+import { MOST, base64, shrink } from "./FromFile";
 
 /** One version of what is made. out: what was unticked, fresh: what came with this version. */
 export type Paper<T> = { name: string; l: T[]; out: Set<number>; fresh: Set<number> };
@@ -17,7 +18,7 @@ export type Kind<T, A> = {
   title: string;
   back: { t: string; to: Page };
   example: string;
-  /** What is asked for when there is only a document. */
+  /** What is asked for when there are only documents or pictures. */
   takeOver: string;
   it: string;
   same: string;
@@ -34,13 +35,14 @@ export type Kind<T, A> = {
   keep: (p: Paper<T>) => Page;
 };
 type Turn<T> = { me: string } | { say: string; thought: string; secs: number; open: boolean; bad?: boolean; paper?: Paper<T>; same?: boolean };
-type Doc = { name: string; text: string };
+/** A document as its text, or a picture as it is. */
+type Added = { name: string; text: string; picture?: Picture };
 const EMPTY = { name: "", l: [], out: new Set<number>(), fresh: new Set<number>() };
 
-/** Everything the AI has to know for the next answer: the document, the version as it is now, and what was said. */
-const question = (now: string, talk: Turn<unknown>[], doc: Doc | null, wish: string) =>
+/** Everything the AI has to know for the next answer: the documents, the version as it is now, and what was said. */
+const question = (now: string, talk: Turn<unknown>[], files: Added[], wish: string) =>
   [
-    doc && `Document:\n${doc.text.slice(0, 150_000)}`,
+    files.map((f) => (f.picture ? `Picture: ${f.name}` : `Document ${f.name}:\n${f.text}`)).join("\n\n").slice(0, 150_000), // prettier-ignore
     now,
     talk.length > 0 && `What was said before:\n${talk.map((t) => ("me" in t ? `The person: ${t.me}` : t.bad ? "" : `You: ${t.say}`)).filter(Boolean).join("\n")}`, // prettier-ignore
     `The person says: ${wish}`,
@@ -103,7 +105,7 @@ export function Chat<T, A extends { say: string }>({ of }: { of: Kind<T, A> }) {
     file = useRef<HTMLInputElement>(null),
     said = useRef<HTMLDivElement>(null),
     [wish, setWish] = useState(""),
-    [doc, setDoc] = useState<Doc | null>(null),
+    [files, setFiles] = useState<Added[]>([]),
     // the answer whose version is selected
     [sel, setSel] = useState(-1),
     [talk, setTalk] = useState<Turn<T>[]>([]),
@@ -150,13 +152,13 @@ export function Chat<T, A extends { say: string }>({ of }: { of: Kind<T, A> }) {
   }, [live]);
 
   const send = async (say = wish.trim()) => {
-    if (busy || (!say && !doc)) return;
+    if (busy || (!say && !files.length)) return;
     const from = Date.now();
     let till = 0;
     const took = () => Math.max(1, Math.round(((till || Date.now()) - from) / 1000)),
       l = { who: answering()?.name ?? "AI", thought: "", text: "" };
     let drawing = 0;
-    setTalk([...talk, { me: say || `Take over “${doc!.name}”.` }]);
+    setTalk([...talk, { me: say || `Take over ${files.map((f) => `“${f.name}”`).join(", ")}.` }]);
     setWish("");
     setBad("");
     setSecs(0);
@@ -168,19 +170,24 @@ export function Chat<T, A extends { say: string }>({ of }: { of: Kind<T, A> }) {
       setLive(null);
     };
     try {
-      const a = await askAloud<A>(of.task, question(kept.length ? of.told(paper.name, kept) : "", talk, doc, say || of.takeOver), (p) => {
-        if (p.kind == "begin") Object.assign(l, { who: p.text, thought: "", text: "" });
-        else if (p.kind == "think") l.thought += p.text;
-        else {
-          till ||= Date.now();
-          l.text += p.text;
-        }
-        // the pieces come faster than the screen can show them
-        drawing ||= requestAnimationFrame(() => {
-          drawing = 0;
-          setLive({ ...l });
-        });
-      });
+      const a = await askAloud<A>(
+        of.task,
+        question(kept.length ? of.told(paper.name, kept) : "", talk, files, say || of.takeOver),
+        files.flatMap((f) => f.picture ?? []),
+        (p) => {
+          if (p.kind == "begin") Object.assign(l, { who: p.text, thought: "", text: "" });
+          else if (p.kind == "think") l.thought += p.text;
+          else {
+            till ||= Date.now();
+            l.text += p.text;
+          }
+          // the pieces come faster than the screen can show them
+          drawing ||= requestAnimationFrame(() => {
+            drawing = 0;
+            setLive({ ...l });
+          });
+        },
+      );
       const p = read(a, false),
         same = p.name == paper.name && p.l.map(of.id).join("\n") == kept.map(of.id).join("\n");
       if (p.l.length && here.current.on) setSel(talk.length + 1);
@@ -195,17 +202,25 @@ export function Chat<T, A extends { say: string }>({ of }: { of: Kind<T, A> }) {
       done({ say: stopped(e) ? "Stopped." : (e as Error).message, thought: l.thought, secs: took(), open: here.current.open, bad: true });
     }
   };
-  const add = async (f: File) => {
+  const add = async (l: File[]) => {
     setBad("");
     try {
-      let text: string;
-      if (/\.docx$/i.test(f.name)) {
-        let t = "";
-        for (const x of new Uint8Array(await f.arrayBuffer())) t += String.fromCharCode(x);
-        text = await door.wordText({ data: btoa(t) });
-      } else text = await f.text();
-      if (!text.trim()) throw new Error("There is no text in this file.");
-      setDoc({ name: f.name, text });
+      let pictures = files.filter((f) => f.picture).length;
+      for (const f of l) {
+        let one: Added;
+        if (f.type.startsWith("image/")) {
+          if (++pictures > MOST) throw new Error(`${MOST} pictures are the most.`);
+          const picture = await shrink(f).catch(() => {
+            throw new Error(`“${f.name}” can't be opened. JPG, PNG and WebP pictures can.`);
+          });
+          one = { name: f.name, text: "", picture };
+        } else {
+          const text = /\.docx$/i.test(f.name) ? await door.wordText({ data: base64(await f.arrayBuffer()) }) : await f.text();
+          if (!text.trim()) throw new Error(`There is no text in “${f.name}”.`);
+          one = { name: f.name, text };
+        }
+        setFiles((x) => [...x, one]);
+      }
     } catch (e) {
       setBad((e as Error).message);
     }
@@ -224,7 +239,7 @@ export function Chat<T, A extends { say: string }>({ of }: { of: Kind<T, A> }) {
               {!talk.length && (
                 <Its>
                   <b>Arkos AI is online.</b>
-                  <p>Please write your command, or add a document.</p>
+                  <p>Please write your command, or add a document or a picture.</p>
                 </Its>
               )}
               {talk.map((t, i) =>
@@ -303,18 +318,33 @@ export function Chat<T, A extends { say: string }>({ of }: { of: Kind<T, A> }) {
                   setWish(t.value);
                 }}
               />
+              {files.length > 0 && (
+                <div className="files">
+                  {files.map((f, i) => (
+                    <span className="file" key={i}>
+                      {f.picture ? <img src={`data:${f.picture.type};base64,${f.picture.data}`} alt="" /> : <Icon k="file-text" />}
+                      <span className="ell" title={f.name}>
+                        {f.name}
+                      </span>
+                      <button disabled={busy} title="Remove it" aria-label={`Remove ${f.name}`} onClick={() => setFiles(files.filter((x) => x != f))}>
+                        <Icon k="x" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
               <div className="askb">
-                <Btn c="quiet adddoc" title="Word, TXT, MD or LaTeX" disabled={busy} onClick={() => file.current!.click()}>
+                <Btn c="quiet adddoc" title="Word, TXT, MD, LaTeX, JPG, PNG or WebP" disabled={busy} onClick={() => file.current!.click()}>
                   <Sign k="sheet" ink="blue" />
-                  <span className="ell">{doc ? doc.name : "Add a document"}</span>
+                  <span className="ell">Add a document or picture</span>
                 </Btn>
-                {doc && !busy && <Sq c="quiet" i="x" t="Remove the document" onClick={() => setDoc(null)} />}
                 <input
                   ref={file}
                   type="file"
                   hidden
-                  accept=".docx,.txt,.md,.tex"
-                  onChange={(e) => (e.target.files?.[0] && void add(e.target.files[0]), (e.target.value = ""))}
+                  multiple
+                  accept=".docx,.txt,.md,.tex,.png,.jpg,.jpeg,.webp,.gif,.bmp"
+                  onChange={(e) => (void add([...(e.target.files ?? [])]), (e.target.value = ""))}
                 />
                 {bad && (
                   <span className="say-bad" role="alert">
@@ -327,7 +357,7 @@ export function Chat<T, A extends { say: string }>({ of }: { of: Kind<T, A> }) {
                     Stop
                   </Btn>
                 ) : (
-                  <Btn c="quiet end" disabled={!wish.trim() && !doc} onClick={() => void send()} {...needsAi()}>
+                  <Btn c="quiet end" disabled={!wish.trim() && !files.length} onClick={() => void send()} {...needsAi()}>
                     {paper.l.length ? "Change" : "Make"} {of.it}
                     <Icon k="arrow-right" />
                   </Btn>

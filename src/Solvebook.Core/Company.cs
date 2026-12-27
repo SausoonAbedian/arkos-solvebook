@@ -64,7 +64,7 @@ public abstract class Company(HttpClient http, string address)
         var (path, body) = Question(model, task, text, pictures);
         if (heard is not null) path = Flowing(path, model, body);
         var request = new HttpRequestMessage(HttpMethod.Post, address + path) { Content = JsonContent.Create(body) };
-        var answer = heard is null ? Answer(await Send(request, key, r => Json(r, stop), stop)) : await Send(request, key, r => Hear(r, heard, stop), stop);
+        var answer = heard is null ? Answer(await Send(request, key, r => Json(r, stop), stop, pictures.Count > 0)) : await Send(request, key, r => Hear(r, heard, stop), stop, pictures.Count > 0);
         try
         {
             // not every AI is held to the shape
@@ -102,7 +102,7 @@ public abstract class Company(HttpClient http, string address)
         return end == Whole ? answer.ToString() : throw new AiException("The AI did not finish its answer.");
     }
 
-    private async Task<T> Send<T>(HttpRequestMessage request, string key, Func<HttpResponseMessage, Task<T>> read, CancellationToken stop)
+    private async Task<T> Send<T>(HttpRequestMessage request, string key, Func<HttpResponseMessage, Task<T>> read, CancellationToken stop, bool pictures = false)
     {
         using (request)
         {
@@ -121,7 +121,7 @@ public abstract class Company(HttpClient http, string address)
                     HttpStatusCode.BadRequest when said.Contains("credit", StringComparison.OrdinalIgnoreCase) => "There is no credit left for this key.",
                     HttpStatusCode.TooManyRequests => "The AI has too much to do for this key right now, or its credit is used up.",
                     >= HttpStatusCode.InternalServerError => "The AI company has a problem right now.",
-                    _ => $"The AI turned the question down ({(int)response.StatusCode}).",
+                    _ => $"The AI turned the question down ({(int)response.StatusCode}).{(pictures ? " Not every model reads pictures: choose another one in Settings." : "")}",
                 });
             }
             catch (Exception e) when (e is HttpRequestException or IOException)

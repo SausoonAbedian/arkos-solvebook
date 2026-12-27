@@ -43,7 +43,7 @@ const about = (at: number): Kind<Found, Answer> => ({
   title: "New problems from AI",
   back: { t: "Problems", to: { p: "bank", at } },
   example: "Three problems about right triangles where one side is missing. Whole numbers only, the last one harder.",
-  takeOver: "Take over the problems from this document.",
+  takeOver: "Take over the problems from what was added.",
   it: "them",
   same: "No problem was changed.",
   keepIt: (n) => (n == 1 ? "Keep this problem" : "Keep these problems"),

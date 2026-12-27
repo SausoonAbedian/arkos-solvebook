@@ -208,6 +208,15 @@ public sealed class CoreTests : IDisposable
         await Assert.ThrowsAsync<AiException>(() => list.Ask("hint", "2x = 4", [], Now));
     }
 
+    [Fact]
+    public async Task An_AI_that_reads_no_pictures_is_named_as_a_reason()
+    {
+        var list = List(new Web((r, _) => r.Method == HttpMethod.Get ? (HttpStatusCode.OK, Models) : (HttpStatusCode.BadRequest, "{}")));
+        await list.Add("sk-ant-key-1", null, null, Now);
+        Assert.Contains("pictures", (await Assert.ThrowsAsync<AiException>(() => list.Ask("hint", "x", [new Picture("image/jpeg", "AAAA")], Now))).Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("pictures", (await Assert.ThrowsAsync<AiException>(() => list.Ask("hint", "x", [], Now))).Message, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("""{"state":"right"}""", "max_tokens")]
     [InlineData("not json", "end_turn")]

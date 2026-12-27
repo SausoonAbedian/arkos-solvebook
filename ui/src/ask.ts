@@ -5,10 +5,10 @@ export async function ask<T>(task: string, text: string, pictures: Picture[] = [
   return JSON.parse(await door.ask({ task, text, pictures })) as T;
 }
 /** The same, but every piece of the thoughts and of the answer is told while it comes. */
-export async function askAloud<T>(task: string, text: string, heard: (p: Piece) => void): Promise<T> {
+export async function askAloud<T>(task: string, text: string, pictures: Picture[], heard: (p: Piece) => void): Promise<T> {
   listen(heard);
   try {
-    return JSON.parse(await door.ask({ task, text, watch: true })) as T;
+    return JSON.parse(await door.ask({ task, text, pictures, watch: true })) as T;
   } finally {
     listen(null);
   }
