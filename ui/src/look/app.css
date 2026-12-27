@@ -562,6 +562,10 @@ body:not(.small) .onep .ai .plate {
 .light .sheetp.nolist .dock:is(.small *, .tight) {
   padding: 10px 54px 6px 14px;
 }
+/* the name of the app stands over the left page here: 226 is that page with the gap behind it */
+.light.handmade:has(.nolist) #head {
+  padding-left: calc(max(242px, 50% - var(--paper) / 2) - 226px + 14px);
+}
 /* a problem without a name has nothing to work on yet */
 .dock[inert] > * {
   opacity: 0.38;
