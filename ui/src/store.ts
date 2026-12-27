@@ -16,7 +16,10 @@ export const db = {
   next: 1,
 };
 /** For a button that needs an AI: without one it is disabled and says what is missing. */
-export const needsAi = () => (db.ais.length ? {} : { disabled: true, title: "Add an AI model in Settings to use this" });
+/** The AI that answers: the first one that is turned on. */
+export const answering = () => db.ais.find((a) => !a.off);
+export const needsAi = () =>
+  answering() ? {} : { disabled: true, title: `${db.ais.length ? "Turn on" : "Add"} an AI model in Settings to use this` };
 export const newId = () => db.next++;
 
 let version = 0;

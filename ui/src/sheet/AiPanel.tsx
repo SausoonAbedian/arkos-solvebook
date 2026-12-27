@@ -5,7 +5,7 @@ import { Btn, Icon, Item, Plate, Sq, Stat, useGo } from "../look/ui";
 import { Words } from "../math/Formula";
 import { textFromTex } from "../math/tex";
 import type { Entry, Step } from "../model";
-import { db, needsAi } from "../store";
+import { answering, needsAi } from "../store";
 import { heard, situation, versionOf, type Told } from "../words";
 import { canCheckHere, checkHere, type Verdict } from "./check";
 import { StepBox } from "./Steps";
@@ -58,7 +58,13 @@ export function useAi({ e, set, next, similar }: { e: Entry; set: (f: (e: Entry)
   const checkIt = () => {
     const v = checkHere(e);
     if (v) return judged(v);
-    void run<Verdict>("Checking…", `${db.ais[0].name} reads your ${e.steps.length == 1 ? "step" : `${e.steps.length} steps`}.`, "check", "", judged);
+    void run<Verdict>(
+      "Checking…",
+      `${answering()?.name} reads your ${e.steps.length == 1 ? "step" : `${e.steps.length} steps`}.`,
+      "check",
+      "",
+      judged,
+    );
   };
   const hint = () => {
     const n = e.hints.length + 1;
@@ -77,7 +83,7 @@ export function useAi({ e, set, next, similar }: { e: Entry; set: (f: (e: Entry)
     );
   };
   const full = () => {
-    void run<{ steps: (Told & { why: string })[] }>("The full solution…", `${db.ais[0].name} works it out.`, "solve", "", (a) => {
+    void run<{ steps: (Told & { why: string })[] }>("The full solution…", `${answering()?.name} works it out.`, "solve", "", (a) => {
       if (!a.steps.length) return setMode({ m: "off", say: "It found nothing to solve here.", again: full });
       set((x) => {
         x.failed = true;
@@ -401,7 +407,7 @@ export function useAi({ e, set, next, similar }: { e: Entry; set: (f: (e: Entry)
           {empty ? "Write your first step. A hint helps you to begin." : "Check it whenever you like, finished or not."}
         </Stat>
         <div className="two2">
-          {checkBtn(db.ais.length || !canCheckHere(e) ? "Check with AI" : "Check it")}
+          {checkBtn(answering() || !canCheckHere(e) ? "Check with AI" : "Check it")}
           <Btn c="go" i="user-round-check" disabled={empty} onClick={() => setMode({ m: "me" })}>
             Check it myself
           </Btn>

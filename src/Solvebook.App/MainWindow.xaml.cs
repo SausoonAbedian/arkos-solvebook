@@ -110,6 +110,7 @@ public partial class MainWindow : Window
                 var set = args.Deserialize<SetArgs>(Json)!;
                 if (set.Do == "first") _ais.First(set.Id);
                 else if (set.Do == "delete") _ais.Delete(set.Id);
+                else if (set.Do is "on" or "off") _ais.Turn(set.Id, set.Do == "off");
                 else _ais.Use(set.Id, set.Model ?? "");
                 return _ais.All;
             case "testAi":

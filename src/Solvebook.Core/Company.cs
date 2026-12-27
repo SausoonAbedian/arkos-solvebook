@@ -67,7 +67,8 @@ public abstract class Company(HttpClient http, string address)
         var answer = heard is null ? Answer(await Send(request, key, r => Json(r, stop), stop)) : await Send(request, key, r => Hear(r, heard, stop), stop);
         try
         {
-            return JsonNode.Parse(answer) is JsonObject o ? o.ToJsonString() : throw new AiException("The AI's answer could not be read.");
+            // not every AI is held to the shape
+            return JsonNode.Parse(answer) is JsonObject o && task.Shape["properties"]!.AsObject().All(p => o.ContainsKey(p.Key)) ? o.ToJsonString() : throw new AiException("The AI's answer could not be read.");
         }
         catch (System.Text.Json.JsonException)
         {
@@ -181,6 +182,8 @@ public abstract class Company(HttpClient http, string address)
     private sealed class OpenAi(HttpClient http, string address, string name) : Company(http, address)
     {
         private static readonly string[] Other = ["audio", "realtime", "image", "transcribe", "tts", "search", "embedding", "moderation", "whisper", "dall-e", "sora", "codex", "instruct"];
+        /// <summary>DeepSeek knows no shapes, only JSON; there the shape is told in words.</summary>
+        private readonly bool _shapes = !new Uri(address).Host.EndsWith("deepseek.com", StringComparison.OrdinalIgnoreCase);
         public override string Name => name;
         protected override string ModelsPath => "models";
         protected override void Sign(HttpRequestMessage request, string key) => request.Headers.Authorization = new("Bearer", key);
@@ -192,7 +195,7 @@ public abstract class Company(HttpClient http, string address)
         {
             ["model"] = model,
             ["messages"] = new JsonArray(
-                new JsonObject { ["role"] = "system", ["content"] = task.Instructions },
+                new JsonObject { ["role"] = "system", ["content"] = _shapes ? task.Instructions : $"{task.Instructions}\n\nAnswer only with one JSON object that fits this JSON schema, every field in it:\n{task.Shape.ToJsonString()}" },
                 new JsonObject
                 {
                     ["role"] = "user",
@@ -200,7 +203,9 @@ public abstract class Company(HttpClient http, string address)
                         .. pictures.Select(p => (JsonNode)new JsonObject { ["type"] = "image_url", ["image_url"] = new JsonObject { ["url"] = $"data:{p.Type};base64,{p.Data}" } }),
                         new JsonObject { ["type"] = "text", ["text"] = text }]),
                 }),
-            ["response_format"] = new JsonObject { ["type"] = "json_schema", ["json_schema"] = new JsonObject { ["name"] = "answer", ["strict"] = true, ["schema"] = task.Shape.DeepClone() } },
+            ["response_format"] = _shapes
+                ? new JsonObject { ["type"] = "json_schema", ["json_schema"] = new JsonObject { ["name"] = "answer", ["strict"] = true, ["schema"] = task.Shape.DeepClone() } }
+                : new JsonObject { ["type"] = "json_object" },
         });
         protected override string Answer(JsonNode answer) => (string?)answer["choices"]?[0]?["finish_reason"] == "stop"
             ? (string?)answer["choices"]![0]!["message"]?["content"] ?? throw new AiException("The AI did not answer this.")

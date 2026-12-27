@@ -1,5 +1,5 @@
 /** The one door between the screens and the outside: storage, files and the AIs. The Windows app stands behind it; in a browser, a stand-in for working on the screens. */
-export type Ai = { id: string; name: string; tail: string; model: string; models: string[]; address?: string | null };
+export type Ai = { id: string; name: string; tail: string; model: string; models: string[]; address?: string | null; off?: boolean };
 export type Picture = { type: string; data: string };
 /** A piece of an answer while it comes: an AI begins (its name), its thoughts, or the answer itself. */
 export type Piece = { kind: "begin" | "think" | "text"; text: string };
@@ -9,7 +9,7 @@ export type Door = {
   ais(): Promise<Ai[]>;
   /** Tries the key first and keeps it only if it works. With an id it changes that AI; without a key only its name. */
   addAi(args: { key: string; address?: string; id?: string; name?: string }): Promise<Ai[]>;
-  setAi(args: { id: string; do: "first" | "delete" | "model"; model?: string }): Promise<Ai[]>;
+  setAi(args: { id: string; do: "first" | "delete" | "on" | "off" | "model"; model?: string }): Promise<Ai[]>;
   testAi(args: { id: string }): Promise<void>;
   /** Asks the first AI that answers. What comes back is JSON in the shape of the task. With watch, every piece is told to listen() before. */
   ask(args: { task: string; text: string; pictures?: Picture[]; watch?: boolean }): Promise<string>;
@@ -101,6 +101,7 @@ function browser(): Door {
           model: "stand-in",
           models: ["stand-in"],
           address,
+          off: was?.off,
         },
         i = l.findIndex((x) => x.id == id);
       if (i < 0) l.push(a);
@@ -112,6 +113,7 @@ function browser(): Door {
         i = l.findIndex((x) => x.id == id);
       if (what == "delete") l.splice(i, 1);
       else if (what == "first") l.unshift(...l.splice(i, 1));
+      else if (what == "on" || what == "off") l[i].off = what == "off";
       else l[i].model = model!;
       return keep(l);
     },

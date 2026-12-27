@@ -4,7 +4,7 @@ import { door, type Picture } from "../door";
 import { Btn, Icon, Sign, Stat, useGo } from "../look/ui";
 import { put } from "../model";
 import { StepBox } from "../sheet/Steps";
-import { change, db, newProblem, useDb } from "../store";
+import { answering, change, db, newProblem, useDb } from "../store";
 import { card, endOf, type Card, type Found } from "../words";
 import { Back, Fact, Framed, Side } from "./Bank";
 import { Level } from "./OneProblem";
@@ -241,7 +241,7 @@ export function FromFile() {
       side={
         <Side t="Arkos AI">
           <Stat c={busy ? "busy" : bad ? "no" : ""} t={busy ? "Reading…" : bad ? "That didn't work" : pdf ? "Which pages?" : "It reads your file"}>
-            {bad || busy || (pdf ? `Only these are sent to ${db.ais[0].name}.` : "Figures are drawn again with the app's own tools.")}
+            {bad || busy || (pdf ? `Only these are sent to ${answering()?.name}.` : "Figures are drawn again with the app's own tools.")}
           </Stat>
           {busy && <Btn onClick={() => void door.stop()}>Stop</Btn>}
         </Side>

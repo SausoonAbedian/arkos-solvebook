@@ -486,3 +486,11 @@ body:not(.small) .onep .ai .plate {
 .its.busy .outline.off .made :is(.step, .lvl) {
   opacity: 1;
 }
+/* an AI that is turned off: only the way to turn it on, and its menu, stay clear */
+.mod.off > :is(.mt, .mkey),
+.mod.off > .selw > .btn {
+  opacity: 0.45;
+}
+.mod > .onoff {
+  min-width: 96px;
+}

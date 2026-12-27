@@ -155,12 +155,13 @@ export function Settings() {
     [menu, setMenu] = useState<string | null>(null),
     [form, setForm] = useState<string | null>(null),
     [test, setTest] = useState<{ id: string; say: string } | null>(null),
-    file = useRef<HTMLInputElement>(null);
+    file = useRef<HTMLInputElement>(null),
+    on = ais.filter((a) => !a.off);
   const keep = (l: Ai[]) => {
     change(() => (db.ais = l));
     setForm(null);
   };
-  const act = async (id: string, what: "first" | "delete" | "model", model?: string) => {
+  const act = async (id: string, what: "first" | "delete" | "on" | "off" | "model", model?: string) => {
     setMenu(null);
     try {
       keep(await door.setAi({ id, do: what, ...(model ? { model } : {}) }));
@@ -187,23 +188,27 @@ export function Settings() {
               </div>
               <Panel t="AI">
                 <div className="mods">
-                  {ais.map((a, i) =>
-                    form == a.id ? (
+                  {ais.map((a, i) => {
+                    const n = on.indexOf(a);
+                    return form == a.id ? (
                       <div className="mod form" key={a.id}>
                         <KeyForm was={a} go="Save" cancel={() => setForm(null)} done={keep} />
                       </div>
                     ) : (
-                      <div className="mod" key={a.id} style={{ zIndex: menu == a.id ? 5 : undefined }}>
-                        {ais.length > 1 && <span className="mno">{i + 1}</span>}
+                      <div className={`mod ${a.off ? "off" : ""}`} key={a.id} style={{ zIndex: menu == a.id ? 5 : undefined }}>
+                        {ais.length > 1 && <span className="mno">{a.off ? "" : n + 1}</span>}
                         <div className="mt">
                           <b>{a.name}</b>
-                          <small>{test?.id == a.id ? test.say : i ? `Steps in when ${ais[i - 1].name} fails` : "Answers now"}</small>
+                          <small>{test?.id == a.id ? test.say : a.off ? "Off" : n ? `Steps in when ${on[n - 1].name} fails` : "Answers now"}</small>
                         </div>
                         <span className="mkey">
                           <Icon k="key-round" />
                           ••••&thinsp;{a.tail}
                         </span>
                         <Choice v={a.model} of={a.models.map((m) => [m, m])} set={(m) => act(a.id, "model", m)} />
+                        <Btn c="quiet onoff" aria-label={`Turn ${a.name} ${a.off ? "on" : "off"}`} onClick={() => act(a.id, a.off ? "on" : "off")}>
+                          Turn {a.off ? "on" : "off"}
+                        </Btn>
                         <span style={{ position: "relative" }}>
                           <Sq
                             c="quiet"
@@ -233,8 +238,8 @@ export function Settings() {
                           )}
                         </span>
                       </div>
-                    ),
-                  )}
+                    );
+                  })}
                   {form == "new" ? (
                     <div className="mod form">
                       <KeyForm go="Connect" cancel={() => setForm(null)} done={keep} />

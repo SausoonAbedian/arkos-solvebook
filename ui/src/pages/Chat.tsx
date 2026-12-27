@@ -5,7 +5,7 @@ import { crestP } from "../look/drawings.js";
 import { Btn, Head, Icon, Pie, Sign, Sq, useGo, type Page } from "../look/ui";
 import { Words } from "../math/Formula";
 import { textFromTex } from "../math/tex";
-import { db, needsAi } from "../store";
+import { answering, needsAi } from "../store";
 import { Back } from "./Bank";
 
 /** One version of what is made. out: what was unticked, fresh: what came with this version. */
@@ -154,7 +154,7 @@ export function Chat<T, A extends { say: string }>({ of }: { of: Kind<T, A> }) {
     const from = Date.now();
     let till = 0;
     const took = () => Math.max(1, Math.round(((till || Date.now()) - from) / 1000)),
-      l = { who: db.ais[0]?.name ?? "AI", thought: "", text: "" };
+      l = { who: answering()?.name ?? "AI", thought: "", text: "" };
     let drawing = 0;
     setTalk([...talk, { me: say || `Take over “${doc!.name}”.` }]);
     setWish("");

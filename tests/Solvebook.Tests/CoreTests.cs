@@ -132,6 +132,19 @@ public sealed class CoreTests : IDisposable
         var body = JsonNode.Parse(web.Sent[^1].Body)!;
         Assert.Equal("json_schema", (string?)body["output_config"]!["format"]!["type"]);
         Assert.Equal(["image", "text"], body["messages"]![0]!["content"]!.AsArray().Select(c => (string?)c!["type"]));
+        // one that is turned off is not asked, also not when another one fails, and it stays off with a new key
+        var second = list.All[1].Id;
+        list.Turn(second, true);
+        await list.Add("sk-ant-key-3", null, second, Now);
+        list = List(web);
+        Assert.Equal([false, true], list.All.Select(a => a.Off));
+        web.Sent.Clear();
+        await Assert.ThrowsAsync<AiException>(() => list.Ask("hint", "2x = 4", [], Now));
+        Assert.Single(web.Sent);
+        list.Turn(list.All[0].Id, true);
+        Assert.StartsWith("Turn on", (await Assert.ThrowsAsync<AiException>(() => list.Ask("hint", "2x = 4", [], Now))).Message, StringComparison.Ordinal);
+        list.Turn(second, false);
+        await list.Ask("hint", "2x = 4", [], Now);
         list.Delete(list.All[0].Id);
         list.Delete(list.All[0].Id);
         Assert.Empty(List(web).All);
@@ -167,12 +180,32 @@ public sealed class CoreTests : IDisposable
         var list = List(web);
         await list.Add(key, address, null, Now);
         List<Piece> heard = [];
-        Assert.Equal("Hi", (string?)JsonNode.Parse(await list.Ask("curriculum", "x", [], Now, heard.Add))!["say"]);
+        Assert.Equal("Hi", (string?)JsonNode.Parse(await list.Ask("hint", "x", [], Now, heard.Add))!["say"]);
         Assert.Equal(["begin", "think", "text", "text"], heard.Select(p => p.Kind));
         Assert.Equal("Hm. ", heard[1].Text);
         // what breaks off is not an answer
         var half = List(new Web((r, _) => (HttpStatusCode.OK, r.Method == HttpMethod.Get ? models : string.Join('\n', stream.Split('\n').Where(l => !l.Contains("stop", StringComparison.OrdinalIgnoreCase))))));
-        await Assert.ThrowsAsync<AiException>(() => half.Ask("curriculum", "x", [], Now, heard.Add));
+        await Assert.ThrowsAsync<AiException>(() => half.Ask("hint", "x", [], Now, heard.Add));
+    }
+
+    [Fact]
+    public async Task DeepSeek_is_asked_in_the_only_way_it_accepts()
+    {
+        // it knows no json_schema, and wants the word JSON and the shape in the instructions
+        var said = """{"say":"Look at x."}""";
+        var web = new Web((r, body) => r.Method == HttpMethod.Get ? (HttpStatusCode.OK, """{"data":[{"id":"deepseek-flash"}]}""")
+            : body.Contains("json_schema", StringComparison.Ordinal) ? (HttpStatusCode.BadRequest, """{"error":{"message":"This response_format type is unavailable now"}}""")
+            : (HttpStatusCode.OK, new JsonObject { ["choices"] = new JsonArray(new JsonObject { ["finish_reason"] = "stop", ["message"] = new JsonObject { ["content"] = said } }) }.ToJsonString()));
+        var list = List(web);
+        await list.Add("sk-deepseek-key", "https://api.deepseek.com", null, Now);
+        Assert.Equal("Look at x.", (string?)JsonNode.Parse(await list.Ask("hint", "2x = 4", [], Now))!["say"]);
+        var body = JsonNode.Parse(web.Sent[^1].Body)!;
+        Assert.Equal("json_object", (string?)body["response_format"]!["type"]);
+        Assert.Contains("JSON", (string?)body["messages"]![0]!["content"], StringComparison.Ordinal);
+        Assert.Contains("\"say\"", (string?)body["messages"]![0]!["content"], StringComparison.Ordinal);
+        // nothing makes it keep to the shape, so an answer in another shape is not used
+        said = """{"hint":"Look at x."}""";
+        await Assert.ThrowsAsync<AiException>(() => list.Ask("hint", "2x = 4", [], Now));
     }
 
     [Theory]
