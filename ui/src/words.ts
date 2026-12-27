@@ -75,4 +75,26 @@ export function heard(t: Told, ai = false): Step {
     : { id, k: "text", row: textFromTex(t.body), ...more };
 }
 export const endOf = (s: string): Row => (s.trim() ? fromTex(s.replace(/^\$+|\$+$/g, "")) : []);
+export type Found = { name: string; level: number; steps: Told[]; end: string };
+export type Card = { t: string; d: 1 | 2 | 3; steps: Step[]; end: string; no?: number };
+export const card = (f: Found): Card => ({
+  t: f.name.trim() || "A problem",
+  d: Math.min(3, Math.max(1, Math.round(f.level) || 2)) as 1 | 2 | 3,
+  steps: f.steps.map((s) => heard(s)),
+  end: f.end,
+});
+export type Answer = { say: string; problems: (Partial<Found> & { old?: number })[] };
+const sound = (s: Told) => typeof s.kind == "string" && typeof s.body == "string" && (s.shapes ?? []).every((x) => Array.isArray(x.points));
+/** The problems of an answer. One that stays as it is comes only as its number in the list now. */
+export function readProblems(a: Partial<Answer>, now: Found[], half: boolean): Found[] {
+  const l = a.problems ?? [];
+  return l.flatMap((p, i) => {
+    const writing = half && a.say == null && i == l.length - 1,
+      // the last step can still be half a formula
+      steps = (p.steps ?? []).slice(0, writing ? -1 : undefined).filter(sound);
+    if (p.old && !p.steps?.length) return now[p.old - 1] ?? [];
+    return steps.length || (writing && p.name) ? [{ name: p.name ?? "", level: p.level ?? 2, end: p.end ?? "", steps }] : [];
+  });
+}
+
 export const versionOf = (no: number | null, v: number) => (no == null ? null : (db.problems.get(no)?.vers[v] ?? null));

@@ -1,36 +1,25 @@
 import { useRef, useState } from "react";
 import { ask, stopped } from "../ask";
 import { door, type Picture } from "../door";
-import { Btn, Choice, Icon, Sign, Stat, useGo } from "../look/ui";
-import { put, type Step } from "../model";
+import { Btn, Icon, Sign, Stat, useGo } from "../look/ui";
+import { put } from "../model";
 import { StepBox } from "../sheet/Steps";
 import { change, db, newProblem, useDb } from "../store";
-import { endOf, heard, tell as said, type Told } from "../words";
+import { card, endOf, type Card, type Found } from "../words";
 import { Back, Fact, Framed, Side } from "./Bank";
 import { Level } from "./OneProblem";
 import { Places } from "./Places";
-import { LEVEL } from "../find";
 
-type Found = { name: string; level: number; steps: Told[]; end: string };
-type Card = { t: string; d: 1 | 2 | 3; steps: Step[]; end: string; no?: number };
-const card = (f: Found): Card => ({
-  t: f.name.trim() || "A problem",
-  d: Math.min(3, Math.max(1, Math.round(f.level) || 2)) as 1 | 2 | 3,
-  steps: f.steps.map((s) => heard(s)),
-  end: f.end,
-});
 const problems = async (text: string, pictures: Picture[] = []) =>
   (await ask<{ problems: Found[] }>("problems", text, pictures)).problems.filter((p) => p.steps.length).map(card);
 
 /** What AI made or found, to be looked at one by one. Only what is accepted goes into the bank. */
-function Cards({ first, src, back, again }: { first: Card[]; src: string; back: () => void; again?: (c: Card) => Promise<Card[]> }) {
+function Cards({ first, src, back }: { first: Card[]; src: string; back: () => void }) {
   useDb();
   const go = useGo(),
     [l, setL] = useState(first),
     [cur, setCur] = useState<number[]>([]),
     [own, setOwn] = useState<number[]>([]),
-    [busy, setBusy] = useState(-1),
-    [bad, setBad] = useState(""),
     n = l.filter((c) => c.no).length;
   const accept = (which: Card[]) =>
     change(() => {
@@ -52,17 +41,6 @@ function Cards({ first, src, back, again }: { first: Card[]; src: string; back: 
       out(db.groups);
       setL(l.map((x) => (x == c ? { ...c, no: undefined } : x)));
     });
-  const another = async (c: Card, i: number) => {
-    setBusy(i);
-    setBad("");
-    try {
-      const [x] = await again!(c);
-      if (x) setL((l) => l.map((y) => (y == c ? x : y)));
-    } catch (e) {
-      if (!stopped(e)) setBad((e as Error).message);
-    }
-    setBusy(-1);
-  };
   return (
     <Framed
       top={
@@ -82,7 +60,6 @@ function Cards({ first, src, back, again }: { first: Card[]; src: string; back: 
           <Stat c="on" t={`${l.length} ${l.length == 1 ? "problem" : "problems"} found`}>
             Only what you accept goes into the bank.
           </Stat>
-          {bad && <p role="alert">{bad}</p>}
           <Places {...{ cur, own, setCur, setOwn }} />
           <div className="end2">
             {n < l.length ? (
@@ -130,11 +107,6 @@ function Cards({ first, src, back, again }: { first: Card[]; src: string; back: 
                   <Btn c="go" i="check" onClick={() => accept([c])}>
                     Accept
                   </Btn>
-                  {again && (
-                    <Btn i="refresh-cw" disabled={busy >= 0} onClick={() => void another(c, i)}>
-                      {busy == i ? "Making it…" : "Make another"}
-                    </Btn>
-                  )}
                   <Btn c="quiet" i="x" onClick={() => setL(l.filter((x) => x != c))}>
                     Remove
                   </Btn>
@@ -144,85 +116,6 @@ function Cards({ first, src, back, again }: { first: Card[]; src: string; back: 
           </div>
         </article>
       ))}
-    </Framed>
-  );
-}
-
-const IDEAS = ["A word problem with money", "Five quick ones about percent", "Right triangles where one side is missing, whole numbers only"];
-export function AskAi() {
-  const [wish, setWish] = useState(""),
-    [n, setN] = useState(3),
-    [d, setD] = useState(2),
-    [busy, setBusy] = useState(false),
-    [bad, setBad] = useState(""),
-    [found, setFound] = useState<Card[] | null>(null);
-  const want = (k: number) =>
-    `Make ${k} ${k == 1 ? "problem" : "problems"}, difficulty ${LEVEL[d].toLowerCase()}. What they should be about: ${wish}`;
-  const make = async () => {
-    setBusy(true);
-    setBad("");
-    try {
-      setFound(await problems(want(n)));
-    } catch (e) {
-      if (!stopped(e)) setBad((e as Error).message);
-    }
-    setBusy(false);
-  };
-  if (found)
-    return (
-      <Cards
-        first={found}
-        src="Made by AI"
-        back={() => setFound(null)}
-        again={(c) => problems(`${want(1)}\nMake it different from this one:\n${said(c.steps)}`)}
-      />
-    );
-  return (
-    <Framed
-      busy={busy}
-      top={
-        <>
-          <Back />
-          <span className="plate">New problems from AI</span>
-          <span className="rule" />
-        </>
-      }
-      side={
-        <Side t="Arkos AI">
-          <Stat c={busy ? "busy" : bad ? "no" : ""} t={busy ? "Making them…" : "What should they be about?"}>
-            {bad || (busy ? "This can take a minute." : "Say it in your own words.")}
-          </Stat>
-          {busy && <Btn onClick={() => void door.stop()}>Stop</Btn>}
-        </Side>
-      }
-    >
-      <div className="solo tall">
-        <div className="ask">
-          <textarea
-            rows={3}
-            autoFocus
-            aria-label="Describe the problems"
-            placeholder="Right triangles where one side is missing. Whole numbers only, and the last one harder than the others."
-            value={wish}
-            onChange={(e) => setWish(e.target.value)}
-          />
-          <div className="askb">
-            <Choice v={n} set={setN} of={[1, 2, 3, 5, 8].map((x) => [x, x == 1 ? "1 problem" : `${x} problems`])} />
-            <Choice v={d} set={setD} of={[1, 2, 3].map((x) => [x, LEVEL[x]])} />
-            <Btn c="pri" disabled={!wish.trim() || busy} onClick={() => void make()}>
-              Make them
-              <Icon k="arrow-right" />
-            </Btn>
-          </div>
-        </div>
-        <div className="ideas">
-          {IDEAS.map((t) => (
-            <button key={t} className="chip" onClick={() => setWish(t)}>
-              {t}
-            </button>
-          ))}
-        </div>
-      </div>
     </Framed>
   );
 }

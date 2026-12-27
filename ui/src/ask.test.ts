@@ -1,30 +1,30 @@
 import { expect, test } from "vitest";
 import { soFar } from "./ask";
 
+const whole = {
+  name: "Fractions",
+  groups: [
+    { depth: 0, name: 'Week 1: "Halves" {a}' },
+    { name: "[Quarters]", depth: 1, steps: [{ body: "\\frac{1}{2} \u0531", points: [1.5, -2] }] },
+  ],
+  say: 'Two weeks, "Ա" 😀 and\nmore.',
+};
 test("an answer can be read while it is still being written", () => {
-  const whole = JSON.stringify({
-    say: 'Two weeks, "Ա" and\nmore.',
-    name: "Fractions",
-    groups: [
-      { depth: 0, name: 'Week 1: "Halves" {a}' },
-      { name: "Quarters", depth: 1 },
-    ],
-  });
-  expect(soFar("")).toEqual({ say: "", groups: [] });
-  expect(soFar('{"say":"Two we')).toEqual({ say: "Two we", groups: [] });
+  expect(soFar("")).toEqual({});
+  expect(soFar("Here it is")).toEqual({});
+  expect(soFar('{"say":"Two we')).toEqual({ say: "Two we" });
   // cut in the middle of a sign that is written with several letters
-  expect(soFar('{"say":"Two \\u05').say).toBe("Two ");
-  expect(soFar('{"say":"Two \\').say).toBe("Two ");
-  expect(soFar(whole)).toEqual({ say: 'Two weeks, "Ա" and\nmore.', groups: JSON.parse(whole).groups });
-  expect(soFar(whole.slice(0, -4)).groups.length).toBe(1);
+  expect(soFar('{"say":"Two \\u05')).toEqual({ say: "Two " });
+  expect(soFar('{"say":"Two \\')).toEqual({ say: "Two " });
+  expect(soFar('{"a":[1,2],"sa')).toEqual({ a: [1, 2] });
+  const t = JSON.stringify(whole);
+  expect(soFar(t)).toEqual(whole);
   // however far it is, reading it never fails and never shows less than before
   let n = 0;
-  for (let i = 0; i <= whole.length; i++) {
-    const s = soFar(whole.slice(0, i));
-    expect(s.say.length + s.groups.length).toBeGreaterThanOrEqual(n);
-    n = s.say.length + s.groups.length;
+  for (let i = 1; i <= t.length; i++) {
+    const s = soFar<typeof whole>(t.slice(0, i)),
+      now = (s.name ?? "").length + (s.groups ?? []).map((g) => 1 + (g.name ?? "").length).reduce((a, b) => a + b, 0) + (s.say ?? "").length;
+    expect(now).toBeGreaterThanOrEqual(n);
+    n = now;
   }
-});
-test("the words may stand before or after the list", () => {
-  expect(soFar('{"name":"F","groups":[{"name":"A","depth":0}],"say":"It is d')).toEqual({ say: "It is d", groups: [{ name: "A", depth: 0 }] });
 });

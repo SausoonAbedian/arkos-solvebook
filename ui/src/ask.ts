@@ -15,26 +15,30 @@ export async function askAloud<T>(task: string, text: string, heard: (p: Piece) 
 }
 export const stopped = (e: unknown) => (e as Error).message == "STOPPED";
 
-const words = (s: string): string => {
-  try {
-    return JSON.parse(`"${s}"`);
-  } catch {
-    return "";
+/** What can already be read of an answer whose JSON is still being written: it is closed where it ends, or a little before. */
+export function soFar<A>(all: string): Partial<A> {
+  const t = all.slice(Math.max(0, all.indexOf("{"))),
+    // what would have to follow the first n letters
+    ends = [""];
+  let open = "",
+    inside = false,
+    slash = false;
+  for (const c of t) {
+    if (slash) slash = false;
+    else if (inside) {
+      if (c == "\\") slash = true;
+      else if (c == '"') inside = false;
+    } else if (c == '"') inside = true;
+    else if (c == "{" || c == "[") open = (c == "{" ? "}" : "]") + open;
+    else if (c == "}" || c == "]") open = open.slice(1);
+    for (let i = 0; i < c.length; i++) ends.push((inside ? '"' : "") + open);
   }
-};
-/** What can already be read of a curriculum whose JSON is still being written: the words, and every group that is complete. */
-export function soFar(t: string): { say: string; groups: { name: string; depth: number }[] } {
-  const say = /"say"\s*:\s*"((?:[^"\\]|\\u[\da-f]{4}|\\[^u])*)/i.exec(t);
-  return {
-    say: words(say?.[1] ?? ""),
-    // the innermost braces that are closed; a brace inside a name doesn't count
-    groups: [...t.matchAll(/\{(?:[^{}"]|"(?:[^"\\]|\\.)*")*\}/g)].flatMap(([g]) => {
-      try {
-        const { name, depth } = JSON.parse(g);
-        return typeof name == "string" && typeof depth == "number" ? [{ name, depth }] : [];
-      } catch {
-        return [];
-      }
-    }),
-  };
+  // no name of a field is longer than this
+  for (let n = t.length; n > 0 && n > t.length - 40; n--)
+    try {
+      return JSON.parse(t.slice(0, n) + ends[n]);
+    } catch {
+      // a little shorter, then
+    }
+  return {};
 }

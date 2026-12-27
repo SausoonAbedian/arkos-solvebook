@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
-import { describe, heard, situation } from "./words";
+import { soFar } from "./ask";
+import { describe, heard, readProblems, situation } from "./words";
 
 test("what an AI draws and writes becomes steps, and nonsense is left out", () => {
   const s = heard({
@@ -22,4 +23,30 @@ test("a question to an AI holds the problem, the steps with their numbers, and t
   expect(situation({ at: "", steps: [heard({ kind: "text", body: "Solve it." })], end: ["2"] }, steps)).toBe(
     "PROBLEM\n1. text: Solve it.\nIts known result: 2\n\nSOLUTION SO FAR\n1. formula: 2x=4\n2. text: So $x$ is 2.",
   );
+});
+
+const p = (name: string, ...bodies: string[]) => ({ name, level: 2, end: "4", steps: bodies.map((body) => ({ kind: "text", body, shapes: [] })) }),
+  now = [p("A", "a"), p("B", "b")],
+  stays = (old: number) => ({ old, name: "", level: 0, end: "", steps: [] });
+
+test("a problem that stays comes only as its number, and is taken over whole", () => {
+  const l = readProblems(
+    { say: "", problems: [stays(2), { old: 0, ...p("C", "c") }, { old: 1, ...p("A", "easier") }, stays(7), stays(0)] },
+    now,
+    false,
+  );
+  // the one that was written although it has a number is a changed one; numbers and problems that don't exist are left out
+  expect(l).toEqual([now[1], p("C", "c"), p("A", "easier")]);
+  expect(l[0]).toBe(now[1]);
+});
+test("what is still being written never breaks the page, and nothing half is shown as a step", () => {
+  const a = { problems: [stays(1), { old: 0, ...p("C", "one", "two") }], say: "Done." },
+    t = JSON.stringify(a);
+  for (let i = 0; i <= t.length; i++)
+    for (const f of readProblems(soFar<typeof a>(t.slice(0, i)), now, true)) for (const s of f.steps) expect(["a", "one", "two"]).toContain(s.body);
+  expect(readProblems(a, now, true)[1].steps.length).toBe(2);
+});
+test("a step without its words is left out", () => {
+  const bad = { name: "D", level: 1, end: "", steps: [{ kind: "text" }, { kind: "figure", body: "", shapes: [{ type: "line", name: "" }] }] };
+  expect(readProblems({ say: "", problems: [bad as never] }, [], false)).toEqual([]);
 });

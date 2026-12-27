@@ -2096,15 +2096,6 @@
 .light .reads b {
   color: var(--ink);
 }
-.light .ideas .chip {
-  background: var(--up);
-  color: var(--text);
-  border-color: var(--line2);
-}
-.light .ideas .chip:hover {
-  border-color: var(--line3);
-  color: var(--ink);
-}
 .light .pages {
   background: var(--soft);
   border-color: var(--line);

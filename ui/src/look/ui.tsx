@@ -5,9 +5,9 @@ import { INK, arrowP, crestP, folderP, headingPic, icon, kit, nameP, pieP, signP
 
 /** Where one can be in the app. */
 export type Page =
-  | { p: "home" | "sheets" | "progress" | "settings" | "ask" | "file" | "curai" }
+  | { p: "home" | "sheets" | "progress" | "settings" | "file" | "curai" }
   | { p: "sheet"; id: number; save?: boolean }
-  | { p: "bank" | "curs"; at?: number }
+  | { p: "bank" | "curs" | "ask"; at?: number }
   | { p: "problem"; no: number; from: Page }
   | { p: "edit"; no: number | null; from: Page; own?: number; cur?: number };
 export const Go = createContext<(p: Page) => void>(() => {});

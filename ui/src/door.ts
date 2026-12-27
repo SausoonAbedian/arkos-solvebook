@@ -73,6 +73,7 @@ function browser(): Door {
     hint: { say: "Look at the numbers you know. Which one is missing?" },
     solve: { steps: [{ kind: "formula", body: "x = \\frac{6}{4}", why: "Divide both sides by 4." }, { kind: "formula", body: "x = 1.5", why: "Work it out." }] }, // prettier-ignore
     problems: { problems: [1, 2, 3].map((i) => ({ name: `Missing side ${i}`, level: 2, steps: [{ kind: "text", body: `A right triangle has legs of ${3 * i} cm and ${4 * i} cm. How long is its third side?` }], end: `${5 * i}` })) }, // prettier-ignore
+    making: { problems: [3, 6, 9].map((a, i) => ({ old: 0, name: `Missing side ${i + 1}`, level: Math.min(3, i + 1), end: `x = ${(a / 3) * 5}`, steps: [{ kind: "text", body: `A right triangle has legs of $${a}$ cm and $${(a / 3) * 4}$ cm. How long is its third side?`, shapes: [] }, i ? { kind: "formula", body: `x = \\sqrt{${a}^2 + ${(a / 3) * 4}^2}`, shapes: [] } : { kind: "figure", body: "", shapes: [{ type: "polygon", points: [1, 1, 1, 4, 5, 4], name: "" }, { type: "right_angle", points: [1, 4, 1, 1, 5, 4], name: "" }, { type: "label", points: [0.3, 2.6], name: "3 cm" }, { type: "label", points: [2.6, 4.7], name: "4 cm" }] }] })), say: "3 problems created: 1 easy, 1 medium, 1 hard." }, // prettier-ignore
     curriculum: { say: "Curriculum created: 2 of 5 weeks, 3 lessons. Weeks 3 to 5 are not written yet.", name: "Five weeks of fractions", groups: [["Week 1: What a fraction is", 0], ["Halves, quarters and more", 1], ["Which one is bigger?", 1], ["Week 2: Adding", 0], ["The same bottom number", 1]].map(([name, depth]) => ({ name, depth })) }, // prettier-ignore
   };
   return {
@@ -116,12 +117,19 @@ function browser(): Door {
     },
     testAi: () => wait(400).then(() => {}),
     ask: async ({ task, text, watch }) => {
-      const a = structuredClone(SAY[task]) as { say: string; groups: { name: string; depth: number }[] },
+      const a = structuredClone(SAY[task]) as { say: string; groups: { name: string; depth: number }[]; problems: object[] },
         id = ++asked;
       if (task == "curriculum" && text.endsWith("?")) a.say = "Halves can be seen: an apple cut into two equal parts.";
       else if (task == "curriculum" && text.includes("The curriculum now")) {
         a.say = "1 test added at the end.";
         a.groups.push({ name: "Week 3: A small test", depth: 0 });
+      }
+      if (task == "making" && text.endsWith("?")) Object.assign(a, { say: "The longest side lies across from the right angle.", problems: [] });
+      else if (task == "making" && text.includes("The problems now")) {
+        a.say = "Problem 2 made easier.";
+        a.problems = a.problems.map((p, i) =>
+          i == 1 ? { ...p, level: 1, name: "Missing side, small numbers" } : { old: i + 1, name: "", level: 0, end: "", steps: [] },
+        );
       }
       const t = JSON.stringify(a);
       if (!watch) return wait(900).then(() => t);

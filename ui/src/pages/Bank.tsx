@@ -446,7 +446,7 @@ export function Bank({ at = TOP }: { at?: number }) {
       "On a sheet, with every tool",
       () => go({ p: "edit", no: null, from: { p: "bank", at: v.at }, own: v.at == TOP ? undefined : v.at }),
     ],
-    ["make", "green", "Ask AI", "Say what to practice", () => go({ p: "ask" }), "ai"],
+    ["make", "green", "Problems from AI", "Write a command, or add a document", () => go({ p: "ask", at: v.at }), "ai"],
     ["open", "orange", "From a file", "A picture, PDF, Word or LaTeX", () => go({ p: "file" }), "ai"],
   ];
   return (

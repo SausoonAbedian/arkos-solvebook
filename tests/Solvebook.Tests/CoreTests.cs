@@ -187,7 +187,7 @@ public sealed class CoreTests : IDisposable
     }
 
     [Theory]
-    [InlineData("check"), InlineData("hint"), InlineData("solve"), InlineData("problems"), InlineData("curriculum")]
+    [InlineData("check"), InlineData("hint"), InlineData("solve"), InlineData("problems"), InlineData("making"), InlineData("curriculum")]
     public void Every_shape_is_closed_all_the_way_down(string task)
     {
         static void Look(JsonNode? n)

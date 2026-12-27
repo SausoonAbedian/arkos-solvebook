@@ -458,3 +458,31 @@ body:not(.small) .onep .ai .plate {
 .tr.fresh small {
   color: var(--blue);
 }
+/* a problem in the conversation: its name with the tick, and below it what the learner sees */
+.made {
+  display: block;
+  padding-bottom: 14px;
+}
+.made .tr {
+  --d: 0;
+}
+.made .tr .lvl {
+  margin-left: auto;
+}
+.made .tg {
+  margin-left: 0;
+}
+/* nothing is numbered here: the text stands under the name */
+.made .step {
+  grid-template-columns: minmax(0, 1fr);
+}
+.made :is(.idx, .end) {
+  display: none;
+}
+.outline.off .made :is(.step, .lvl),
+.made.out :is(.step, .lvl) {
+  opacity: 0.5;
+}
+.its.busy .outline.off .made :is(.step, .lvl) {
+  opacity: 1;
+}
