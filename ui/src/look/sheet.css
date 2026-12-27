@@ -954,6 +954,7 @@ hr.thin {
 }
 .root {
   display: inline-flex;
+  vertical-align: middle;
   align-items: stretch;
   position: relative;
 }
@@ -1003,6 +1004,7 @@ hr.thin {
 }
 .brkd {
   display: inline-flex;
+  vertical-align: middle;
   align-items: stretch;
   gap: 0.12em;
 }

@@ -85,6 +85,7 @@ export function Formula({ row, e, path = [] }: { row: Row; e?: Editing; path?: P
 }
 function One({ p, e, path }: { p: Piece; e?: Editing; path: Path }) {
   const F = (row: Row, ...k: Path) => <Formula row={row} e={e} path={[...path, ...k]} />;
+  if (p == " ") return <>&nbsp;</>;
   if (typeof p == "string") return p.length > 1 ? <>{p}&thinsp;</> : "=+−×÷<>≤≥≈≠±→⇒⇔·".includes(p) ? <span style={{ margin: "0 .18em" }}><Glyph c={p} /></span> : <Glyph c={p} />; // prettier-ignore
   if (p.k == "m") return <span className="m">{F(p.a, "a")}</span>;
   if (p.k == "frac")

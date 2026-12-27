@@ -2,7 +2,7 @@ import type { Row } from "./math/row";
 import { fromTex, textFromTex, textToTex, toTex } from "./math/tex";
 import type { Problem, Step } from "./model";
 import type { Ari } from "./sheet/ari";
-import { arcEnd, newFig, show, type Inst, type Item, type P } from "./sheet/geo";
+import { arcEnd, newFig, show, sweep, type Inst, type Item, type P } from "./sheet/geo";
 import { db, newId } from "./store";
 
 const at = (p: P) => `(${show(p[0])}, ${show(p[1])})`;
@@ -59,6 +59,8 @@ const KIND: Record<string, [Item["t"], number]> = {
   polygon: ["poly", 3],
   circle: ["circ", 2],
   right_angle: ["right", 3],
+  angle: ["ang", 3],
+  vector: ["vec", 2],
   point: ["pt", 1],
   label: ["lab", 1],
 };
@@ -71,11 +73,14 @@ export function heard(t: Told, ai = false): Step {
       const k = KIND[s.type],
         p = Array.from({ length: Math.floor(s.points.length / 2) }, (_, i): P => [s.points[2 * i], s.points[2 * i + 1]]);
       if (!k || p.length < k[1] || p.flat().some((v) => !Number.isFinite(v) || Math.abs(v) > 100)) continue;
+      // the angle inside is meant, whichever side comes first; the name of a polygon is one letter for every corner
+      if (k[0] == "ang" && sweep(p[0], p[1], p[2]) > 180) [p[1], p[2]] = [p[2], p[1]];
+      const n = k[0] == "poly" && [...(s.name ?? "")].length != p.length ? "" : s.name;
       fig.items.push({
         id: fig.next++,
         t: k[0],
         p: k[0] == "poly" ? p.slice(0, 40) : p.slice(0, k[1]),
-        ...(s.name ? { n: s.name.slice(0, 60) } : {}),
+        ...(n ? { n: n.slice(0, 60) } : {}),
       });
     }
     return { k: "geo", fig, id, ...more };

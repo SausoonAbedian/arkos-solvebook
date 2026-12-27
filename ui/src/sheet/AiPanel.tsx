@@ -35,7 +35,11 @@ export function useAi({ e, set, next, similar }: { e: Entry; set: (f: (e: Entry)
   }, []);
   const over = e.state < 3 && !(mode.m == "right" || mode.m == "full" || mode.m == "meno"),
     text = situation(versionOf(e.no, e.v), e.steps),
-    empty = !e.steps.length;
+    empty = !e.steps.length,
+    now = useRef(text);
+  now.current = text;
+  // a verdict is about what was read; when the work changes, it says nothing any more
+  useEffect(() => setMode((m) => (["right", "sofar", "wrong"].includes(m.m) ? { m: "before" } : m)), [text]);
 
   /** Asks, and shows what came back, unless one has gone elsewhere in between. */
   async function run<T>(t: string, s: string, task: string, more: string, then: (a: T) => void) {
@@ -63,7 +67,7 @@ export function useAi({ e, set, next, similar }: { e: Entry; set: (f: (e: Entry)
       `${answering()?.name} reads your ${e.steps.length == 1 ? "step" : `${e.steps.length} steps`}.`,
       "check",
       "",
-      judged,
+      (v) => (now.current == text ? judged(v) : setMode({ m: "before" })),
     );
   };
   const hint = () => {

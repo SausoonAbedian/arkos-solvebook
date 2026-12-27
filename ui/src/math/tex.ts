@@ -27,6 +27,7 @@ const TEXT: Record<string, string> = {
 
 const side = (c: string) => (c == "{" || c == "}" ? "\\" + c : c || ".");
 function one(p: Piece): string {
+  if (p == " ") return "\\;";
   if (typeof p == "string") return WORDS.includes(p) ? `\\${p} ` : SIGNS[p] ? SIGNS[p] + (/[a-z]$/i.test(SIGNS[p]) ? " " : "") : p;
   if (p.k == "frac") return `\\frac{${toTex(p.a)}}{${toTex(p.b)}}`;
   if (p.k == "root") return `\\sqrt${p.n ? `[${toTex(p.n)}]` : ""}{${toTex(p.a)}}`;
@@ -51,7 +52,8 @@ const CLOSE: Record<string, string> = { "(": ")", "[": "]", "{": "}", "|": "|" }
 
 /** Reads the LaTeX of a formula, as an AI writes it. What it doesn't know is kept as letters, so nothing is lost silently. */
 export function fromTex(source: string): Row {
-  const t = source.match(/\\[a-zA-Z]+|\\.|[^\s]/g) ?? [];
+  // spaces mean nothing in LaTeX, except inside of \text
+  const t = source.match(/\\text\s*\{[^{}]*\}|\\[a-zA-Z]+|\\.|[^\s]/g) ?? [];
   let i = 0;
   const group = (): Row => {
     if (t[i] == "{") {
@@ -119,6 +121,13 @@ export function fromTex(source: string): Row {
       return closed ? [{ k: "brk", l: c, r: CLOSE[c], a }] : [c, ...a];
     }
     if (c[0] != "\\") return [c];
+    if (c.endsWith("}") && c.length > 2)
+      return [
+        ...c
+          .slice(c.indexOf("{") + 1, -1)
+          .replace(/\\(?=[%&#_$ ])/g, "")
+          .replace(/\s+/g, " "),
+      ];
     const n = c.slice(1);
     if (n == "frac" || n == "tfrac" || n == "dfrac") return [{ k: "frac", a: group(), b: group() }];
     if (n == "sqrt") {
@@ -148,7 +157,8 @@ export function fromTex(source: string): Row {
     if (s) return limits(s);
     if (WORDS.includes(n)) return [n];
     if (BACK[n]) return [BACK[n]];
-    if (/^[,;:! ]$/.test(n) || n == "quad" || n == "displaystyle" || n == "limits" || n == "right") return [];
+    if (/^[,;: ]$/.test(n) || n == "quad" || n == "qquad") return [" "];
+    if (n == "!" || n == "displaystyle" || n == "limits" || n == "right") return [];
     return [...n];
   }
   function row(stop: (x: string) => boolean): Row {

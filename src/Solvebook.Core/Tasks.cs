@@ -18,11 +18,11 @@ public sealed record AiTask(string Instructions, JsonNode Shape)
         name: a few words that say what it is about. level: 1 easy, 2 medium, 3 hard. end: the final result as a formula, or "" when there is none, as for a proof.
         steps: what the learner sees, never the solution. kind "text": body is the text. kind "formula": body is the formula. kind "figure": body is "", and shapes holds the drawing.
         A shape has points as x, y pairs one after the other in centimeters, x to the right and y down, all between 0 and 14 by 0 and 9.
-        "line": 2 points. "polygon": its corners. "circle": its center and a point on it. "right_angle": the corner and a point on each side. "point": 1 point, with its letter in name. "label": 1 point, with its words in name.
+        "line": 2 points. "vector": from its beginning to its tip. "polygon": its corners, with their letters in name, as "ABC"; they are written outside by themselves. "circle": its center and a point on it. "angle": the corner and a point on each side, with its measure or letter in name; its arc is drawn and the name stands in it, so it needs no label. "right_angle": the corner and a point on each side. "point": 1 point that is no corner, with its letter in name. "label": 1 point, the middle of its words, which stand in name; they are 0.4 high and 0.2 wide for every letter, and must not touch a line.
         Shapes is an empty list for the other kinds, and name is "" where there is nothing to write. Draw a figure only when the problem needs one, true to its measures, with the measures as labels beside it.
 
         """;
-    private static string OneProblem(string more = "") => "{" + more + $$""" "name":{"type":"string"},"level":{"type":"integer"},"end":{"type":"string"},"steps":{{List($$"""{"kind":{"type":"string","enum":["text","formula","figure"]},"body":{"type":"string"},"shapes":{{List("""{"type":{"type":"string","enum":["line","polygon","circle","right_angle","point","label"]},"points":{"type":"array","items":{"type":"number"}},"name":{"type":"string"}}""")}}}""")}} }""";
+    private static string OneProblem(string more = "") => "{" + more + $$""" "name":{"type":"string"},"level":{"type":"integer"},"end":{"type":"string"},"steps":{{List($$"""{"kind":{"type":"string","enum":["text","formula","figure"]},"body":{"type":"string"},"shapes":{{List("""{"type":{"type":"string","enum":["line","vector","polygon","circle","angle","right_angle","point","label"]},"points":{"type":"array","items":{"type":"number"}},"name":{"type":"string"}}""")}}}""")}} }""";
 
     private static readonly Dictionary<string, AiTask> All = new()
     {

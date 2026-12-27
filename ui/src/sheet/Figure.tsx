@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { ART, HAND, K, TYPED, n3, turner } from "../look/art.js";
-import { arcEnd, extent, lines, marksOn, mid, reach, smooth, sweep, turn, type Fig, type Inst, type Item, type P } from "./geo";
+import { arcEnd, extent, lines, marksOn, mid, nameAt, reach, smooth, sweep, turn, type Fig, type Inst, type Item, type P } from "./geo";
 
 const [handFont, typedFont] = [HAND, TYPED].map((s: string) => s.slice(13, -1));
 /** The colors of the drawing pencils. The first is each shape's own: blue for straight ones, orange for round ones. */
@@ -120,7 +120,7 @@ export function Shape({ s }: { s: Item }) {
           return <Marks key={i} a={p} b={q} n={t || marksOn(s.arrow, i)} arrow={!t} />;
         })}
       {s.n && (s.t == "seg" || s.t == "vec") && text(mid(o, a)[0] + 0.1, mid(o, a)[1] - 0.25, s.n)}
-      {s.n && s.t == "ang" && text(...turn([o[0] + 1.35, o[1]], o, (Math.atan2(o[1] - a[1], a[0] - o[0]) * 180) / Math.PI + sweep(o, a, b) / 2), s.n)}
+      {s.n && s.t == "ang" && text(...nameAt(s), s.n)}
       {s.n && s.t == "poly" && [...s.n].slice(0, s.p.length).map((c, i) => text(...away(s.p, i), c))}
     </g>
   );

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { check, played, read, result, solve, start, type Ari } from "./ari";
-import { addLine, angle, extent, isRect, loop, marked, marksOn, meet, nearlyRect, newFig, reach, shape, sizes, snap, straighten, tangents, type Item, type P } from "./geo"; // prettier-ignore
+import { addLine, angle, extent, isRect, loop, marked, marksOn, meet, nameAt, nearlyRect, newFig, reach, shape, sizes, snap, straighten, tangents, type Item, type P } from "./geo"; // prettier-ignore
 
 test("the full solution of every kind of calculation is right", () => {
   const cases: [string, string][] = [["478", "256"], ["999", "1"], ["523", "178"], ["1000", "1"], ["348", "26"], ["705", "10"], ["156", "12"], ["17", "5"], ["1000", "8"], ["3", "7"], ["4", "0"]]; // prettier-ignore
@@ -102,4 +102,16 @@ test("a mark belongs to the side that was clicked", () => {
   const old = { ...s, tick: 2 };
   expect(marksOn(old.tick, 3)).toBe(2);
   expect([0, 1].map((i) => marksOn(marked(old, "tick", 0).tick, i))).toEqual([3, 2]);
+});
+
+test("the measure of an angle never touches its arc, wherever the angle opens", () => {
+  for (const n of ["x", "65°", "120.5°"])
+    for (let deg = 0; deg < 360; deg += 15) {
+      const at = (d: number): P => [5 + 3 * Math.cos((d * Math.PI) / 180), 5 - 3 * Math.sin((d * Math.PI) / 180)],
+        [x, y] = nameAt({ id: 1, t: "ang", p: [[5, 5], at(deg - 30), at(deg + 30)], n }),
+        // the text is written from its middle, on its baseline; a letter is about 0.27 cm wide and 0.36 cm high
+        far = [Math.max(0, Math.abs(x - 5) - n.length * 0.135), Math.max(0, Math.abs(y - 0.18 - 5) - 0.18)];
+      expect(Math.hypot(...far)).toBeGreaterThan(0.95);
+      expect(Math.hypot(x - 5, y - 5)).toBeLessThan(2.4);
+    }
 });

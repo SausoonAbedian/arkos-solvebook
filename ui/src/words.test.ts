@@ -2,6 +2,27 @@ import { expect, test } from "vitest";
 import { soFar } from "./ask";
 import { describe, heard, readProblems, situation } from "./words";
 
+test("an AI can mark an angle, name the corners and draw a vector", () => {
+  const s = heard({
+    kind: "figure",
+    body: "",
+    shapes: [
+      { type: "polygon", points: [0, 4, 4, 4, 0, 0], name: "ABC" },
+      { type: "polygon", points: [0, 4, 4, 4, 0, 0], name: "triangle" },
+      { type: "angle", points: [0, 4, 4, 4, 0, 0], name: "90°" },
+      { type: "angle", points: [0, 4, 0, 0, 4, 4], name: "x" },
+      { type: "vector", points: [1, 1, 3, 1], name: "" },
+    ],
+  });
+  if (s.k != "geo") throw Error("no figure");
+  const [abc, other, angle, turned, vector] = s.fig.items;
+  // the letters stand at the corners, so a word has no place there
+  expect([abc.n, other.n]).toEqual(["ABC", undefined]);
+  // the angle that is meant is the one inside, whichever side is told first
+  expect([angle.p, turned.p]).toEqual([angle.p, angle.p]);
+  expect([angle.t, angle.n, vector.t]).toEqual(["ang", "90°", "vec"]);
+});
+
 test("what an AI draws and writes becomes steps, and nonsense is left out", () => {
   const s = heard({
     kind: "figure",

@@ -88,6 +88,14 @@ export function marked(s: Item, what: "tick" | "arrow", side: number): Pick<Item
   const n = (marksOn(s[what], side) + 1) % 4;
   return what == "tick" ? { tick: all(s.tick, n), arrow: all(s.arrow, 0) } : { arrow: all(s.arrow, n), tick: all(s.tick, 0) };
 }
+/** Where the name of an angle is written: in the middle of it, behind the arc, and further out where the name lies along the way. */
+export function nameAt(s: Item): P {
+  const [o, a, b] = s.p,
+    way = minus(turn([o[0] + 1, o[1]], o, heading(o, a) + sweep(o, a, b) / 2), o),
+    // a letter is about 0.27 cm wide and 0.36 cm high, and a text is placed by its baseline
+    far = 1.05 + Math.abs(way[0]) * (s.n ?? "").length * 0.135 + Math.abs(way[1]) * 0.18;
+  return plus(o, [way[0] * far, way[1] * far + 0.18]);
+}
 /** Points around all that is drawn of a shape: a round one goes beyond its own points. */
 export function extent(s: Item): P[] {
   const [o, a, b] = s.p;

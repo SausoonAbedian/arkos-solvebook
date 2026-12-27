@@ -88,3 +88,19 @@ test("a calculator for school counts angles in degrees", () => {
   // everywhere else nothing changes
   expect(evaluate(fromTex("\\sin 30"))).toBeCloseTo(Math.sin(30), 12);
 });
+
+test("the spaces an AI writes on purpose are kept, and the others are not", () => {
+  const seen = (s: string) =>
+    fromTex(s)
+      .filter((p) => typeof p == "string")
+      .join("");
+  expect(seen("5\\text{ cm}")).toBe("5 cm");
+  expect(seen("35\\,\\text{cents}")).toBe("35 cents");
+  expect(seen("x = 2 \\text{ or } x = 3")).toBe("x=2 or x=3");
+  expect(seen("x=1,\\quad y=2")).toBe("x=1, y=2");
+  expect(seen("20\\text{\\%}")).toBe("20%");
+  // and they are still there after the way to the AI and back
+  expect(toTex(fromTex(toTex(fromTex("5\\text{ cm}"))))).toBe(toTex(fromTex("5\\text{ cm}")));
+  expect(seen(toTex(fromTex("5\\text{ cm}")))).toBe("5 cm");
+  expect(evaluate(fromTex("3\\,000+1"))).toBe(3001);
+});
