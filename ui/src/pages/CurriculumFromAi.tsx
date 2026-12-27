@@ -65,7 +65,7 @@ const curriculum: Kind<Line, { say: string; name: string; groups: Line[] }> = {
   takeOver: "Take over the curriculum from what was added.",
   it: "it",
   same: "No line of the curriculum was changed.",
-  keepIt: () => "Keep this curriculum",
+  keepIt: () => "Do you want to keep this curriculum?",
   id: line,
   told: (name, l) => `The curriculum now, “${name}”, every line with its depth:\n${l.map(line).join("\n")}`,
   // the last line can still be half a word

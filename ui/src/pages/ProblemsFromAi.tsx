@@ -46,7 +46,7 @@ const about = (at: number): Kind<Found, Answer> => ({
   takeOver: "Take over the problems from what was added.",
   it: "them",
   same: "No problem was changed.",
-  keepIt: (n) => (n == 1 ? "Keep this problem" : "Keep these problems"),
+  keepIt: (n) => `Do you want to keep ${n == 1 ? "this problem" : "these problems"}?`,
   id,
   told: (_, l) => `The problems now, each with its number:\n${l.map((f, i) => `${i + 1}. ${JSON.stringify(f)}`).join("\n")}`,
   read: (a, now, half) => ({ name: "", l: readProblems(a, now, half) }),

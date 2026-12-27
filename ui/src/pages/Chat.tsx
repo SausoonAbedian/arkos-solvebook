@@ -273,8 +273,8 @@ export function Chat<T, A extends { say: string }>({ of }: { of: Kind<T, A> }) {
                     {t.same && <small>{of.same}</small>}
                     {i == sel && !busy && (
                       <Btn c="quiet keepit" disabled={!kept.length} onClick={() => go(of.keep(paper))}>
-                        <Pie s={1} t={1} />
                         {of.keepIt(kept.length)}
+                        <Pie s={1} t={1} />
                       </Btn>
                     )}
                     {t.bad && i == talk.length - 1 && !busy && (

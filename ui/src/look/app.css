@@ -332,13 +332,24 @@ body:not(.small) .onep .ai .plate {
   align-self: center;
   height: 46px;
   margin: 6px 0;
-  padding: 0 20px;
+  /* as much room before the words as the check takes behind them, so that they stand in the middle */
+  padding: 0 20px 0 62px;
   font-size: 17px;
   color: var(--ink);
 }
+/* the answer to the question shows when one points at it */
 .keepit > .ringp {
   width: 32px;
   height: 32px;
+  opacity: 0;
+}
+.keepit:not(:disabled):is(:hover, :focus-visible) > .ringp {
+  opacity: 1;
+}
+@media (hover: none) {
+  .keepit > .ringp {
+    opacity: 1;
+  }
 }
 .thought {
   width: 100%;
