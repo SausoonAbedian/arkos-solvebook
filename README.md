@@ -2,7 +2,7 @@
 
 A notebook for learning and doing math on a Windows PC. Everything is made with a toolbox: geometry with real instruments, formulas, written arithmetic and charts. An AI checks your steps and gives hints, but never gives anything away unasked.
 
-**You need your own AI key.** The app asks for it when it first opens. Keys from Anthropic, OpenAI and Google work, and each check or hint is paid from your own account.
+**The AI needs your own key,** which you put in under Settings. Without one, everything but the AI works. It is made for keys from Anthropic, OpenAI and Google, and for any AI that speaks like OpenAI's. Each check or hint is paid from your own account.
 
 This is an early version. There is no installer yet.
 
@@ -24,6 +24,14 @@ dotnet run --project src/Solvebook.App
 
 Your work is kept in `%LOCALAPPDATA%\Arkos Solvebook`. Keys are encrypted for your Windows account and never leave the PC, except to the company they belong to.
 
+To see it full, with thousands of made-up problems and months of sheets:
+
+```
+npm --prefix ui run sample
+```
+
+The sample has a folder of its own, `%LOCALAPPDATA%\Arkos Solvebook sample`, and never touches your work. Delete that folder to begin anew.
+
 ## Test it
 
 ```
@@ -33,4 +41,4 @@ dotnet test --project tests/Solvebook.Tests
 
 ## License
 
-The code is under the [GNU Affero General Public License 3.0](LICENSE). The Arkos name and logo are not part of it.
+The code is under the [GNU Affero General Public License 3.0](LICENSE). The Arkos name and logo are not part of it. The fonts Playpen Sans, Oxanium and Tektur are under the SIL Open Font License, with their texts in `ui/src/look/licenses`; most icons are from Lucide, under the ISC License.

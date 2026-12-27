@@ -1,0 +1,998 @@
+/* What the app needs beyond the design's own styles */
+#app {
+  height: 100%;
+}
+.math,
+.txt {
+  cursor: text;
+}
+.fixed .math,
+.fixed .txt {
+  cursor: default;
+}
+.math:has(> .pc) {
+  gap: 0;
+}
+/* a word or formula goes to the next line as a whole; only one that is longer than a line is broken */
+.txt :is(.wd, .m) {
+  display: inline-block;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.cur {
+  display: inline-block;
+  width: 0;
+  height: 1.05em;
+  vertical-align: -0.18em;
+  position: relative;
+  z-index: 1;
+}
+.cur::after {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--act, #275cd0);
+  animation: blink 1.1s steps(1) infinite;
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+.hold {
+  color: var(--mute);
+}
+.geo.live {
+  user-select: none;
+  touch-action: none;
+  outline: 0;
+}
+.geo.live > svg:not(.inst) {
+  overflow: visible;
+}
+.geo text {
+  user-select: none;
+}
+.geo .hitline {
+  stroke: transparent;
+  fill: none;
+  stroke-width: 0.45;
+}
+.sizebar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0 8px;
+  min-height: 46px;
+}
+.sizebar .field {
+  height: 34px;
+  width: auto;
+  font-size: 14px;
+}
+.sizebar .field input {
+  width: 58px;
+  flex: none;
+}
+.sizebar .field.wide input {
+  width: 120px;
+}
+.ar .c {
+  cursor: pointer;
+}
+.trouble {
+  position: fixed;
+  left: 50%;
+  top: 70px;
+  translate: -50% 0;
+  z-index: 40;
+  padding: 10px 18px;
+  background: #fff;
+  border: 2px dashed #23262b;
+  border-radius: 8px;
+}
+.vtab input {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: none;
+  text-align: inherit;
+  font: inherit;
+  color: inherit;
+  padding: 0 6px;
+}
+.vtab :is(td, th) {
+  min-width: 88px;
+}
+/* paper is white: what is colored on the sheet is printed black, unless a color was chosen for it */
+.pp :is(.geo, .chart) :is([stroke="#7dffae"], [stroke="#fff"], [stroke^="var(--org"], [stroke="#2fae69"]) {
+  stroke: #000 !important;
+}
+.pp :is(.geo, .chart) [fill="#7dffae"] {
+  fill: #000 !important;
+}
+.pp .chart text {
+  fill: #000 !important;
+}
+#print {
+  display: none;
+}
+@media print {
+  body {
+    overflow: visible !important;
+    zoom: 1 !important;
+    background: #fff !important;
+  }
+  #app > *:not(#print),
+  .lies {
+    display: none !important;
+  }
+  #print {
+    display: block;
+  }
+  #print .pp {
+    break-after: page;
+    box-shadow: none !important;
+  }
+}
+/* what needs an AI while there is none: it can still be pointed at, so that it can say what is missing */
+.handmade :is(.way, .item):disabled {
+  opacity: 0.45;
+  border-image: none;
+}
+.handmade .way:disabled::after {
+  display: none;
+}
+/* twice, so that it wins over the place each menu has of its own */
+.menu.toleft.toleft {
+  left: auto;
+  right: 0;
+  width: max-content;
+  max-width: 340px;
+}
+.keyrow .ainame {
+  flex: 0 1 220px;
+}
+.ptop.btop {
+  gap: 4px;
+  justify-content: flex-start;
+}
+.handmade .btop > .arrowp {
+  width: 22px;
+  height: 22px;
+  margin: 0 12px 0 2px;
+  translate: 0 -7px;
+}
+/* the tabs inside a page stand on a pencil line, and the open one covers it */
+.light .nav.sub {
+  position: relative;
+  margin: 0 0 20px;
+  padding-left: 8px;
+  height: 41px;
+  background: var(--pz-rule2) 0 100%/1280px 5px repeat-x;
+}
+.handmade .nav.sub [aria-current] {
+  z-index: 1;
+}
+/* the name stands at the paper's left edge, as the tabs do at its right */
+.light .head:has(.nav) {
+  padding-left: calc(max(24px, 50% - var(--paper) / 2) + 14px);
+}
+/* signs beside words are as easy to see as the circles of the sheets */
+.handmade :is(.btn:not(.sq), .field, .menu button) > .ico {
+  width: 19px;
+  height: 19px;
+}
+.light.handmade :is(.btn.quiet:not(.sq), .btn.wide, .field) > .ico {
+  color: var(--ink);
+}
+/* the solid signs, in the colors they have elsewhere: folders orange, to delete red */
+.handmade .btn:not(.sq) > .ico:is([data-i="plus"], [data-i^="folder-"], [data-i="trash-2"]) {
+  width: 22px;
+  height: 22px;
+}
+/* a bin without a word beside it has to say it all */
+.handmade .btn.sq.del > .ico {
+  width: 26px;
+  height: 26px;
+}
+.light.handmade :is(.btn.quiet, .menu button) > .ico[data-i="plus"] {
+  color: var(--blue);
+}
+.light.handmade :is(.btn.quiet, .menu button) > .ico[data-i^="folder-"] {
+  color: #de6818;
+}
+.light.handmade :is(.btn.del, .menu button) > .ico[data-i="trash-2"],
+.light.handmade .btn.del,
+.light.handmade .btn.del:hover {
+  color: var(--red);
+}
+/* a menu one goes through step by step: room above the first row and below the last, and all words begin at the same place */
+.menu.gm.gm {
+  padding: 6px;
+}
+.light.handmade .gm > button:not(:has(> .ico:first-child)) {
+  padding-left: 42px;
+}
+.light.handmade .gm > .lab {
+  margin-left: 42px;
+}
+/* a fact stands in the middle between its lines */
+.handmade .fact {
+  padding: 4px 0 11px;
+}
+.handmade .small .fact,
+.handmade.small .fact {
+  padding: 3px 0 9px;
+}
+/* the way to a group: every name begins where its line begins, with the arrow in the middle between two */
+.crumbs button ~ button,
+.crumbs button {
+  margin-left: -9px;
+}
+.crumbs .last b {
+  padding-left: 0;
+}
+.handmade .crumbs .arrowp {
+  margin-right: 9px;
+}
+.handmade .menu button {
+  padding-bottom: 2px;
+  white-space: nowrap;
+}
+/* one width for all signs in a menu, so that the words stand below each other */
+.handmade .menu button > .ico:first-child {
+  flex: none;
+  width: 21px;
+  height: 21px;
+}
+/* the heading at the right begins where the boxes below it do */
+body:not(.small) .onep .ai .plate {
+  margin-left: 4px;
+}
+.handmade .btn:not(.sq) > .ico[data-i="plus"] {
+  width: 28px;
+  height: 28px;
+  margin: -3px;
+}
+/* a conversation: the way back above, what was said in the middle, where one writes below */
+.wrapk.chatp {
+  height: 100%;
+  padding: 10px 0 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.chattop {
+  flex: none;
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  margin-left: -6px;
+}
+.talk {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 8px 14px 8px 0;
+  font-size: 16.5px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+.chatp.begin .talk {
+  flex: none;
+}
+.talk > .mine {
+  align-self: flex-end;
+  max-width: 70%;
+  padding: 8px 14px;
+  color: #143a94;
+  background: #eef3fd;
+  border-radius: 12px 12px 3px 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.its {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 14px;
+}
+.its > .itsa {
+  width: 40px;
+  height: 47px;
+  margin-top: -6px;
+}
+.its.busy > .itsa {
+  animation: think 0.8s ease-in-out infinite alternate;
+}
+.its > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.its b {
+  font-weight: 500;
+}
+.its > div > p {
+  max-width: 100%;
+}
+.its.bad > div > p {
+  color: var(--red);
+}
+.its small {
+  color: var(--mute);
+}
+.its > div > .btn.quiet {
+  margin-left: -12px;
+}
+.its > div > .btn.keepit {
+  align-self: center;
+  height: 46px;
+  margin: 6px 0;
+  /* as much room before the words as the check takes behind them, so that they stand in the middle */
+  padding: 0 20px 0 62px;
+  font-size: 17px;
+  color: var(--ink);
+}
+/* the answer to the question shows when one points at it */
+.keepit > .ringp {
+  width: 32px;
+  height: 32px;
+  opacity: 0;
+}
+.keepit:not(:disabled):is(:hover, :focus-visible) > .ringp {
+  opacity: 1;
+}
+@media (hover: none) {
+  .keepit > .ringp {
+    opacity: 1;
+  }
+}
+.thought {
+  width: 100%;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--mute);
+}
+.thought .link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  font-size: 14px;
+  color: var(--mute);
+}
+.thought .link .ico {
+  width: 13px;
+  height: 13px;
+}
+.thought p {
+  white-space: pre-wrap;
+  border-left: 2px solid var(--line2);
+  padding-left: 12px;
+  margin-top: 4px;
+}
+.thought p.live {
+  max-height: 126px;
+  overflow: hidden;
+  mask-image: linear-gradient(transparent, #000 34px);
+}
+.outline {
+  width: 100%;
+  margin: 2px 0 6px;
+}
+.outline .tr {
+  padding-left: calc(var(--d) * 30px);
+  background: var(--pz-rule) 0 100%/1280px 5px repeat-x;
+}
+.outline .tr b {
+  white-space: normal;
+}
+.outline .cname {
+  height: 44px;
+  margin: 4px 5px 8px;
+}
+.outline .cname input {
+  font-size: 18px;
+}
+.oname {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+}
+.oname b {
+  font-size: 18px;
+}
+/* a version that is not selected is only there to be read */
+.outline.off :is(.tr, .oname) > b,
+.outline.off small {
+  opacity: 0.5;
+}
+.its.busy .outline.off :is(.tr, .oname) > b {
+  opacity: 1;
+}
+.its.busy .outline .tg {
+  display: none;
+}
+.chatp > .ask.ask {
+  flex: none;
+  margin: 0 5px 5px;
+  padding: 12px 14px 8px;
+}
+/* it grows with what one writes, up to a good third of the window */
+.chatp > .ask textarea {
+  field-sizing: content;
+  min-height: 2lh;
+  max-height: 36vh;
+  overflow: auto;
+  padding: 0 4px;
+  font-size: 16.5px;
+  line-height: 1.45;
+}
+.chatp > .ask .askb {
+  padding: 4px 0 0;
+}
+.chatp > .ask .askb .btn {
+  margin: 0;
+  max-width: 45%;
+}
+.chatp > .ask .askb .btn.end {
+  margin-left: auto;
+}
+.light.handmade .chatp > .ask .btn:not(:disabled) {
+  color: var(--ink);
+}
+.chatp .askb .btn.adddoc {
+  height: 44px;
+  padding-left: 6px;
+  font-size: 15px;
+}
+.adddoc .sign {
+  width: 36px;
+  height: 36px;
+  flex: none;
+}
+/* one sees where one writes by the cursor; the frame stays as it is, and an example is only faint */
+.light.handmade .ask:focus-within {
+  border-image-source: var(--pz-f-gray);
+}
+.light :is(.ask textarea, .sizebar input, .vtab input)::placeholder {
+  color: #b3bbb7;
+}
+.tr.fresh b {
+  color: #143a94;
+}
+.tr.fresh small {
+  color: var(--blue);
+}
+/* a problem in the conversation: its name with the tick, and below it what the learner sees */
+.made {
+  display: block;
+  padding-bottom: 14px;
+}
+.made .tr {
+  --d: 0;
+}
+/* nothing is numbered here: the text stands under the name */
+.made .step {
+  grid-template-columns: minmax(0, 1fr);
+}
+.made :is(.idx, .end) {
+  display: none;
+}
+.outline.off .made .step,
+.made.out .step {
+  opacity: 0.5;
+}
+.its.busy .outline.off .made .step {
+  opacity: 1;
+}
+/* an AI that is turned off: only the way to turn it on, and its menu, stay clear */
+.mod.off > :is(.mt, .mkey),
+.mod.off > .selw > .btn {
+  opacity: 0.45;
+}
+.mod > .onoff {
+  min-width: 96px;
+}
+/* what was added to a command: each file with its X right behind its name */
+.files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  padding: 6px 0 2px 6px;
+}
+.file {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 300px;
+  height: 40px;
+  font-size: 15px;
+  color: var(--ink);
+}
+.file > :is(.ico, img) {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  padding: 3px;
+  color: var(--blue);
+}
+.file > img {
+  padding: 0;
+  object-fit: cover;
+  border: 1px solid var(--line3);
+  border-radius: 4px;
+}
+.file button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-left: -4px;
+  color: var(--mute);
+}
+.file button:hover:not(:disabled) {
+  color: var(--red);
+}
+.file button:disabled {
+  opacity: 0.35;
+}
+.file button .ico {
+  width: 19px;
+  height: 19px;
+}
+/* the designer of a problem: the paper is as wide and stands as every other page, and the tools are on a small page at its left */
+.light .sheetp.nolist {
+  /* the room at the right is a column too: a padding would make the 50% another one */
+  grid-template-columns: max(var(--tools) + 32px, 50% - var(--paper) / 2) minmax(0, 1fr) max(24px, 50% - var(--paper) / 2);
+  grid-template-areas: "dock work .";
+}
+.light .sheetp.nolist .dock {
+  justify-self: end;
+  width: var(--tools);
+  margin-right: 16px;
+  padding: 14px 54px 10px 14px;
+}
+.light .sheetp.nolist .dock:is(.small *, .tight) {
+  padding: 10px 54px 6px 14px;
+}
+/* how wide the page with the tools is */
+.light {
+  --tools: 286px;
+}
+/* the name of the app stands over the left page here: 16 is the gap behind it */
+.light.handmade:has(.nolist) #head {
+  padding-left: calc(max(var(--tools) + 32px, 50% - var(--paper) / 2) - var(--tools) - 16px + 14px);
+}
+/* a problem without a name has nothing to work on yet */
+.dock[inert] > * {
+  opacity: 0.38;
+}
+/* the groups open in place. What is above scrolls when it is too much; the instruments, the aids and the size stay where they are */
+.boxes {
+  display: contents;
+}
+.nolist .boxes {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 120px;
+  margin: 0 -9px 0 -6px;
+  padding: 0 9px 16px 6px;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  mask-image: linear-gradient(#000 calc(100% - 16px), transparent);
+}
+/* in a low window the rows stand closer, so that all groups are seen at once */
+@media (max-height: 1090px) {
+  .light.handmade .nolist .grow {
+    height: 32px;
+  }
+  .nolist .boxes {
+    gap: 8px;
+  }
+}
+.nolist .boxes > .grp {
+  flex: none;
+}
+.light.handmade .nolist .grow[aria-expanded="true"] {
+  border-image: none;
+  font-weight: 600;
+}
+.light.handmade .nolist .grow > .ico:last-child {
+  width: 13px;
+  height: 13px;
+  color: var(--dim);
+}
+.light.handmade .nolist .grow[aria-expanded="true"]:hover {
+  border-image: var(--pz-t-gray) 44 fill/22px/10px stretch;
+}
+/* a closed group says which of its tools is chosen */
+.grow .hand {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--blue);
+  font-weight: 600;
+}
+.grow .hand + .ico {
+  margin-left: 0 !important;
+}
+.tray {
+  padding: 4px 0 8px;
+}
+.tray + .grow {
+  margin-top: 2px;
+}
+.tray h6 {
+  margin: 0 0 4px 4px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--dim);
+}
+.tray .key {
+  height: 38px;
+  min-width: 0;
+  padding: 0;
+  font-size: 20px;
+}
+.tray .key.t {
+  font-size: 16px;
+}
+.tray.struct .key {
+  height: 52px;
+}
+.light.handmade .tray.rel .key {
+  height: 34px;
+  font-size: 24px;
+}
+.light.handmade .tray .key .slot {
+  border: 1.5px solid color-mix(in srgb, var(--t) 60%, #fff);
+  background: color-mix(in srgb, var(--t) 12%, #fff);
+}
+.light .tray .key {
+  color: var(--t);
+}
+.light.handmade .tray .ftool {
+  width: 100%;
+  height: auto;
+  min-height: 68px;
+  padding: 5px 0;
+  align-content: start;
+  font-size: 12.5px;
+}
+.light.handmade .tray .ftool .ico {
+  width: 34px;
+  height: 34px;
+}
+.light.handmade .tray .bed svg {
+  flex: none;
+  height: 38px;
+}
+.light.handmade .tray .bed {
+  margin: 0;
+  min-height: 74px;
+  padding: 5px 4px;
+  background: none;
+  box-shadow: none;
+  font-size: 12px;
+  line-height: 1.1;
+  text-align: center;
+}
+.light.handmade .tray .bed:hover {
+  border: 0 solid transparent;
+  border-image: var(--pz-t-gray) 44 fill/22px/10px stretch;
+}
+/* what one has in the hand is filled with blue, and nothing else is */
+.light.handmade .sheetp .dock :is(.ftool, .tool, .instb).on,
+.light.handmade .sheetp .dock :is(.ftool, .tool, .instb).on:is(:hover, :focus-visible) {
+  color: #fff;
+  background: none;
+  border: 0 solid transparent;
+  border-image: var(--pz-p-blue) 28 fill/12px/0 stretch;
+}
+.light.handmade .sheetp .dock :is(.ftool, .tool, .instb).on .ico {
+  color: #fff;
+}
+.light.handmade .swatches .on {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.sizebar .what {
+  margin-right: 2px;
+  font-weight: 600;
+  color: var(--blue);
+}
+.light .sheetp.nolist .sheetw {
+  width: calc(100% - 24px);
+  margin: 0 12px;
+}
+.light .sheetp.nolist .work .ph {
+  position: relative;
+  min-height: 46px;
+  padding: 6px 12px 0 calc(12px + 56px * var(--z));
+}
+/* the margin line goes on up to the edge of the paper; it moves with the writing when that gets larger */
+.light .sheetp.nolist .ph::before {
+  content: "";
+  position: absolute;
+  left: calc(12px + 46px * var(--z));
+  top: 0;
+  bottom: 0;
+  width: calc(10px * var(--z));
+  background: var(--pz-margin) 0 100%/100% 240px repeat-y;
+}
+.naming,
+.title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.title > .ico {
+  flex: none;
+  width: 19px;
+  height: 19px;
+  opacity: 0.45;
+}
+.title:hover > .ico {
+  opacity: 1;
+}
+.sc .begin {
+  margin: 0 28px 10px 72px;
+}
+.light .sheetp.nolist .paper {
+  padding-top: 20px;
+}
+.nameit {
+  margin: -8px 28px 0 68px;
+}
+.nameit label {
+  font-size: 16px;
+}
+.nameit > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+.nameit .field {
+  width: min(400px, 70%);
+}
+.light.handmade .nameit .field:focus-within {
+  border-image-source: var(--pz-f-gray);
+}
+/* the name of a toolbox that is closed */
+.boxh {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 28px;
+  padding: 0 8px 0 2px;
+  font-size: 14px;
+  color: var(--dim);
+}
+.boxh:hover {
+  color: var(--ink);
+}
+.boxh .ico {
+  width: 13px;
+  height: 13px;
+}
+.addrow .addb .ico,
+.kinds .addb .ico {
+  width: 30px;
+  height: 30px;
+}
+/* all five stay on one line, on a sheet too */
+.handmade .addrow {
+  gap: 0;
+}
+.handmade .addrow .addb {
+  height: 40px;
+  padding: 0 7px;
+  gap: 6px;
+}
+.handmade .small .addrow .addb {
+  padding: 0 3px;
+  gap: 4px;
+}
+.small .addrow .addb .ico {
+  width: 23px;
+  height: 23px;
+}
+/* the signs of the tools are large enough to be read */
+.light.handmade .grow > :first-child {
+  width: 30px;
+  height: 30px;
+  padding: 0 !important;
+}
+.light.handmade .ftool {
+  height: 78px;
+  gap: 3px;
+}
+.light.handmade .ftool .ico {
+  width: 40px;
+  height: 40px;
+}
+.light.handmade .tool .ico:is([data-i="sel"], [data-i="grp"]) {
+  width: 26px;
+  height: 26px;
+}
+/* pointed at like any button here */
+.light.handmade .ftool:is(:hover, :focus-visible) {
+  --wash: var(--pz-i-blue);
+}
+/* in a formula that is offered, the empty places are seen */
+.light.handmade .fly .key .slot {
+  border: 1.5px solid color-mix(in srgb, var(--t) 60%, #fff);
+  background: color-mix(in srgb, var(--t) 12%, #fff);
+}
+/* signs are smaller than digits in this hand */
+.light.handmade .fly.rel .key {
+  font-size: 28px;
+}
+/* a matrix in its brackets */
+.mxs {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 27px;
+}
+.mxs i {
+  width: 22px;
+  height: 22px;
+  background: radial-gradient(circle, var(--t) 2.6px, transparent 3.1px) 0 0/11px 11px;
+}
+/* how far a figure is turned, moved or enlarged */
+.howfar {
+  display: grid;
+  gap: 7px;
+  margin-top: 8px;
+}
+.howfar .field {
+  min-width: 0;
+  height: 38px;
+}
+.howfar input {
+  width: 100%;
+  min-width: 0;
+}
+.light.handmade .howfar .btn {
+  justify-self: center;
+  color: var(--ink);
+}
+/* what can't be done right now is gray, and is not pointed at */
+.light.handmade .menu button:disabled {
+  opacity: 0.4;
+  --wash: none;
+}
+/* a new sheet, and the way to find an old one */
+.sheets .find {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-left: auto;
+}
+/* a figure begins where its part does: the room its drawing has for letters outside of it must not pull it up over the part above */
+.geo.live {
+  display: flow-root;
+}
+/* a figure that is not worked on is only looked at: its drawing reaches over the part above, and must not take the clicks there */
+.geo:not(.live) > svg {
+  pointer-events: none;
+}
+/* of a figure that is worked on, only the figure itself takes clicks, not the room around it: the names and sizes stand there */
+.geo.live > svg:not(.inst) {
+  pointer-events: none;
+}
+.geo.live > svg:not(.inst) > :not([pointer-events]) {
+  pointer-events: auto;
+}
+.geo:not(.live) > .inst .turn {
+  display: none;
+}
+/* a calculation is printed in black like the rest of a problem; only the learner writes it with the pen */
+.light :is(.ar, .cr) {
+  color: var(--ink);
+}
+.light :is(.cr, .cr .ar + .ar) {
+  border-color: var(--ink);
+}
+.light :is(.ar .l path, .cq path) {
+  stroke: var(--ink);
+}
+.light #sol :is(.cr, .cr .ar + .ar) {
+  color: var(--pen);
+  border-color: var(--pen);
+}
+.light #sol :is(.ar .l path, .cq path) {
+  stroke: var(--pen);
+}
+.arx > .unit {
+  align-self: flex-end;
+  margin-left: -40px;
+  font-size: 26px;
+}
+/* aids that don't fit beside each other go below */
+.lying {
+  flex-wrap: wrap;
+}
+.cd {
+  position: relative;
+}
+.cd > i {
+  position: absolute;
+  left: 10px;
+  top: 8px;
+  font-size: 12px;
+  font-style: normal;
+  opacity: 0.7;
+}
+/* dice are white; the rule that darkens white drawings on paper is not for them */
+.light .lying svg[role="img"] > rect {
+  fill: #fff;
+}
+/* the field in the head of a table has its own room at the sides */
+.vtab th {
+  padding: 0;
+}
+/* where a person marks the steps, the two buttons already say how it is */
+div:has(> .marks2) .end .ok {
+  display: none;
+}
+.help p {
+  min-width: 160px;
+}
+.light .sheetp .fly.tall:not(.case) {
+  width: 285px;
+}
+.fly.tall .fgrid {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+.fly.tall .bd2 {
+  max-height: var(--room);
+  overflow: hidden auto;
+}
+.math.lines {
+  flex-wrap: wrap;
+}
+/* one can click beside a line, not only on its letters */
+.step.on .txt {
+  flex: 1;
+}
+.cd {
+  overflow: hidden;
+}
+/* a long calculation shows its end, where one writes */
+.cd small {
+  display: flex;
+  justify-content: flex-end;
+  white-space: nowrap;
+}
+.cd > .btn {
+  position: absolute;
+  left: 4px;
+  bottom: 3px;
+  width: 30px;
+  height: 26px;
+}

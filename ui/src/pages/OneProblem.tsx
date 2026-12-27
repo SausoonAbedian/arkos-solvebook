@@ -1,0 +1,123 @@
+import { useState } from "react";
+import { Btn, Icon, useGo, type Page } from "../look/ui";
+import { Formula } from "../math/Formula";
+import { groupsOf, when } from "../model";
+import { change, db, dropProblem, numberOf, sheetWith, useDb } from "../store";
+import { StepBox } from "../sheet/Steps";
+import { Back, Fact, Framed, Side } from "./Bank";
+import { curriculumsOf } from "../find";
+
+/** One problem and its versions. */
+export function OneProblem({ no, from }: { no: number; from: Page }) {
+  useDb();
+  const go = useGo(),
+    p = db.problems.get(no)!,
+    last = p.vers.length - 1,
+    [v, setV] = useState(last),
+    [end, setEnd] = useState(false),
+    at = Math.min(v, last),
+    ver = p.vers[at],
+    // the kept result stays hidden before the problem is solved; one can ask for it
+    names = { curs: "Curriculums", progress: "Progress", sheet: "Sheet" } as Record<string, string>;
+  const users = (i: number) => db.sheets.filter((s) => s.entries.some((e) => e.no == no && e.v == i)).map((s) => s.n);
+  return (
+    <Framed
+      top={
+        <>
+          <Back t={names[from.p] ?? "Problems"} to={from} />
+          <span className="plate">Problem {numberOf(no)}</span>
+          <span className="rule" />
+          {at < last && <span className="chip">An older version</span>}
+        </>
+      }
+      side={
+        <Side t={p.t}>
+          <div className="facts">
+            <Fact k="From">{p.src}</Fact>
+            <Fact k="Curriculum">{curriculumsOf(no).join(", ") || "None"}</Fact>
+            <Fact k="My groups">
+              {groupsOf(db.groups, no)
+                .map((g) => g.n)
+                .join(", ") || "None"}
+            </Fact>
+            {ver.end.length > 0 && (
+              <Fact k="End value">
+                {end ? (
+                  <span className="m">
+                    <Formula row={ver.end} />
+                  </span>
+                ) : (
+                  <button className="link" onClick={() => setEnd(true)}>
+                    Show it
+                  </button>
+                )}
+              </Fact>
+            )}
+          </div>
+          <div className="lab">Versions</div>
+          <div className="vers">
+            {p.vers
+              .map((x, i) => (
+                <button key={i} className="ver" aria-pressed={i == at} onClick={() => setV(i)}>
+                  <i />
+                  <span>
+                    <b>Version {i + 1}</b>
+                    <small>{when(x.at)}</small>
+                    {users(i).length > 0 && (
+                      <small className="us">
+                        <Icon k="lock" />
+                        Used on “{users(i)[0]}”{users(i).length > 1 && ` and ${users(i).length - 1} more`}
+                      </small>
+                    )}
+                  </span>
+                </button>
+              ))
+              .reverse()}
+          </div>
+          <div className="end2">
+            {at == last ? (
+              <>
+                <Btn c="pri" i="plus" onClick={() => go({ p: "sheet", id: sheetWith(p).id })}>
+                  Put it on a sheet
+                </Btn>
+                <div className="row">
+                  <Btn c="go" i="pencil" onClick={() => go({ p: "edit", no, from })}>
+                    Edit
+                  </Btn>
+                  <Btn
+                    c="quiet del"
+                    i="trash-2"
+                    onClick={() => {
+                      go(from);
+                      dropProblem(p);
+                    }}
+                  >
+                    Delete
+                  </Btn>
+                </div>
+              </>
+            ) : (
+              <>
+                <Btn
+                  c="go"
+                  i="undo-2"
+                  style={{ height: 42 }}
+                  onClick={() => (change(() => p.vers.push({ ...structuredClone(ver), at: new Date().toISOString() })), setV(last + 1))}
+                >
+                  Bring version {at + 1} back
+                </Btn>
+                <p className="dim">It becomes version {last + 2}. Nothing is lost.</p>
+              </>
+            )}
+          </div>
+        </Side>
+      }
+    >
+      <div className="solo one">
+        {ver.steps.map((s, i) => (
+          <StepBox key={s.id} n={i + 1} s={s} fixed />
+        ))}
+      </div>
+    </Framed>
+  );
+}

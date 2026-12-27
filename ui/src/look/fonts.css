@@ -1,0 +1,18 @@
+@font-face {
+  font-family: Tektur;
+  font-weight: 400 900;
+  src: url("tektur-latin.woff2") format("woff2");
+}
+/* its own numbers put every text above the middle of its button */
+@font-face {
+  font-family: Oxanium;
+  font-weight: 200 800;
+  src: url("oxanium-latin.woff2") format("woff2");
+  ascent-override: 85%;
+  descent-override: 15%;
+}
+@font-face {
+  font-family: "Playpen Sans";
+  font-weight: 400;
+  src: url("playpen-math.woff2") format("woff2");
+}
