@@ -21,6 +21,22 @@ test("the LaTeX of a figure keeps its letters, marks and angles", () => {
   expect(t).toContain("{45$^\\circ$}");
   expect(t).not.toContain("(8,8)");
 });
+test("the LaTeX of a line has the letters at its ends, and any other name at its middle", () => {
+  const fig = newFig();
+  fig.items.push(
+    { id: 1, t: "seg", p: [[1, 1], [5, 1]], n: "AB" }, // prettier-ignore
+    { id: 2, t: "seg", p: [[1, 4], [5, 4]], n: "g" }, // prettier-ignore
+  );
+  const t = latex({ id: 1, n: "s", at: "", open: 0, entries: [{ id: 1, no: null, v: 0, steps: [{ id: 1, k: "geo", fig }], state: 4, hints: [], past: [], next: [] }] }); // prettier-ignore
+  for (const c of "AB") expect(t).toMatch(new RegExp(`\\\\node at \\([-\\d.,]+\\) \\{${c}\\}`));
+  expect(t).not.toContain("{AB}");
+  expect(t).toContain("\\node[above] at (3,4) {g};");
+  // bent up to half a circle, with its name on top of it
+  fig.items[1].bend = -0.5;
+  const bow = latex({ id: 1, n: "s", at: "", open: 0, entries: [{ id: 1, no: null, v: 0, steps: [{ id: 1, k: "geo", fig }], state: 4, hints: [], past: [], next: [] }] }); // prettier-ignore
+  expect(bow).toContain("\\draw (5,4) arc[start angle=0, end angle=-180, radius=2];");
+  expect(bow).toContain("\\node[above] at (3,2) {g};");
+});
 test("letters that LaTeX has no font for bring one along", () => {
   const of = (s: string) => latex({ id: 1, n: "s", at: "", open: 0, entries: [{ id: 1, no: null, v: 0, steps: [{ id: 1, k: "text", row: [...s] }], state: 4, hints: [], past: [], next: [] }] }); // prettier-ignore
   expect(of("Անին ունի 3 խնձոր")).toContain("fontspec");

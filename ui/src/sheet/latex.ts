@@ -2,24 +2,25 @@ import { textToTex, toTex } from "../math/tex";
 import type { Sheet, Step } from "../model";
 import { versionOf } from "../words";
 import { printed } from "./check";
-import { cornerAt, dist, lines, markLines, marksOn, nameAt, seen, sweep, type Fig, type Item, type P } from "./geo";
+import { bowed, dist, lettersOf, lines, markLines, marksOn, middle, nameAt, seen, sweep, written, type Fig, type Item, type P } from "./geo";
 
 const n = (v: number) => String(Math.round(v * 1000) / 1000),
   at = (p: P) => `(${n(p[0])},${n(p[1])})`,
   plain = (s: string) => textToTex([...s]);
-function item(s: Item): string[] {
+function item(s: Item, _: number, all: Item[]): string[] {
   const how = [s.dash && "dashed", (s.w ?? 1) > 1 && "thick", s.t == "vec" && "->", s.shade && "fill=black!10"].filter(Boolean).join(","),
     draw = `\\draw${how ? `[${how}]` : ""}`,
-    [o, a, b] = s.p,
+    shape = bowed(s),
+    [o, a, b] = shape.p,
     node = (p: P, t: string) => `\\node at ${at(p)} {${plain(t)}};`,
     name = !s.n
       ? []
-      : s.t == "poly"
-        ? [...s.n].slice(0, s.p.length).map((c, i) => node(cornerAt(s.p, i), c))
+      : s.t != "pt" && lettersOf(s).length
+        ? written(s, all).flatMap((l) => [...(s.t == "seg" ? [`\\fill ${at(l.p)} circle (0.06);`] : []), node(l.at, l.n)])
         : s.t == "ang"
           ? [node([nameAt(s)[0], nameAt(s)[1] - 0.18], s.n)]
           : s.t != "lab"
-            ? [`\\node[above] at ${at(s.t == "seg" || s.t == "vec" ? [(o[0] + a[0]) / 2, (o[1] + a[1]) / 2] : o)} {${plain(s.n)}};`]
+            ? [`\\node[above] at ${at(s.t == "seg" || s.t == "vec" ? middle(s) : o)} {${plain(s.n)}};`]
             : [];
   // the drawing hangs upside down, so an angle against the clock is counted backwards
   const from = () => (Math.atan2(a[1] - o[1], a[0] - o[0]) * 180) / Math.PI;
@@ -46,7 +47,7 @@ function item(s: Item): string[] {
   const marks = lines(s).flatMap(([p, q], i) =>
     markLines(p, q, marksOn(s.tick, i) || marksOn(s.arrow, i), !marksOn(s.tick, i)).map((l) => `\\draw ${l.map(at).join(" -- ")};`),
   );
-  return [...corners, line[s.t](), ...marks, ...name];
+  return [...corners, line[shape.t](), ...marks, ...name];
 }
 const figure = (f: Fig) =>
   [

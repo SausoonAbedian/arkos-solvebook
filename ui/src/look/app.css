@@ -198,6 +198,11 @@
   width: 22px;
   height: 22px;
 }
+/* a bin without a word beside it has to say it all */
+.handmade .btn.sq.del > .ico {
+  width: 26px;
+  height: 26px;
+}
 .light.handmade :is(.btn.quiet, .menu button) > .ico[data-i="plus"] {
   color: var(--blue);
 }
@@ -895,6 +900,13 @@ body:not(.small) .onep .ai .plate {
 /* a figure that is not worked on is only looked at: its drawing reaches over the part above, and must not take the clicks there */
 .geo:not(.live) > svg {
   pointer-events: none;
+}
+/* of a figure that is worked on, only the figure itself takes clicks, not the room around it: the names and sizes stand there */
+.geo.live > svg:not(.inst) {
+  pointer-events: none;
+}
+.geo.live > svg:not(.inst) > :not([pointer-events]) {
+  pointer-events: auto;
 }
 .geo:not(.live) > .inst .turn {
   display: none;

@@ -2,18 +2,20 @@ import type { CSSProperties, ReactNode } from "react";
 import { ART, HAND, K, TYPED, n3, turner } from "../look/art.js";
 import {
   arcEnd,
-  cornerAt,
+  bowed,
   extent,
+  lettersOf,
   markLines,
   lines,
   marksOn,
-  mid,
+  middle,
   nameAt,
   reach,
   seen,
   smooth,
   sweep,
   turn,
+  written,
   type Fig,
   type Inst,
   type Item,
@@ -26,8 +28,9 @@ export const COLORS = ["", "#23262b", "#0f9aa0", "#c4560b", "#c93f6d", "#7346d4"
 
 const M = (...p: P[]) => "M" + p.map((q) => q.map(n3).join(" ")).join("L");
 /** The outline of a shape as a path. */
-export function outline(s: Item): string {
-  const [o, a, b] = s.p;
+export function outline(shape: Item): string {
+  const s = bowed(shape),
+    [o, a, b] = s.p;
   if (s.t == "seg" || s.t == "vec") return M(o, a);
   if (s.t == "poly") return M(...s.p) + "z";
   if (s.t == "curve") return smooth(s.p);
@@ -53,9 +56,10 @@ export function outline(s: Item): string {
   }
   return "";
 }
-export function Shape({ s }: { s: Item }) {
+/** all: the figure it belongs to, so that no letter is written twice. */
+export function Shape({ s, all = [s] }: { s: Item; all?: Item[] }) {
   const color = COLORS[s.c ?? 0],
-    round = ["circ", "arc", "sect", "ell"].includes(s.t),
+    round = ["circ", "arc", "sect", "ell"].includes(s.t) || !!s.bend,
     own = color || (round ? "var(--org,#c4560b)" : "#7dffae"),
     [o, a, b] = s.p;
   const text = (x: number, y: number, t: string, hand = true) => (
@@ -71,13 +75,15 @@ export function Shape({ s }: { s: Item }) {
     </text>
   );
   if (s.t == "lab") return text(o[0], o[1] + 0.15, s.n ?? "", false);
-  if (s.t == "pt")
+  if (s.t == "pt") {
+    const [l] = written(s, all);
     return (
       <g>
         <circle cx={o[0]} cy={o[1]} r=".09" fill={color || "var(--ink,#fff)"} />
-        {s.n && text(o[0] - 0.3, o[1] - 0.25, s.n)}
+        {l && text(l.at[0], l.at[1] + 0.18, l.n)}
       </g>
     );
+  }
   const vec = s.t == "vec" ? (Math.atan2(a[1] - o[1], a[0] - o[0]) * 180) / Math.PI : null;
   return (
     <g>
@@ -109,7 +115,7 @@ export function Shape({ s }: { s: Item }) {
           strokeWidth=".05"
         />
       )}
-      {round && s.t != "ell" && s.t != "arc" && <circle cx={o[0]} cy={o[1]} r=".06" fill="var(--ink,#fff)" />}
+      {(s.t == "circ" || s.t == "sect") && <circle cx={o[0]} cy={o[1]} r=".06" fill="var(--ink,#fff)" />}
       {(s.tick || s.arrow) &&
         lines(s).map(([p, q], i) => {
           const t = marksOn(s.tick, i),
@@ -128,9 +134,14 @@ export function Shape({ s }: { s: Item }) {
             />
           ) : null;
         })}
-      {s.n && (s.t == "seg" || s.t == "vec") && text(mid(o, a)[0] + 0.1, mid(o, a)[1] - 0.25, s.n)}
+      {s.n && (s.t == "seg" || s.t == "vec") && !lettersOf(s).length && text(middle(s)[0] + 0.1, middle(s)[1] - 0.25, s.n)}
       {s.n && s.t == "ang" && text(...nameAt(s), s.n)}
-      {s.n && s.t == "poly" && [...s.n].slice(0, s.p.length).map((c, i) => text(cornerAt(s.p, i)[0], cornerAt(s.p, i)[1] + 0.18, c))}
+      {written(s, all).map((l) => (
+        <g key={l.n + l.p}>
+          {s.t == "seg" && <circle cx={l.p[0]} cy={l.p[1]} r=".09" fill={color || "var(--ink,#fff)"} />}
+          {text(l.at[0], l.at[1] + 0.18, l.n)}
+        </g>
+      ))}
     </g>
   );
 }
@@ -174,7 +185,7 @@ export function Figure({ fig, children }: { fig: Fig; children?: ReactNode }) {
     <div className="geo" style={{ width: n3(w * K), height: n3(h * K), "--x": `${n3(-x0 * K)}px`, "--y": `${n3(-y0 * K)}px` } as CSSProperties}>
       <svg viewBox={`${n3(x0)} ${n3(y0)} ${n3(w)} ${n3(h)}`} width={n3(w * K)} height={n3(h * K)}>
         {items.map((s) => (
-          <Shape key={s.id} s={s} />
+          <Shape key={s.id} s={s} all={items} />
         ))}
       </svg>
       {fig.inst.map((i) => (

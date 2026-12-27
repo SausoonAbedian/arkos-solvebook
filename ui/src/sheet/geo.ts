@@ -14,6 +14,8 @@ export type Item = {
   /** Marks for equal and for parallel lines: how many every side has. One number counts for all sides. */
   tick?: number | number[];
   arrow?: number | number[];
+  /** How far the middle of a line is pulled to its side, in lengths from end to end. A line without it is straight. */
+  bend?: number;
   /** Shapes with the same number are one group. */
   g?: number;
 };
@@ -68,9 +70,27 @@ export function shape(tool: string, a: P, b: P): Pick<Item, "t" | "p"> {
 }
 export const regular = (o: P, first: P, n: number): P[] => Array.from({ length: n }, (_, i) => turn(first, o, (i * 360) / n));
 
+/** How far a line has to be bent, so that its middle comes as near to a point as it can. */
+export const bent = (s: Item, to: P): number => {
+  const [a, b] = s.p,
+    [x, y] = minus(b, a),
+    [u, v] = minus(to, mid(a, b));
+  return (v * x - u * y) / (x * x + y * y || 1);
+};
+/** The middle of a line, also of one that is bent. */
+export const middle = ({ p: [a, b], bend = 0 }: Item): P => plus(mid(a, b), [(a[1] - b[1]) * bend, (b[0] - a[0]) * bend]);
+/** A bent line as the arc that it is; any other shape as it stands. */
+export function bowed(s: Item): Item {
+  const [a, b] = s.p;
+  if (!s.bend || same(a, b)) return s;
+  const m = middle(s),
+    // from its middle, the center lies on the other side of what connects the ends
+    o = plus(m, times(minus(mid(a, b), m), (0.25 + s.bend ** 2) / (2 * s.bend ** 2)));
+  return { ...s, t: "arc", p: sweep(o, a, m) < sweep(o, a, b) ? [o, a, b] : [o, b, a] };
+}
 /** The straight lines of a shape. */
 export const lines = (s: Item): [P, P][] =>
-  s.t == "seg" || s.t == "vec"
+  (s.t == "seg" && !s.bend) || s.t == "vec"
     ? [[s.p[0], s.p[1]]]
     : s.t == "poly"
       ? s.p.map((a, i) => [a, s.p[(i + 1) % s.p.length]])
@@ -103,6 +123,61 @@ export function cornerAt(p: P[], i: number): P {
     l = dist(p[i], m) || 1;
   return plus(p[i], times(minus(p[i], m), 0.42 / l));
 }
+const LETTER = "(\\p{Lu}[\\d₀-₉'′]*)",
+  ONE = new RegExp(`^${LETTER}$`, "u"),
+  ENDS = new RegExp(`^${LETTER}${LETTER}$`, "u");
+/** The letters a shape has at its own points. A line has them when it is named by its two ends, "AB"; any other name stands at its middle. */
+export const lettersOf = (s: Item): string[] =>
+  s.t == "pt"
+    ? [s.n ?? ""]
+    : s.t == "poly"
+      ? [...(s.n ?? "")].slice(0, s.p.length)
+      : s.t == "seg" || s.t == "vec"
+        ? (ENDS.exec(s.n ?? "")?.slice(1) ?? [])
+        : [];
+/** The letters a shape writes: the point, the letter, and where its middle is. What a point, a polygon or an earlier line already writes there is left out. */
+export function written(s: Item, all: Item[]): { p: P; n: string; at: P }[] {
+  const place = (x: Item) => ["pt", "poly"].indexOf(x.t) + 1 || 3,
+    before = all.filter((x) => place(x) < place(s) || (place(x) == place(s) && all.indexOf(x) < all.indexOf(s)));
+  return lettersOf(s).flatMap((n, i) =>
+    !n || before.some((x) => lettersOf(x).some((m, j) => m == n && same(x.p[j], s.p[i])))
+      ? []
+      : [{ p: s.p[i], n, at: s.t == "poly" ? cornerAt(s.p, i) : beside(s.p[i], all) }],
+  );
+}
+/** The middle of the letter of a point: away from the lines that end there. */
+function beside(p: P, all: Item[]): P {
+  const ways = all
+      .flatMap((s) => (s.bend ? s.p.map((q) => [q, middle(s)]) : lines(s)))
+      .flatMap(([a, b]) => (same(a, p) ? [minus(b, p)] : same(b, p) ? [minus(a, p)] : []))
+      .map((w) => times(w, 1 / (Math.hypot(...w) || 1))),
+    sum = ways.reduce(plus, [0, 0]),
+    l = Math.hypot(...sum);
+  if (!ways.length) return plus(p, [-0.3, -0.43]);
+  // where a line goes straight on, the letter stands beside it
+  return plus(p, l > 0.2 ? times(sum, -0.45 / l) : times(turn(ways[0], [0, 0], 90), 0.45));
+}
+/** Gives a shape its name. A point has only one letter, so everything that has a letter there takes the new one. */
+export function named(f: Fig, s: Item, n: string) {
+  s.n = n;
+  const mine = lettersOf(s),
+    rest = f.items.filter((x) => x != s),
+    has = (p: P, c: string) => rest.some((x) => lettersOf(x).some((m, i) => m == c && same(x.p[i], p)));
+  // a line is the same from both ends: it is turned so that its name fits the letters that are there
+  if (s.t == "seg" && mine.length && (has(s.p[1], mine[0]) || has(s.p[0], mine[1]))) {
+    s.p = [s.p[1], s.p[0]];
+    if (s.bend) s.bend = -s.bend;
+  }
+  for (const x of rest) {
+    const l = lettersOf(x);
+    x.p.forEach((q, i) => {
+      const c = mine[s.p.findIndex((p) => same(p, q))] ?? "";
+      if (!ONE.test(c) || (!l[i] && x.t != "pt") || (x.t == "poly" && c.length > 1)) return;
+      l[i] = c;
+      x.n = l.join("");
+    });
+  }
+}
 /** Where the name of an angle is written: in the middle of it, behind the arc, and further out where the name lies along the way. */
 export function nameAt(s: Item): P {
   const [o, a, b] = s.p,
@@ -112,8 +187,9 @@ export function nameAt(s: Item): P {
   return plus(o, [way[0] * far, way[1] * far + 0.18]);
 }
 /** Points around all that is drawn of a shape: a round one goes beyond its own points. */
-export function extent(s: Item): P[] {
-  const [o, a, b] = s.p;
+export function extent(shape: Item): P[] {
+  const s = bowed(shape),
+    [o, a, b] = s.p;
   if (s.t == "circ" || s.t == "ell") {
     const u = minus(a, o),
       k = s.t == "ell" ? dist(o, b) / (dist(o, a) || 1) : 1,
@@ -210,15 +286,24 @@ export function tangents(o: P, r: number, p: P): [P, P][] {
   return circles(o, r, mid(o, p), d / 2).map((t) => [p, t]);
 }
 
+/** The letters of a line become points of their own, so that they stay when the line is cut or becomes a side. */
+export function loosen(f: Fig, s: Item) {
+  const l = lettersOf(s);
+  l.forEach((n, i) => {
+    if (!f.items.some((x) => x.t == "pt" && same(x.p[0], s.p[i]))) f.items.push({ id: f.next++, t: "pt", p: [s.p[i]], n });
+  });
+  if (l.length) delete s.n;
+}
 /** Puts a new line on the sheet. Where lines cross, each is cut, so that every section can be chosen on its own. */
 export function addLine(f: Fig, a: P, b: P, more: Partial<Item> = {}) {
   const cuts: P[] = [];
   for (const s of [...f.items]) {
-    if (s.t != "seg") continue;
+    if (s.t != "seg" || s.bend) continue;
     const x = crossing([a, b], [s.p[0], s.p[1]]);
     if (!x) continue;
     cuts.push(x);
     if (dist(x, s.p[0]) < 1e-4 || dist(x, s.p[1]) < 1e-4) continue;
+    loosen(f, s);
     f.items.push({ ...s, id: f.next++, p: [x, s.p[1]] });
     s.p = [s.p[0], x];
   }
@@ -232,7 +317,7 @@ export function addLine(f: Fig, a: P, b: P, more: Partial<Item> = {}) {
 }
 /** The corners, in order, if these lines close up to one figure. */
 export function loop(l: Item[]): P[] | null {
-  if (l.length < 3 || l.some((s) => s.t != "seg")) return null;
+  if (l.length < 3 || l.some((s) => s.t != "seg" || s.bend)) return null;
   const rest = l.slice(1),
     out: P[] = [l[0].p[0]];
   let now = l[0].p[1];
@@ -261,15 +346,17 @@ export function straighten(p: P[]): P[] {
 
 /** The next letter that no point has: A to Z, then A1. */
 export const nextLetter = (f: Fig) => {
-  const used = new Set(f.items.map((s) => s.n));
+  const used = new Set(f.items.flatMap((s) => [s.n, ...lettersOf(s)]));
   for (let i = 0; ; i++) {
     const n = String.fromCharCode(65 + (i % 26)) + (i > 25 ? Math.floor(i / 26) : "");
     if (!used.has(n)) return n;
   }
 };
 /** Where the pointer is drawn to, and the word for it. */
-export function snap(f: Fig, p: P, except: number[] = [], from?: P): { p: P; word: string } | null {
+export function snap(f: Fig, p: P, except: number[] = [], from?: P, squares = false): { p: P; word: string } | null {
   const near = 0.32,
+    // one square is one centimeter; they are seen, so their corners need no word
+    corner = squares && { p: p.map(Math.round) as P, word: "" },
     all = f.items.filter((s) => !except.includes(s.id)),
     found: { p: P; word: string; d: number }[] = [];
   const add = (q: P, word: string, less = 0) => {
@@ -280,16 +367,20 @@ export function snap(f: Fig, p: P, except: number[] = [], from?: P): { p: P; wor
     if (s.t == "lab" || s.t == "right") continue;
     s.p.forEach((q, i) => add(q, !i && ["circ", "ell", "arc", "sect"].includes(s.t) ? "center" : "point"));
     for (const [a, b] of lines(s)) add(mid(a, b), "midpoint", 0.05);
+    if (s.bend) add(middle(s), "midpoint", 0.05);
   }
   const shapes = all.filter((s) => lines(s).length || s.t == "circ");
   // shortcut: every pair of shapes is looked at; with some hundred shapes on one figure, only those near the pointer should be
   for (let i = 0; i < shapes.length; i++) for (let j = 0; j < i; j++) for (const q of meet(shapes[i], shapes[j])) add(q, "crossing", 0.02);
   const best = found.sort((a, b) => a.d - b.d)[0];
   if (best) return best;
-  for (const s of all) for (const [a, b] of lines(s)) if (dist(p, foot(p, a, b)) < 0.18) return { p: foot(p, a, b), word: "on the line" };
+  for (const s of all)
+    for (const [a, b] of lines(s))
+      if (dist(p, foot(p, a, b)) < 0.18) return corner && same(corner.p, foot(corner.p, a, b)) ? corner : { p: foot(p, a, b), word: "on the line" };
   for (const s of all)
     if (s.t == "circ" && Math.abs(dist(p, s.p[0]) - dist(s.p[0], s.p[1])) < 0.18)
       return { p: plus(s.p[0], times(minus(p, s.p[0]), dist(s.p[0], s.p[1]) / dist(p, s.p[0]))), word: "on the circle" };
+  if (corner) return corner;
   if (from && dist(p, from) > 0.5) {
     if (Math.abs(p[1] - from[1]) < 0.15) return { p: [p[0], from[1]], word: "level" };
     if (Math.abs(p[0] - from[0]) < 0.15) return { p: [from[0], p[1]], word: "90°" };
@@ -297,7 +388,8 @@ export function snap(f: Fig, p: P, except: number[] = [], from?: P): { p: P; wor
   return null;
 }
 /** How far a point is from what is drawn of a shape. */
-export function away(s: Item, p: P): number {
+export function away(shape: Item, p: P): number {
+  const s = bowed(shape);
   if (s.t == "pt" || s.t == "lab" || s.t == "right") return dist(s.p[0], p) - (s.t == "lab" ? 0.35 : 0);
   const straight = lines(s).map(([a, b]) => dist(p, foot(p, a, b)));
   if (s.t == "circ") straight.push(Math.abs(dist(p, s.p[0]) - dist(s.p[0], s.p[1])));
@@ -319,7 +411,11 @@ export function away(s: Item, p: P): number {
 export function sizes(s: Item): { n: string; unit: string; v: number; set: (v: number) => P[] }[] {
   const [o, a, b] = s.p,
     far = (from: P, to: P, l: number) => plus(from, times(minus(to, from), l / (dist(from, to) || 1)));
-  if (s.t == "seg" || s.t == "vec") return [{ n: "Length", unit: "cm", v: dist(o, a), set: (v) => [o, far(o, a, v)] }];
+  if (s.t == "seg" || s.t == "vec") {
+    const [c, u, w] = bowed(s).p,
+      long = s.bend ? (dist(c, u) * sweep(c, u, w) * Math.PI) / 180 : dist(o, a);
+    return [{ n: "Length", unit: "cm", v: long, set: (v) => [o, far(o, a, (dist(o, a) * v) / (long || 1))] }];
+  }
   if (s.t == "circ") return [{ n: "Radius", unit: "cm", v: dist(o, a), set: (v) => [o, far(o, a, v)] }];
   if (s.t == "arc" || s.t == "sect")
     return [
@@ -346,6 +442,8 @@ export function mirrored(s: Item, line: [P, P]): P[] {
   const [o, a, b] = (s.t == "arc" || s.t == "sect" ? [s.p[0], s.p[1], arcEnd(s)] : s.p).map((p) => reflected(p, line));
   return ["arc", "sect", "ang"].includes(s.t) ? [o, b, a] : s.p.map((p) => reflected(p, line));
 }
+/** The same for all of the shape: a bent line then bends to the other side. */
+export const mirror = (s: Item, line: [P, P]): Item => ({ ...s, p: mirrored(s, line), ...(s.bend ? { bend: -s.bend } : {}) });
 /** How far shapes can be moved, so that they stay on their figure. */
 export function within(f: Pick<Fig, "w" | "h">, l: Item[], by: P): P {
   const all = l.flatMap(extent);

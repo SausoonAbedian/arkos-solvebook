@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { check, played, read, result, solve, start, type Ari } from "./ari";
-import { addLine, angle, extent, isRect, loop, marked, marksOn, meet, mirrored, nameAt, nearlyRect, newFig, reach, shape, sizes, snap, straighten, sweep, tangents, within, type Item, type P } from "./geo"; // prettier-ignore
+import { addLine, angle, away, bent, bowed, dist, extent, isRect, loop, marked, marksOn, meet, middle, mirror, mirrored, nameAt, named, nearlyRect, nextLetter, newFig, reach, shape, sizes, snap, straighten, sweep, tangents, within, written, type Item, type P } from "./geo"; // prettier-ignore
 
 test("the full solution of every kind of calculation is right", () => {
   const cases: [string, string][] = [["478", "256"], ["999", "1"], ["523", "178"], ["1000", "1"], ["348", "26"], ["705", "10"], ["156", "12"], ["17", "5"], ["1000", "8"], ["3", "7"], ["4", "0"]]; // prettier-ignore
@@ -48,6 +48,103 @@ test("lines that cross are cut into sections that close up to shapes", () => {
   expect(loop(f.items)).toBeNull();
   expect(on([2, 2]).length).toBe(4);
   expect(snap(f, [2.1, 2.05])?.word).toBe("point");
+});
+test("the name of a line names its two points, and a point has one letter", () => {
+  const f = newFig(),
+    [ab] = addLine(f, [0, 0], [4, 0]),
+    [bc] = addLine(f, [4, 3], [4, 0]),
+    of = (id: number) => f.items.find((s) => s.id == id)!,
+    all = () => f.items.flatMap((s) => written(s, f.items).map((l) => [l.n, ...l.p]));
+  named(f, of(ab), "AB");
+  expect(all()).toEqual([["A", 0, 0], ["B", 4, 0]]); // prettier-ignore
+  // B is already there, so the line that was drawn from C to B can be called BC; B is not written again
+  named(f, of(bc), "BC");
+  expect(all()).toEqual([["A", 0, 0], ["B", 4, 0], ["C", 4, 3]]); // prettier-ignore
+  expect(nextLetter(f)).toBe("D");
+  // another letter for the point counts for both lines
+  named(f, of(ab), "AK");
+  expect(of(bc).n).toBe("KC");
+  // points that were there before are renamed, and the line doesn't write their letters again
+  f.items.push({ id: 50, t: "pt", p: [[0, 0]], n: "X" });
+  named(f, of(ab), "PK");
+  expect(of(50).n).toBe("P");
+  expect(all().filter((l) => l[0] == "P")).toHaveLength(1);
+  // any other name stands at the middle and leaves the points alone
+  for (const n of ["a", "5 cm", "A", ""]) {
+    named(f, of(ab), n);
+    expect(written(of(ab), f.items)).toEqual([]);
+    expect([of(50).n, of(bc).n]).toEqual(["P", "KC"]);
+  }
+});
+test("a line with letters that is cut keeps them at its ends", () => {
+  const f = newFig(),
+    [ab] = addLine(f, [0, 2], [6, 2]);
+  named(
+    f,
+    f.items.find((s) => s.id == ab)!,
+    "AB",
+  );
+  addLine(f, [3, 0], [3, 5]);
+  expect(f.items.flatMap((s) => written(s, f.items).map((l) => [l.n, ...l.p]))).toEqual([["A", 0, 2], ["B", 6, 2]]); // prettier-ignore
+  expect(f.items.filter((s) => s.t == "seg" && s.n)).toEqual([]);
+  // and they stand beside the ends, not on the line
+  const at = f.items.flatMap((s) => written(s, f.items).map((l) => l.at[0]));
+  expect(at[0]).toBeLessThan(-0.3);
+  expect(at[1]).toBeGreaterThan(6.3);
+});
+test("with squares everything is drawn to their corners, but what is there comes first", () => {
+  const f = newFig();
+  expect(snap(f, [3.4, 2.6], [], undefined, true)?.p).toEqual([3, 3]);
+  expect(snap(f, [3.4, 2.6])).toBeNull();
+  addLine(f, [1, 1], [4.5, 4.4]);
+  expect(snap(f, [4.4, 4.3], [], undefined, true)?.p).toEqual([4.5, 4.4]);
+  // on a line that runs along the squares it is still their corner
+  addLine(f, [1, 7], [9, 7]);
+  expect(snap(f, [3.4, 7.1], [], undefined, true)?.p).toEqual([3, 7]);
+});
+test("a line that is bent is an arc between its two ends", () => {
+  const line: Item = { id: 1, t: "seg", p: [[1, 5], [7, 5]], n: "AB" }; // prettier-ignore
+  expect(bowed(line)).toBe(line);
+  for (const way of [
+    [4, 2],
+    [4, 8],
+    [4, 4],
+    [4, 0],
+  ] as P[]) {
+    const s = { ...line, bend: bent(line, way) },
+      [o, a, b] = bowed(s).p,
+      r = dist(o, a);
+    middle(s).forEach((v, i) => expect(v).toBeCloseTo(way[i]));
+    // both ends and the middle lie on one circle, and the arc runs through the middle
+    for (const p of [b, way]) expect(dist(o, p)).toBeCloseTo(r);
+    expect(sweep(o, a, way)).toBeCloseTo(sweep(o, a, b) / 2);
+    expect(away(s, way)).toBeCloseTo(0);
+    expect(away(s, [4, 5])).toBeGreaterThan(0.3);
+    expect(extent(s).some((p) => dist(p, way) < 0.01)).toBe(true);
+    expect(written(s, [s]).map((l) => l.p)).toEqual(line.p);
+  }
+  // pulled as far as half its length it is half a circle
+  const half = { ...line, bend: bent(line, [4, 2]) };
+  expect(sizes(half)[0].v).toBeCloseTo(3 * Math.PI);
+  expect(sizes({ ...half, p: sizes(half)[0].set(6 * Math.PI) })[0].v).toBeCloseTo(6 * Math.PI);
+  // what is only for straight lines leaves it alone
+  const f = newFig();
+  f.items.push(half);
+  addLine(f, [4, 0], [4, 8]);
+  expect(f.items).toHaveLength(2);
+  expect(loop([half, { id: 2, t: "seg", p: [[7, 5], [4, 9]] }, { id: 3, t: "seg", p: [[4, 9], [1, 5]] }])).toBeNull(); // prettier-ignore
+});
+test("a bent line that is turned by its name, or mirrored, keeps its form", () => {
+  const f = newFig(),
+    s: Item = { id: 1, t: "seg", p: [[1, 5], [7, 5]], bend: 0.25 }, // prettier-ignore
+    top = middle(s);
+  f.items.push(s, { id: 2, t: "pt", p: [[7, 5]], n: "A" }); // prettier-ignore
+  named(f, s, "AB");
+  expect(s.p[0]).toEqual([7, 5]);
+  middle(s).forEach((v, i) => expect(v).toBeCloseTo(top[i]));
+  const m = mirror(s, [[0, 5], [9, 5]]); // prettier-ignore
+  expect(m.p).toEqual(s.p);
+  expect(middle(m)[1]).toBeCloseTo(10 - top[1]);
 });
 test("measuring, sizes, tangents and straightening", () => {
   expect(angle([0, 0], [1, 0], [0, -1])).toBeCloseTo(90);

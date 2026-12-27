@@ -1,23 +1,28 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { K, n3 } from "../look/art.js";
-import { Btn, Icon } from "../look/ui";
+import { Icon, Sq } from "../look/ui";
 import { Instrument, Shape, outline } from "./Figure";
 import {
   addLine,
   angle,
   away,
+  bent,
   crossing,
   depth,
   dist,
   foot,
   isRect,
+  lettersOf,
   lines,
   loop,
+  loosen,
   marked,
   meet,
   mid,
-  mirrored,
+  middle,
+  mirror,
   moved,
+  named,
   nearlyRect,
   nextLetter,
   reach,
@@ -40,6 +45,7 @@ type Drag =
   | { k: "new"; a: P; b: P }
   | { k: "move"; from: P; was: Item[] }
   | { k: "handle"; id: number; i: number; at: P; was: Item[] }
+  | { k: "bend"; id: number }
   | { k: "inst"; id: number; from: P; was: Inst }
   | { k: "turn"; id: number; from: number; was: Inst };
 const HOW: Record<string, string> = {
@@ -73,7 +79,7 @@ function edges(i: Inst): [P, P][] {
 
 const CALLED: Partial<Record<Item["t"], string>> = { pt: "Point", lab: "Label", seg: "Line", vec: "Vector", circ: "Circle", ell: "Ellipse", arc: "Arc", sect: "Sector", ang: "Angle", right: "Right angle", curve: "Curve" }; // prettier-ignore
 /** What a shape is, in a word. */
-const called = (s: Item) => CALLED[s.t] ?? (s.p.length == 3 ? "Triangle" : isRect(s.p) ? "Rectangle" : "Polygon");
+const called = (s: Item) => (s.bend ? "Arc" : CALLED[s.t]) ?? (s.p.length == 3 ? "Triangle" : isRect(s.p) ? "Rectangle" : "Polygon");
 /** Half as wide as the words of a label, without its round ends. */
 const wide = (s: Item) => Math.max(0, (s.n ?? "").length * 0.105 - 0.15);
 
@@ -87,7 +93,17 @@ export function GeoEditor({
   sel,
   setSel,
   zoom,
-}: { fig: Fig; edit: (f: (g: Fig) => void, live?: boolean | string) => boolean; zoom: number } & GeoState) {
+  squares,
+  maker,
+}: {
+  fig: Fig;
+  edit: (f: (g: Fig) => void, live?: boolean | string) => boolean;
+  zoom: number;
+  /** With squares behind it, everything is drawn to their corners. */
+  squares?: boolean;
+  /** Who makes a problem sees how long a line is; a learner measures it. */
+  maker?: boolean;
+} & GeoState) {
   const svg = useRef<SVGSVGElement>(null),
     drag = useRef<Drag | null>(null),
     begun = useRef(false),
@@ -120,8 +136,8 @@ export function GeoEditor({
       setWord(null);
       return p;
     }
-    const s = snap(fig, p, except, from);
-    if (s && !["level", "90°"].includes(s.word)) {
+    const s = snap(fig, p, except, from, squares && tool != "lab");
+    if (s && !["", "level", "90°"].includes(s.word)) {
       setWord(s);
       return s.p;
     }
@@ -173,7 +189,7 @@ export function GeoEditor({
     }
     if (tool == "m:ruler") return setValue(line ? { p: [mid(...line)[0], mid(...line)[1] + 0.55], t: `${show(dist(...line))} cm` } : null);
     if (tool == "t:refl") {
-      if (line && sel.length) edit((g) => void (g.items = g.items.map((x) => (sel.includes(x.id) ? { ...x, p: mirrored(x, line) } : x))));
+      if (line && sel.length) edit((g) => void (g.items = g.items.map((x) => (sel.includes(x.id) ? mirror(x, line) : x))));
       return;
     }
     if (tool == "c:mid") return void (line && edit((g) => add(g, { t: "pt", p: [mid(...line)], n: nextLetter(g) })));
@@ -258,14 +274,21 @@ export function GeoEditor({
       if (dist(d.a, d.b) > 0.2) setGhost({ id: -1, ...shape(tool, d.a, d.b) });
     } else if (d.k == "move") {
       const p = at(e),
-        by = within(fig, d.was.filter((s) => sel.includes(s.id)), [p[0] - d.from[0], p[1] - d.from[1]]); // prettier-ignore
+        by: P = [p[0] - d.from[0], p[1] - d.from[1]];
       if (!begun.current && Math.hypot(...by) < 0.12) return;
-      live((g) => (g.items = d.was.map((s) => (sel.includes(s.id) ? { ...s, p: moved(s, by) } : s))));
+      const own = d.was.filter((s) => sel.includes(s.id)),
+        // the points at the ends of a line go with it
+        go = d.was.filter((s) => own.includes(s) || (s.t == "pt" && own.some((x) => x.t == "seg" && x.p.some((q) => same(q, s.p[0]))))),
+        all = own.filter((s) => s.t != "lab").flatMap((s) => s.p),
+        q = all.find((x) => same(x, x.map(Math.round) as P)) ?? all[0],
+        // what lies on a corner of the squares comes to lie on another one
+        to = within(fig, go, squares && !e.altKey && q ? [Math.round(q[0] + by[0]) - q[0], Math.round(q[1] + by[1]) - q[1]] : by);
+      live((g) => (g.items = d.was.map((s) => (go.includes(s) ? { ...s, p: moved(s, to) } : s))));
     } else if (d.k == "handle") {
       const me = d.was.find((s) => s.id == d.id)!;
       const joined = e.altKey
         ? []
-        : d.was.filter((s) => s.t == "seg" && s.id != d.id && me.t == "seg" && s.p.some((q) => same(q, d.at))).map((s) => s.id);
+        : d.was.filter((s) => (s.t == "seg" || s.t == "pt") && s.id != d.id && me.t == "seg" && s.p.some((q) => same(q, d.at))).map((s) => s.id);
       const p = drawn(e, [d.id, ...joined], me.p[me.t == "seg" ? 1 - d.i : 0]);
       live((g) => {
         // lines whose ends meet are joined: both follow
@@ -287,6 +310,16 @@ export function GeoEditor({
           return joined.includes(s.id) ? { ...s, p: s.p.map((q) => (same(q, d.at) ? p : q)) } : s;
         });
       });
+    } else if (d.k == "bend") {
+      const me = fig.items.find((s) => s.id == d.id)!,
+        long = dist(me.p[0], me.p[1]),
+        by = bent(me, inside(at(e))),
+        near = (v: number) => !e.altKey && Math.abs(Math.abs(by) - v) * long < 0.2,
+        // to straight and to half a circle it is drawn; otherwise it is bent by tenths of a centimeter, with squares by halves
+        step = squares ? 2 : 10,
+        bend = near(0) ? 0 : near(0.5) ? Math.sign(by) / 2 : e.altKey ? by : Math.round(by * long * step) / step / long;
+      setWord(near(0) || near(0.5) ? { p: middle({ ...me, bend }), word: bend ? "half a circle" : "straight" } : null);
+      live((g) => (g.items = g.items.map((s) => (s.id == d.id ? { ...s, bend: bend || undefined } : s))));
     } else if (d.k == "inst") {
       const p = at(e),
         // a part of it always stays on the figure, so that it can be taken again; of a compass it is the needle
@@ -353,12 +386,19 @@ export function GeoEditor({
     ring = loop(chosen),
     inst = fig.inst.find((i) => i.id == held),
     set = (f: (s: Item) => Partial<Item>) => edit((g) => (g.items = g.items.map((s) => (sel.includes(s.id) ? { ...s, ...f(s) } : s)))),
-    remove = () => (edit((g) => (g.items = g.items.filter((s) => !sel.includes(s.id)))), setSel([]));
-  const join = (p: P[], name = "") => {
+    remove = () => (edit((g) => (g.items = g.items.filter((s) => !sel.includes(s.id)))), setSel([])),
+    // red, and it says what goes: the bin of the whole part is on the screen too
+    bin = <Sq c="quiet del" i="trash-2" t={one ? `Delete the ${called(one).toLowerCase()}` : "Delete the chosen shapes"} onClick={remove} />;
+  const join = (p: P[]) => {
     let id = 0;
     edit((g) => {
+      const sides = g.items.filter((s) => sel.includes(s.id)),
+        l = p.map((q) => sides.flatMap((s) => lettersOf(s).filter((_, i) => same(s.p[i], q)))[0]);
+      // with a letter at every corner they are its name
+      const full = l.every((c) => c?.length == 1);
+      if (!full) sides.forEach((s) => loosen(g, s));
       g.items = g.items.filter((s) => !sel.includes(s.id));
-      id = add(g, { t: "poly", p, ...(name ? { n: name } : {}) });
+      id = add(g, { t: "poly", p, ...(full ? { n: l.join("") } : {}) });
     });
     setSel([id]);
   };
@@ -406,7 +446,7 @@ export function GeoEditor({
             </g>
           ))}
           {fig.items.map((s) => (
-            <Shape key={s.id} s={s} />
+            <Shape key={s.id} s={s} all={fig.items} />
           ))}
           {ghost && <Shape s={ghost} />}
           {tool == "sel" &&
@@ -433,6 +473,27 @@ export function GeoEditor({
                 }}
               />
             ))}
+          {tool == "sel" && one?.t == "seg" && dist(one.p[0], one.p[1]) > 0.8 && (
+            <rect
+              x={n3(middle(one)[0] - 0.15)}
+              y={n3(middle(one)[1] - 0.15)}
+              width=".3"
+              height=".3"
+              rx=".15"
+              fill="#fff"
+              stroke="#0f9d45"
+              strokeWidth=".05"
+              style={{ cursor: "grab" }}
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                begun.current = false;
+                drag.current = { k: "bend", id: one.id };
+                svg.current!.setPointerCapture(e.pointerId);
+              }}
+            >
+              <title>{one.bend ? "Pull to bend it, or to make it straight" : "Pull to bend the line"}</title>
+            </rect>
+          )}
           {word && (
             <g pointerEvents="none">
               <circle cx={word.p[0]} cy={word.p[1]} r=".5" fill="#22e06b" fillOpacity=".2" />
@@ -451,7 +512,7 @@ export function GeoEditor({
             pointerEvents={tool == "sel" ? undefined : "none"}
           />
         ))}
-        {word && (
+        {word?.word && (
           <span className="snapw" style={{ left: n3((word.p[0] + 0.5) * K), top: n3((word.p[1] - 1) * K), pointerEvents: "none" }}>
             {word.word}
           </span>
@@ -482,10 +543,7 @@ export function GeoEditor({
                 Straighten to rectangle
               </button>
             )}
-            <button onClick={remove}>
-              <Icon k="trash-2" />
-              Delete
-            </button>
+            {bin}
           </div>
         )}
         {inst && (
@@ -572,44 +630,56 @@ export function GeoEditor({
                   key={one.id}
                   value={one.n ?? ""}
                   autoFocus={one.t == "lab" && !one.n}
-                  placeholder={one.t == "poly" ? "ABCD".slice(0, Math.min(4, one.p.length)) : ""}
+                  placeholder={["poly", "seg", "vec"].includes(one.t) ? "ABCD".slice(0, Math.min(4, one.p.length)) : ""}
                   aria-label="Name"
-                  onChange={(e) => edit((g) => (g.items = g.items.map((s) => (s.id == one.id ? { ...s, n: e.target.value } : s))), "name" + one.id)}
+                  onChange={(e) =>
+                    edit(
+                      (g) =>
+                        named(
+                          g,
+                          g.items.find((s) => s.id == one.id)!,
+                          e.target.value,
+                        ),
+                      "name" + one.id,
+                    )
+                  }
                 />
               </label>
             )}
-            {/* a size is only shown for typing where the person asks for it: the app never shows an angle or length on its own */}
-            {sizes(one).map((z) => (
-              <label className="field" key={z.n + one.id}>
-                <span className="dim">{z.n}</span>
-                <NumberField
-                  label={z.n}
-                  v={null}
-                  set={(v) =>
-                    v > 0 &&
-                    v < 100 &&
-                    edit((g) => {
-                      const s = g.items.find((x) => x.id == one.id)!;
-                      s.p = sizes(s)
-                        .find((x) => x.n == z.n)!
-                        .set(v);
-                      g.h = Math.max(g.h, Math.ceil(depth(g)));
-                    })
-                  }
-                />
-                <span className="dim">{z.unit}</span>
-              </label>
-            ))}
-            <Btn c="quiet" i="trash-2" onClick={remove}>
-              Delete
-            </Btn>
+            {/* a size is only typed, not shown: the app never gives an angle or length away. Only who makes a problem sees the length of a line, and only sees it */}
+            {sizes(one).map((z) =>
+              maker && z.n == "Length" ? (
+                <span key={z.n}>
+                  <span className="dim">{z.n}</span> {show(z.v)} {z.unit}
+                </span>
+              ) : (
+                <label className="field" key={z.n + one.id}>
+                  <span className="dim">{z.n}</span>
+                  <NumberField
+                    label={z.n}
+                    v={null}
+                    set={(v) =>
+                      v > 0 &&
+                      v < 100 &&
+                      edit((g) => {
+                        const s = g.items.find((x) => x.id == one.id)!;
+                        s.p = sizes(s)
+                          .find((x) => x.n == z.n)!
+                          .set(v);
+                        g.h = Math.max(g.h, Math.ceil(depth(g)));
+                      })
+                    }
+                  />
+                  <span className="dim">{z.unit}</span>
+                </label>
+              ),
+            )}
+            {bin}
           </>
         ) : chosen.length ? (
           <>
             <b className="what">{chosen.length} shapes are chosen</b>
-            <Btn c="quiet" i="trash-2" onClick={remove}>
-              Delete
-            </Btn>
+            {bin}
           </>
         ) : (
           <span className="dim">

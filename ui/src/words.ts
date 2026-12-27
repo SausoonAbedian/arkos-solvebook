@@ -2,7 +2,7 @@ import type { Row } from "./math/row";
 import { fromTex, textFromTex, textToTex, toTex } from "./math/tex";
 import type { Problem, Step } from "./model";
 import type { Ari } from "./sheet/ari";
-import { arcEnd, newFig, seen, show, sweep, type Inst, type Item, type P } from "./sheet/geo";
+import { arcEnd, middle, newFig, seen, show, sweep, type Inst, type Item, type P } from "./sheet/geo";
 import { db, newId } from "./store";
 
 const at = (p: P) => `(${show(p[0])}, ${show(p[1])})`;
@@ -23,7 +23,7 @@ function item(s: Item): string {
   const what = {
     pt: `point${n} at ${p[0]}`,
     lab: `label${n} at ${p[0]}`,
-    seg: `line${n} from ${p[0]} to ${p[1]}`,
+    seg: s.bend ? `arc${n} from ${p[0]} through ${at(middle(s))} to ${p[1]}` : `line${n} from ${p[0]} to ${p[1]}`,
     vec: `vector${n} from ${p[0]} to ${p[1]}`,
     poly: `polygon${n} with corners ${p.join(", ")}`,
     circ: `circle${n} around ${p[0]} through ${p[1]}`,

@@ -409,7 +409,15 @@ export function useWork({
         </div>
       );
     if (x.k == "geo")
-      return <GeoEditor fig={x.fig} edit={(f, live) => change((y) => y.k == "geo" && f(y.fig), live)} {...{ tool, setTool, sel, setSel, zoom }} />;
+      return (
+        <GeoEditor
+          fig={x.fig}
+          edit={(f, live) => change((y) => y.k == "geo" && f(y.fig), live)}
+          squares={x.sq}
+          maker={all}
+          {...{ tool, setTool, sel, setSel, zoom }}
+        />
+      );
     if (x.k == "ari") return <AriEditor a={x.ari} spot={spot} setSpot={setSpot} edit={ari} cross={small} />;
     return (
       <ChartEditor
