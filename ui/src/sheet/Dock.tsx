@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useReducer, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useLayoutEffect, useReducer, useRef, useState, type ReactNode } from "react";
 import { ART } from "../look/art.js";
 import { Btn, Frame, Icon, Sq } from "../look/ui";
 import { Formula } from "../math/Formula";
@@ -17,6 +17,10 @@ export type Bench = {
   add: (k: StepKind) => void;
   tool: string;
   setTool: (t: string) => void;
+  /** Is this tool of a group chosen, or turned on? */
+  on: (group: string, id: string) => boolean;
+  /** The colors of what is chosen in the figure. */
+  color: number[];
   /** The open step has a formula to write in: a formula, a text, or the function of a graph. */
   writes: boolean;
   /** Buttons of formulas. */
@@ -93,7 +97,7 @@ export const INSTRUMENTS: [string, string, string, () => string][] = [
 ];
 
 const FTool = ({ i, n, on, act }: { i: string; n: string; on?: boolean; act: () => void }) => (
-  <button className={`ftool ${on ? "on" : ""}`} onClick={act}>
+  <button className={`ftool ${on ? "on" : ""}`} aria-pressed={!!on} onClick={act}>
     <Icon k={i} />
     {n}
   </button>
@@ -160,7 +164,7 @@ function Transform({ b }: { b: Bench }) {
   );
   return (
     <>
-      <Grid n={2}>
+      <Grid n={b.all ? 4 : 2}>
         {T("rot,rot,Rotate|refl,refl,Reflect|trans,trans,Move|enl,enl,Enlarge").map(([k, i, name]) => (
           <FTool key={k} i={i} n={name} on={t == k} act={() => (setT(k), k == "refl" && b.setTool("t:refl"))} />
         ))}
@@ -188,7 +192,7 @@ function Panel({ k, b, close }: { k: string; b: Bench; close: () => void }) {
     return KEYS[k].map(([l, n, t], i) => (
       <div key={i} style={{ marginTop: i ? 9 : 0 }}>
         {t && <h6>{t}</h6>}
-        <Grid n={n}>
+        <Grid n={b.all ? ({ 4: 6, 5: 7 }[n] ?? n) : n}>
           {l.map(([p, name], j) => (
             <button
               key={j}
@@ -207,6 +211,24 @@ function Panel({ k, b, close }: { k: string; b: Bench; close: () => void }) {
     ));
   if (k == "matrix") return <Matrix b={b} />;
   if (k == "transform") return <Transform b={b} />;
+  if (k == "case" && b.all)
+    return (
+      <Grid n={3}>
+        {INSTRUMENTS.map(([id, n, , art]) => (
+          <button
+            key={id}
+            className="bed"
+            title="Click it, or drag it onto the figure"
+            draggable
+            onDragStart={(ev) => ev.dataTransfer.setData("instrument", id)}
+            onClick={() => b.place(id)}
+          >
+            <svg viewBox={LIES[id].join(" ")} aria-hidden="true" dangerouslySetInnerHTML={{ __html: art() }} />
+            <span>{n.replace("30° and ", "")}</span>
+          </button>
+        ))}
+      </Grid>
+    );
   if (k == "case")
     return (
       <>
@@ -234,19 +256,20 @@ function Panel({ k, b, close }: { k: string; b: Bench; close: () => void }) {
     if (k == "helps") b.ari("help", id);
     else if (k == "aids") b.aid(id);
     else if (k == "graphs" || k == "stats") b.chart(id);
-    else b.setTool(id);
+    // the one that is chosen is put away with a second click
+    else b.setTool(b.on(k, id) ? "sel" : id);
     if (k == "aids") close();
   };
   return (
     <>
-      {k == "aids" && (
+      {k == "aids" && !b.all && (
         <p className="dim" style={{ fontSize: 13.5, lineHeight: 1.4, margin: "0 2px 10px" }}>
           They help you think. They never fill in a step.
         </p>
       )}
-      <Grid n={2}>
+      <Grid n={b.all ? 3 : 2}>
         {TOOLS[k].map(([id, i, n]) => (
-          <FTool key={id} i={i} n={n} on={b.tool == id} act={() => act(id)} />
+          <FTool key={id} i={i} n={n} on={b.on(k, id)} act={() => act(id)} />
         ))}
       </Grid>
       {k == "marks" && (
@@ -254,7 +277,14 @@ function Panel({ k, b, close }: { k: string; b: Bench; close: () => void }) {
           <h6>Color</h6>
           <div className="swatches">
             {COLORS.map((c, i) => (
-              <button key={i} aria-label={`Color ${i + 1}`} style={{ background: c || "#2b62dc" }} onClick={() => b.mark("c", i)} />
+              <button
+                key={i}
+                className={b.color.includes(i) ? "on" : ""}
+                aria-label={`Color ${i + 1}`}
+                aria-pressed={b.color.includes(i)}
+                style={{ background: c || "#2b62dc" }}
+                onClick={() => b.mark("c", i)}
+              />
             ))}
           </div>
         </>
@@ -279,6 +309,8 @@ export function Dock({ b, fly, setFly }: { b: Bench; fly: string; setFly: (f: st
     // the tools never run past the bottom: they move closer together first, and only then the groups lose their names
     const d = at.current!;
     d.classList.remove("tight", "icons");
+    // where they open in place, one scrolls instead
+    if (b.all) return;
     for (const c of ["tight", "icons"]) if (d.scrollHeight > d.clientHeight) d.classList.add(c);
     const f = panel.current,
       from = d.querySelector(`[data-fly="${fly}"]`);
@@ -291,15 +323,33 @@ export function Dock({ b, fly, setFly }: { b: Bench; fly: string; setFly: (f: st
       top = (from.getBoundingClientRect().top - d.getBoundingClientRect().top) / z - 10;
     f.style.top = Math.max(8, Math.min(top, d.clientHeight - f.offsetHeight - 8)) + "px";
   });
+  // what was opened in place is seen as a whole, as far as there is room
+  useEffect(() => {
+    if (b.all) at.current!.querySelector(".tray")?.scrollIntoView({ block: "nearest" });
+  }, [fly, kind, b.all]);
   const open = (k: string) => setFly(fly == k ? "" : k),
-    groups = (k: keyof typeof GROUPS) =>
-      GROUPS[k].map((g) => (
-        <button key={g} className="grow" data-fly={g} aria-expanded={fly == g} title={NAMES[g]} onClick={() => open(g)}>
-          <Icon k={`g-${g}`} />
-          <span className="lb">{NAMES[g]}</span>
-          <Icon k="chevron-right" />
-        </button>
-      )),
+    tray = (g: string) =>
+      b.all && fly == g ? (
+        <div className={`tray ${g}`} data-for={g}>
+          <Panel k={g} b={b} close={() => {}} />
+        </div>
+      ) : null,
+    /** A group of tools. In the designer it opens in place, and closed it still says which of its tools is chosen. */
+    group1 = (g: string, icon: string) => {
+      const hand = b.all && fly != g && TOOLS[g]?.find(([id]) => b.on(g, id))?.[2];
+      return (
+        <Fragment key={g}>
+          <button className="grow" data-fly={g} aria-expanded={fly == g} title={NAMES[g]} onClick={() => open(g)}>
+            <Icon k={icon} />
+            <span className="lb">{NAMES[g]}</span>
+            {hand && <span className="hand">{hand.replaceAll("\u00ad", "")}</span>}
+            <Icon k={b.all && fly == g ? "chevron-up" : b.all ? "chevron-down" : "chevron-right"} />
+          </button>
+          {tray(g)}
+        </Fragment>
+      );
+    },
+    groups = (k: keyof typeof GROUPS) => GROUPS[k].map((g) => group1(g, `g-${g}`)),
     tool = (i: string, n: string, act: () => void, on = false) => (
       <button key={n} className={`tool ${on ? "on" : ""}`} title={n} aria-label={n} onClick={act}>
         <Icon k={i} />
@@ -329,13 +379,7 @@ export function Dock({ b, fly, setFly }: { b: Bench; fly: string; setFly: (f: st
               {peek == k && h}
             </div>
           ),
-    pictures = (
-      <button className="grow" data-fly="helps" aria-expanded={fly == "helps"} title="Pictures" onClick={() => open("helps")}>
-        <Icon k="blocks" />
-        <span className="lb">Pictures</span>
-        <Icon k="chevron-right" />
-      </button>
-    );
+    pictures = group1("helps", "blocks");
   return (
     <nav
       className="dock"
@@ -360,63 +404,65 @@ export function Dock({ b, fly, setFly }: { b: Bench; fly: string; setFly: (f: st
           {kind == "geo" && tool("trash-2", "Delete what is selected", () => b.mark("delete"))}
         </div>
       )}
-      {box("geo", "Geometry", <div className="gtiles">{groups("geo")}</div>)}
-      {box("alg", "Algebra", <div className="gtiles">{groups("alg")}</div>)}
-      {kind != "ari" &&
-        box(
-          "ari",
-          "Arithmetic",
-          <div className="gtiles">
-            <button className="grow" title="Written calculation" onClick={() => b.add("ari")}>
-              <Icon k="s-ari" />
-              <span className="lb">Calculation</span>
-            </button>
-            {pictures}
-          </div>,
-        )}
-      {kind == "ari" && (
-        <>
-          <div className="kids">
+      <div className="boxes">
+        {box("geo", "Geometry", <div className="gtiles">{groups("geo")}</div>)}
+        {box("alg", "Algebra", <div className="gtiles">{groups("alg")}</div>)}
+        {kind != "ari" &&
+          box(
+            "ari",
+            "Arithmetic",
+            <div className="gtiles">
+              <button className="grow" title="Written calculation" onClick={() => b.add("ari")}>
+                <Icon k="s-ari" />
+                <span className="lb">Calculation</span>
+              </button>
+              {pictures}
+            </div>,
+          )}
+        {kind == "ari" && (
+          <>
+            <div className="kids">
+              {group(
+                "Digits",
+                <div className="g3">
+                  {[..."123456789.0"].map(key)}
+                  <button className="key" title="Take out the last digit" aria-label="Take out the last digit" onClick={b.back}>
+                    <Icon k="delete" />
+                  </button>
+                </div>,
+              )}
+            </div>
+            {group("Signs", <div className="g3">{["+", "−", "(", ")"].map(key)}</div>)}
             {group(
-              "Digits",
-              <div className="g3">
-                {[..."123456789.0"].map(key)}
-                <button className="key" title="Take out the last digit" aria-label="Take out the last digit" onClick={b.back}>
-                  <Icon k="delete" />
-                </button>
-              </div>,
-            )}
-          </div>
-          {group("Signs", <div className="g3">{["+", "−", "(", ")"].map(key)}</div>)}
-          {group(
-            "Write",
-            <>
-              {(
-                [
-                  ["row", <Icon k="plus" />, "Add a row"],
-                  ["line", <Icon k="minus" />, "Draw a line"],
+              "Write",
+              <>
+                {(
                   [
-                    "small",
-                    <span className="m" style={{ fontSize: 11 }}>
-                      1
-                    </span>,
-                    "Small digit",
-                  ],
-                  ["cross", <span className="m crossd">5</span>, "Cross out"],
-                ] as const
-              ).map(([k, i, n]) =>
-                // prettier-ignore
-                <button key={k} className="grow" onClick={() => b.ari(k)}>
+                    ["row", <Icon k="plus" />, "Add a row"],
+                    ["line", <Icon k="minus" />, "Draw a line"],
+                    [
+                      "small",
+                      <span className="m" style={{ fontSize: 11 }}>
+                        1
+                      </span>,
+                      "Small digit",
+                    ],
+                    ["cross", <span className="m crossd">5</span>, "Cross out"],
+                  ] as const
+                ).map(([k, i, n]) =>
+                  // prettier-ignore
+                  <button key={k} className="grow" onClick={() => b.ari(k)}>
                   {i}
                   <span className="lb">{n}</span>
                 </button>,
-              )}
-              {pictures}
-            </>,
-          )}
-        </>
-      )}
-      {box("chart", "Charts", <div className="gtiles">{groups("chart")}</div>)}
+                )}
+                {pictures}
+              </>,
+            )}
+          </>
+        )}
+        {box("chart", "Charts", <div className="gtiles">{groups("chart")}</div>)}
+      </div>
       <div className="dsp" />
       {(kind == "geo" || (b.all && (!kind || peek == "geo"))) && (
         <div className="grp">
@@ -439,12 +485,14 @@ export function Dock({ b, fly, setFly }: { b: Bench; fly: string; setFly: (f: st
             <Icon k="case" />
             All instruments
           </button>
+          {tray("case")}
         </div>
       )}
       <button className="aidb" data-fly="aids" aria-expanded={fly == "aids"} onClick={() => open("aids")}>
         <Icon k="lamp" />
         Aids
       </button>
+      {tray("aids")}
       <div className="zoom">
         <button title="Zoom out" aria-label="Zoom out" onClick={() => b.setZoom(Math.max(0.5, b.zoom - 0.25))}>
           <Icon k="minus" />
@@ -454,7 +502,7 @@ export function Dock({ b, fly, setFly }: { b: Bench; fly: string; setFly: (f: st
           <Icon k="plus" />
         </button>
       </div>
-      {fly && (
+      {fly && !b.all && (
         <div className={`fly ${fly}`} data-for={fly} ref={panel}>
           <Frame>
             <div className="ft">

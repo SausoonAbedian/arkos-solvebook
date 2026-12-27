@@ -86,7 +86,7 @@ export function useWork({
     (document.activeElement as HTMLElement | null)?.blur();
     last.current = "";
     setActive(x.id);
-    setFly("");
+    fold();
     setTool("sel");
     setSel([]);
     setAt(null);
@@ -94,12 +94,14 @@ export function useWork({
     setCursor(end(x.k == "alg" || x.k == "text" ? x.row : x.k == "chart" ? (x.chart.fs[0] ?? []) : []));
     setSpot(x.k == "ari" ? firstSpot(x.ari) : null);
   };
+  // where the tools open in place, they cover nothing and stay as one left them
+  const fold = () => void (all || setFly(""));
   /** Out of the step one works on. One that is still empty goes. */
   const close = () => {
     if (s && !filled(s)) save(steps.filter((x) => x != s), true); // prettier-ignore
     last.current = "";
     setActive(null);
-    setFly("");
+    fold();
     setTool("sel");
     setSel([]);
   };
@@ -185,11 +187,23 @@ export function useWork({
     all,
     off: all && locked,
     add,
-    tool: s?.k == "chart" ? s.chart.t : s?.k == "ari" ? (s.ari.help ?? "") : tool,
+    tool,
+    on(group, id) {
+      if (group == "aids") return aid.includes(id);
+      if (group == "helps") return s?.k == "ari" && s.ari.help == id;
+      if (group == "graphs" || group == "stats") {
+        if (s?.k != "chart") return false;
+        const c = s.chart;
+        if (id == "roots" || id == "cross" || id == "shade") return c.t == "fx" && !!c[id];
+        return id == "pts" ? c.t == "fx" && !c.fs.length : c.t == id && (id != "fx" || c.fs.length > 0);
+      }
+      return s?.k == "geo" && tool == id;
+    },
+    color: s?.k == "geo" && sel.length ? [...new Set(s.fig.items.filter((i) => sel.includes(i.id)).map((i) => i.c ?? 0))] : [],
     setTool: (t) => {
       if (s?.k != "geo") using("geo", () => {});
       setTool(t);
-      setFly("");
+      fold();
       // only a mirror needs to know what was chosen before
       if (t != "sel" && t != "t:refl") setSel([]);
     },
@@ -306,7 +320,7 @@ export function useWork({
     if (ctrl && e.key.toLowerCase() == "z") return (e.preventDefault(), e.shiftKey ? redo() : undo());
     if (ctrl && e.key.toLowerCase() == "y") return (e.preventDefault(), redo());
     // first what is chosen is let go, then the step
-    if (e.key == "Escape") return fly || at || tool != "sel" || sel.length ? (setFly(""), setAt(null), setTool("sel"), setSel([])) : close();
+    if (e.key == "Escape") return (fly && !all) || at || tool != "sel" || sel.length ? (fold(), setAt(null), setTool("sel"), setSel([])) : close();
     if (!s || ctrl) return;
     const done = () => e.preventDefault();
     if (s.k == "geo" && (e.key == "Delete" || e.key == "Backspace") && sel.length) return (done(), bench.mark("delete"), setSel([]));

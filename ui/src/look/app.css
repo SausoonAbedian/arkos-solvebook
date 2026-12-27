@@ -554,35 +554,167 @@ body:not(.small) .onep .ai .plate {
 /* the designer of a problem: the paper is as wide and stands as every other page, and the tools are on a small page at its left */
 .light .sheetp.nolist {
   /* the room at the right is a column too: a padding would make the 50% another one */
-  grid-template-columns: max(242px, 50% - var(--paper) / 2) minmax(0, 1fr) max(24px, 50% - var(--paper) / 2);
+  grid-template-columns: max(var(--tools) + 32px, 50% - var(--paper) / 2) minmax(0, 1fr) max(24px, 50% - var(--paper) / 2);
   grid-template-areas: "dock work .";
 }
 .light .sheetp.nolist .dock {
   justify-self: end;
-  width: 210px;
+  width: var(--tools);
   margin-right: 16px;
   padding: 14px 54px 10px 14px;
 }
 .light .sheetp.nolist .dock:is(.small *, .tight) {
   padding: 10px 54px 6px 14px;
 }
-/* the name of the app stands over the left page here: 226 is that page with the gap behind it */
+/* how wide the page with the tools is */
+.light {
+  --tools: 286px;
+}
+/* the name of the app stands over the left page here: 16 is the gap behind it */
 .light.handmade:has(.nolist) #head {
-  padding-left: calc(max(242px, 50% - var(--paper) / 2) - 226px + 14px);
+  padding-left: calc(max(var(--tools) + 32px, 50% - var(--paper) / 2) - var(--tools) - 16px + 14px);
 }
 /* a problem without a name has nothing to work on yet */
 .dock[inert] > * {
   opacity: 0.38;
 }
-/* open buttons lie over the margins of the two pages: the names at their left and the writing at their right stay in sight, and nothing moves */
-.light .sheetp.nolist .fly {
-  left: 126px;
+/* the groups open in place. What is above scrolls when it is too much; the instruments, the aids and the size stay where they are */
+.boxes {
+  display: contents;
 }
-.light .sheetp.nolist .fly:not(.case) {
-  width: 191px;
+.nolist .boxes {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 120px;
+  margin: 0 -9px 0 -6px;
+  padding: 0 9px 16px 6px;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  mask-image: linear-gradient(#000 calc(100% - 16px), transparent);
 }
-.light .sheetp.nolist .fly:not(.case) .bd2 {
-  padding-inline: 9px;
+/* in a low window the rows stand closer, so that all groups are seen at once */
+@media (max-height: 1090px) {
+  .light.handmade .nolist .grow {
+    height: 32px;
+  }
+  .nolist .boxes {
+    gap: 8px;
+  }
+}
+.nolist .boxes > .grp {
+  flex: none;
+}
+.light.handmade .nolist .grow[aria-expanded="true"] {
+  border-image: none;
+  font-weight: 600;
+}
+.light.handmade .nolist .grow > .ico:last-child {
+  width: 13px;
+  height: 13px;
+  color: var(--dim);
+}
+.light.handmade .nolist .grow[aria-expanded="true"]:hover {
+  border-image: var(--pz-t-gray) 44 fill/22px/10px stretch;
+}
+/* a closed group says which of its tools is chosen */
+.grow .hand {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--blue);
+  font-weight: 600;
+}
+.grow .hand + .ico {
+  margin-left: 0 !important;
+}
+.tray {
+  padding: 4px 0 8px;
+}
+.tray + .grow {
+  margin-top: 2px;
+}
+.tray h6 {
+  margin: 0 0 4px 4px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--dim);
+}
+.tray .key {
+  height: 38px;
+  min-width: 0;
+  padding: 0;
+  font-size: 20px;
+}
+.tray .key.t {
+  font-size: 16px;
+}
+.tray.struct .key {
+  height: 52px;
+}
+.light.handmade .tray.rel .key {
+  height: 34px;
+  font-size: 24px;
+}
+.light.handmade .tray .key .slot {
+  border: 1.5px solid color-mix(in srgb, var(--t) 60%, #fff);
+  background: color-mix(in srgb, var(--t) 12%, #fff);
+}
+.light .tray .key {
+  color: var(--t);
+}
+.light.handmade .tray .ftool {
+  width: 100%;
+  height: auto;
+  min-height: 68px;
+  padding: 5px 0;
+  align-content: start;
+  font-size: 12.5px;
+}
+.light.handmade .tray .ftool .ico {
+  width: 34px;
+  height: 34px;
+}
+.light.handmade .tray .bed svg {
+  flex: none;
+  height: 38px;
+}
+.light.handmade .tray .bed {
+  margin: 0;
+  min-height: 74px;
+  padding: 5px 4px;
+  background: none;
+  box-shadow: none;
+  font-size: 12px;
+  line-height: 1.1;
+  text-align: center;
+}
+.light.handmade .tray .bed:hover {
+  border: 0 solid transparent;
+  border-image: var(--pz-t-gray) 44 fill/22px/10px stretch;
+}
+/* what one has in the hand is filled with blue, and nothing else is */
+.light.handmade .sheetp .dock :is(.ftool, .tool, .instb).on,
+.light.handmade .sheetp .dock :is(.ftool, .tool, .instb).on:is(:hover, :focus-visible) {
+  color: #fff;
+  background: none;
+  border: 0 solid transparent;
+  border-image: var(--pz-p-blue) 28 fill/12px/0 stretch;
+}
+.light.handmade .sheetp .dock :is(.ftool, .tool, .instb).on .ico {
+  color: #fff;
+}
+.light.handmade .swatches .on {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.sizebar .what {
+  margin-right: 2px;
+  font-weight: 600;
+  color: var(--blue);
 }
 .light .sheetp.nolist .sheetw {
   width: calc(100% - 24px);
@@ -701,16 +833,9 @@ body:not(.small) .onep .ai .plate {
   width: 26px;
   height: 26px;
 }
-/* pointed at like any button here; the chosen one has its name in color */
+/* pointed at like any button here */
 .light.handmade .ftool:is(:hover, :focus-visible) {
   --wash: var(--pz-i-blue);
-}
-.light.handmade .ftool.on {
-  font-weight: 600;
-  color: var(--t);
-}
-.light.handmade .ftool.on:not(:hover, :focus-visible) {
-  --wash: none;
 }
 /* in a formula that is offered, the empty places are seen */
 .light.handmade .fly .key .slot {

@@ -71,6 +71,12 @@ function edges(i: Inst): [P, P][] {
   return (l[i.k] ?? []).map((e) => e.map((p) => turn([p[0] + i.x, p[1] + i.y], [i.x, i.y], -i.r)) as [P, P]);
 }
 
+const CALLED: Partial<Record<Item["t"], string>> = { pt: "Point", lab: "Label", seg: "Line", vec: "Vector", circ: "Circle", ell: "Ellipse", arc: "Arc", sect: "Sector", ang: "Angle", right: "Right angle", curve: "Curve" }; // prettier-ignore
+/** What a shape is, in a word. */
+const called = (s: Item) => CALLED[s.t] ?? (s.p.length == 3 ? "Triangle" : isRect(s.p) ? "Rectangle" : "Polygon");
+/** Half as wide as the words of a label, without its round ends. */
+const wide = (s: Item) => Math.max(0, (s.n ?? "").length * 0.105 - 0.15);
+
 export type GeoState = { tool: string; setTool: (t: string) => void; sel: number[]; setSel: (l: number[]) => void };
 /** The figure of the step that is worked on. edit changes it as one thing that can be undone; with live it goes on with the change before. */
 export function GeoEditor({
@@ -387,18 +393,26 @@ export function GeoEditor({
           onPointerCancel={cancel}
         >
           <rect width={fig.w} height={fig.h} fill="transparent" />
-          {fig.items.map((s) => (
-            <Shape key={s.id} s={s} />
-          ))}
           {[...chosen, ...fig.items.filter((s) => picks.some((q) => q.id == s.id))].map((s) => (
             <g key={"sel" + s.id}>
-              <path d={outline(s) || `M${s.p[0]}h.01`} fill="none" stroke="#22e06b" strokeOpacity=".35" strokeWidth=".28" strokeLinecap="round" />
+              <path
+                d={outline(s) || (s.t == "lab" ? `M${s.p[0][0] - wide(s)} ${s.p[0][1]}h${2 * wide(s) + 0.01}` : `M${s.p[0]}h.01`)}
+                fill="none"
+                stroke="#22e06b"
+                strokeOpacity=".35"
+                strokeWidth={s.t == "pt" ? 0.7 : s.t == "lab" ? 0.62 : 0.28}
+                strokeLinecap="round"
+              />
             </g>
+          ))}
+          {fig.items.map((s) => (
+            <Shape key={s.id} s={s} />
           ))}
           {ghost && <Shape s={ghost} />}
           {tool == "sel" &&
             one &&
-            one.t != "right" &&
+            // a point or label is taken itself, and must stay seen
+            !["right", "pt", "lab"].includes(one.t) &&
             one.p.map((p, i) => (
               <rect
                 key={i}
@@ -550,6 +564,7 @@ export function GeoEditor({
           </span>
         ) : one ? (
           <>
+            <b className="what">{called(one)}</b>
             {one.t != "right" && one.t != "curve" && (
               <label className={`field ${one.t == "lab" ? "wide" : ""}`}>
                 <span className="dim">{one.t == "lab" ? "Words" : one.t == "poly" ? "Corners" : "Name"}</span>
@@ -585,6 +600,13 @@ export function GeoEditor({
                 <span className="dim">{z.unit}</span>
               </label>
             ))}
+            <Btn c="quiet" i="trash-2" onClick={remove}>
+              Delete
+            </Btn>
+          </>
+        ) : chosen.length ? (
+          <>
+            <b className="what">{chosen.length} shapes are chosen</b>
             <Btn c="quiet" i="trash-2" onClick={remove}>
               Delete
             </Btn>
