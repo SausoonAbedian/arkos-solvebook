@@ -570,8 +570,15 @@ body:not(.small) .onep .ai .plate {
 .dock[inert] > * {
   opacity: 0.38;
 }
+/* open buttons lie over the margins of the two pages: the names at their left and the writing at their right stay in sight, and nothing moves */
 .light .sheetp.nolist .fly {
-  left: 172px;
+  left: 126px;
+}
+.light .sheetp.nolist .fly:not(.case) {
+  width: 191px;
+}
+.light .sheetp.nolist .fly:not(.case) .bd2 {
+  padding-inline: 9px;
 }
 .light .sheetp.nolist .sheetw {
   width: calc(100% - 24px);
@@ -591,13 +598,6 @@ body:not(.small) .onep .ai .plate {
   bottom: 0;
   width: calc(10px * var(--z));
   background: var(--pz-margin) 0 100%/100% 240px repeat-y;
-}
-/* the open buttons of a toolbox lie over the paper's left side: what is written moves aside */
-.light .sheetp.nolist :is(.sc > section, .ph > .plate) {
-  transition: margin-left 0.15s;
-}
-.light .sheetp.nolist.open :is(.sc > section, .ph > .plate) {
-  margin-left: 104px;
 }
 .naming,
 .title {
@@ -659,6 +659,91 @@ body:not(.small) .onep .ai .plate {
 }
 .addrow .addb .ico,
 .kinds .addb .ico {
+  width: 30px;
+  height: 30px;
+}
+/* all five stay on one line, on a sheet too */
+.handmade .addrow {
+  gap: 0;
+}
+.handmade .addrow .addb {
+  height: 40px;
+  padding: 0 7px;
+  gap: 6px;
+}
+.handmade .small .addrow .addb {
+  padding: 0 3px;
+  gap: 4px;
+}
+.small .addrow .addb .ico {
+  width: 23px;
+  height: 23px;
+}
+/* the signs of the tools are large enough to be read */
+.light.handmade .grow > :first-child {
+  width: 30px;
+  height: 30px;
+  padding: 0 !important;
+}
+.light.handmade .ftool {
+  height: 78px;
+  gap: 3px;
+}
+.light.handmade .ftool .ico {
+  width: 40px;
+  height: 40px;
+}
+.light.handmade .tool .ico:is([data-i="sel"], [data-i="grp"]) {
+  width: 26px;
+  height: 26px;
+}
+/* pointed at like any button here; the chosen one has its name in color */
+.light.handmade .ftool:is(:hover, :focus-visible) {
+  --wash: var(--pz-i-blue);
+}
+.light.handmade .ftool.on {
+  font-weight: 600;
+  color: var(--t);
+}
+.light.handmade .ftool.on:not(:hover, :focus-visible) {
+  --wash: none;
+}
+/* in a formula that is offered, the empty places are seen */
+.light.handmade .fly .key .slot {
+  border: 1.5px solid color-mix(in srgb, var(--t) 60%, #fff);
+  background: color-mix(in srgb, var(--t) 12%, #fff);
+}
+/* signs are smaller than digits in this hand */
+.light.handmade .fly.rel .key {
+  font-size: 28px;
+}
+/* a matrix in its brackets */
+.mxs {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 27px;
+}
+.mxs i {
   width: 22px;
   height: 22px;
+  background: radial-gradient(circle, var(--t) 2.6px, transparent 3.1px) 0 0/11px 11px;
+}
+/* how far a figure is turned, moved or enlarged */
+.howfar {
+  display: grid;
+  gap: 7px;
+  margin-top: 8px;
+}
+.howfar .field {
+  min-width: 0;
+  height: 38px;
+}
+.howfar input {
+  width: 100%;
+  min-width: 0;
+}
+.light.handmade .howfar .btn {
+  justify-self: center;
+  color: var(--ink);
 }

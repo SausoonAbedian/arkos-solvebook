@@ -47,7 +47,6 @@ const Layout = ({
   children,
   zoom,
   frame = "",
-  open,
   won,
 }: {
   head: ReactNode;
@@ -59,7 +58,6 @@ const Layout = ({
   children: ReactNode;
   zoom: number;
   frame?: string;
-  open?: boolean;
   won?: boolean;
 }) => {
   const paper = useRef<HTMLDivElement>(null);
@@ -77,7 +75,7 @@ const Layout = ({
     <>
       {head}
       <main id="view">
-        <div className={`sheetp ${list ? "" : "nolist"} ${open ? "open" : ""} ${won ? "won" : ""}`}>
+        <div className={`sheetp ${list ? "" : "nolist"} ${won ? "won" : ""}`}>
           {dock}
           {list && (
             <aside className="probs">
@@ -363,7 +361,6 @@ function Solving({
       list={list}
       plate="Sheet"
       zoom={w.zoom}
-      open={w.wide}
       won={e.state < 2}
       frame={ai.busy ? "busy" : e.state < 2 ? "won" : ""}
       side={ai.panel}
@@ -530,7 +527,6 @@ export function ProblemEditor({ no, from, own = TOP }: Extract<Page, { p: "edit"
     <Layout
       head={<Head on="bank" />}
       dock={w.dock}
-      open={w.wide}
       zoom={w.zoom}
       plate={
         <span className="naming">

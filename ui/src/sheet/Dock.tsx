@@ -55,16 +55,11 @@ const KEYS: Record<string, [Key[], number, string?][]> = {
   greek: [[S(..."αβγδεζηθικλμνξπρστφχψω"), 5], [S(..."ΓΔΘΛΞΠΣΦΨΩ"), 5, "Capitals"]],
 }; // prettier-ignore
 const NAMES: Record<string, string> = { nums: "Numbers", struct: "Structures", rel: "Relations", abc: "Letters", trig: "Trig", calc: "Calculus", greek: "Greek", matrix: "Matrices", shapes: "Shapes", construct: "Construct", marks: "Marks", transform: "Transform", graphs: "Graphs", stats: "Statistics", helps: "Pictures", aids: "Aids", case: "Instruments" }; // prettier-ignore
-const m = (s: string, size = 16) => (
-  <span className="m" style={{ fontSize: size }}>
-    {s}
-  </span>
-);
-const GROUPS: Record<"geo" | "alg" | "chart", [string, ReactNode][]> = {
-  geo: [["shapes", <Icon k="rect" />], ["construct", <Icon k="perp" />], ["marks", <Icon k="ticks" />], ["transform", <Icon k="rot" />]],
-  alg: [["nums", m("123", 12)], ["struct", m("x²", 14)], ["rel", m("≤")], ["abc", m("ab")], ["trig", m("sin", 13)], ["calc", m("∫")], ["greek", m("απ")], ["matrix", <Icon k="grid-3x3" />]],
-  chart: [["graphs", <Icon k="fx" />], ["stats", <Icon k="bars" />]],
-}; // prettier-ignore
+const GROUPS = {
+  geo: ["shapes", "construct", "marks", "transform"],
+  alg: ["nums", "struct", "rel", "abc", "trig", "calc", "greek", "matrix"],
+  chart: ["graphs", "stats"],
+};
 type Tool = [string, string, string];
 const T = (l: string): Tool[] => l.split("|").map((x) => x.split(",") as Tool);
 const TOOLS: Record<string, Tool[]> = {
@@ -135,7 +130,11 @@ function Matrix({ b }: { b: Bench }) {
         ).map(([l, x, t]) =>
           // prettier-ignore
           <button key={t} className="key" title={t} aria-label={t} onClick={() => put(l, x)}>
-            <span className="m">{l || x ? `${l} ${x}` : "–"}</span>
+            <span className="m mxs">
+              {l}
+              <i />
+              {x}
+            </span>
           </button>,
         )}
       </Grid>
@@ -143,11 +142,11 @@ function Matrix({ b }: { b: Bench }) {
   );
 }
 function Transform({ b }: { b: Bench }) {
-  const [t, setT] = useState("rot"),
+  const [t, setT] = useState(""),
     [v, setV] = useState({ rot: ["30", ""], trans: ["2", "0"], enl: ["2", ""] } as Record<string, string[]>),
     n = (i: number) => Number((v[t]?.[i] ?? "").replace(",", ".").replace("−", "-")); // prettier-ignore
   const field = (i: number, unit: string, label: string) => (
-    <label className="field" style={{ height: 36 }}>
+    <label className="field">
       <input
         value={v[t][i]}
         aria-label={label}
@@ -164,12 +163,8 @@ function Transform({ b }: { b: Bench }) {
           <FTool key={k} i={i} n={name} on={t == k} act={() => (setT(k), k == "refl" && b.setTool("t:refl"))} />
         ))}
       </Grid>
-      {t == "refl" ? (
-        <p className="dim sml" style={{ marginTop: 10 }}>
-          Click the line that is the mirror.
-        </p>
-      ) : (
-        <div style={{ display: "grid", gap: 7, marginTop: 10 }}>
+      {t && t != "refl" && (
+        <div className="howfar">
           {t == "rot" && field(0, "°", "Angle, against the clock")}
           {t == "enl" && field(0, "×", "How many times as large")}
           {t == "trans" && (
@@ -178,8 +173,7 @@ function Transform({ b }: { b: Bench }) {
               {field(1, "cm ↑", "Up")}
             </>
           )}
-          {t != "trans" && <p className="dim sml">Around a point that is selected too, or the middle.</p>}
-          <Btn c="go" disabled={!Number.isFinite(n(0)) || (t == "enl" && n(0) <= 0)} onClick={() => b.transform(t, n(0), n(1) || 0)}>
+          <Btn c="quiet" disabled={!Number.isFinite(n(0)) || (t == "enl" && n(0) <= 0)} onClick={() => b.transform(t, n(0), n(1) || 0)}>
             {{ rot: "Rotate", trans: "Move", enl: "Enlarge" }[t]}
           </Btn>
         </div>
@@ -293,9 +287,9 @@ export function Dock({ b, fly, setFly }: { b: Bench; fly: string; setFly: (f: st
   });
   const open = (k: string) => setFly(fly == k ? "" : k),
     groups = (k: keyof typeof GROUPS) =>
-      GROUPS[k].map(([g, i]) => (
+      GROUPS[k].map((g) => (
         <button key={g} className="grow" data-fly={g} aria-expanded={fly == g} title={NAMES[g]} onClick={() => open(g)}>
-          {i}
+          <Icon k={`g-${g}`} />
           <span className="lb">{NAMES[g]}</span>
           <Icon k="chevron-right" />
         </button>
@@ -395,7 +389,13 @@ export function Dock({ b, fly, setFly }: { b: Bench; fly: string; setFly: (f: st
                 [
                   ["row", <Icon k="plus" />, "Add a row"],
                   ["line", <Icon k="minus" />, "Draw a line"],
-                  ["small", m("1", 11), "Small digit"],
+                  [
+                    "small",
+                    <span className="m" style={{ fontSize: 11 }}>
+                      1
+                    </span>,
+                    "Small digit",
+                  ],
                   ["cross", <span className="m crossd">5</span>, "Cross out"],
                 ] as const
               ).map(([k, i, n]) =>

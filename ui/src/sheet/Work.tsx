@@ -3,7 +3,7 @@ import { Btn, Icon, Sq } from "../look/ui";
 import { Formula, Words } from "../math/Formula";
 import { back, end, inFormula, insert, left, right, type Cursor, type Piece, type Row } from "../math/row";
 import type { Chart, Step, StepKind } from "../model";
-import { newId } from "../store";
+import { newId, tell } from "../store";
 import { AriView, Help } from "./AriView";
 import { Q, isNumber, newAri, played, solve, start, width, type Ari, type Op, type Spot } from "./ari";
 import { ChartView } from "./ChartView";
@@ -219,6 +219,7 @@ export function useWork({
       });
     },
     transform(what, a, b) {
+      if (s?.k != "geo" || !sel.length) return tell("Select something in the figure first.");
       change((x) => {
         if (x.k != "geo") return;
         const on = x.fig.items.filter((i) => sel.includes(i.id)),
@@ -417,7 +418,7 @@ export function useWork({
       {aid.length > 0 && <Aids l={aid} close={(k) => setAid(aid.filter((x) => x != k))} />}
     </>
   );
-  return { dock: <Dock b={bench} fly={fly} setFly={setFly} />, list, add, zoom, wide: !!fly && fly != "case", leave: () => setActive(null) };
+  return { dock: <Dock b={bench} fly={fly} setFly={setFly} />, list, add, zoom, leave: () => setActive(null) };
 }
 
 const firstSpot = (a: Ari): Spot | null => {

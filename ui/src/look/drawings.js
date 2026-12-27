@@ -1,5 +1,6 @@
 import { pencil } from "./pencil.js";
 import { Aart, plates, small } from "./art.js";
+import { tools } from "./tools.js";
 const $ = (s, r = document) => r.querySelector(s);
 let zoom = 1;
 export const setZoom = (v) => {
@@ -317,12 +318,65 @@ const marginP = () =>
     ])
       p.line([5, -30], [5, 270], { ink: INK.red, w: 2.3, d: 0.82, ...o });
   });
+/** The points along a line of the page, one list for each of its pieces. */
+const along = (d) =>
+  d.split(/(?=M)/).map((one) => {
+    const e = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    e.setAttribute("d", one);
+    const L = e.getTotalLength(),
+      n = Math.max(2, Math.ceil(L / 1.2));
+    return Array.from({ length: n + 1 }, (_, i) => {
+      const u = e.getPointAtLength((L * i) / n);
+      return [u.x + 4, u.y + 4];
+    });
+  });
+/** The sign of a tool: a clean line that is seen at any size, and the pencil over it. */
+const WIDE = { l: 3, L: 4.4, d: 4, t: 2.4, g: 2.4 },
+  toolP = (k) =>
+    pic(
+      "tool" + k,
+      56,
+      56,
+      (p) => {
+        for (const [m, d] of tools[k]) {
+          if (m == "x" || m == "d" || m == "g") continue;
+          for (const r of along(d)) {
+            if (m == "f") p.hatch(r, 58, 4, { w: 2, d: 0.7, tone: 0.3, flick: 0 });
+            else if (m == "o") p.hatch(r, 58, 2, { w: 2.4, d: 0.95, tone: 0.5, flick: 0 });
+            else p.stroke(r, { w: WIDE[m] * 1.1, d: 0.95, tone: m == "t" ? 0.16 : 0.5, off: 0.2, over: 0.5 });
+          }
+        }
+      },
+      {
+        R: 3,
+        under(g) {
+          g.translate(4, 4);
+          g.lineCap = g.lineJoin = "round";
+          g.textAlign = "center";
+          for (const [m, d, x, y, z] of tools[k]) {
+            g.globalAlpha = { f: 0.13, t: 0.42, g: 0.55 }[m] ?? 0.86;
+            g.setLineDash(m == "d" ? [7, 7.5] : m == "g" ? [4.5, 5] : []);
+            if (m == "x") {
+              g.font = `600 ${z}px "Playpen Sans"`;
+              g.fillText(d, x, y);
+              g.lineWidth = 0.9;
+              g.strokeText(d, x, y);
+            } else if (m == "f" || m == "o") g.fill(new Path2D(d));
+            else {
+              g.lineWidth = WIDE[m];
+              g.stroke(new Path2D(d));
+            }
+          }
+        },
+      },
+    );
 /** An icon: the lines of the usual one, drawn over with the pencil. Used as a mask, so that it takes the color of the words beside it. Every icon gets its rule in the page the first time it is needed. */
 const own = document.head.appendChild(document.createElement("style")),
   known = new Set();
 const icon = (k, art) => {
   if (known.has(k)) return;
   known.add(k);
+  if (tools[k]) return void own.sheet.insertRule(`[data-i="${k}"]{--m:url(${toolP(k)})}`);
   if (small[k]) return void own.sheet.insertRule(`[data-i="${k}"]{--m:url(${sign(k, small[k], undefined, 1.8)})}`);
   const v = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   v.setAttribute("style", "position:absolute;width:0;height:0");
@@ -1322,6 +1376,7 @@ const SOON = {
   ...each(["w-blue", "w-orange"], (k) => washP(k, 900, 46)),
   ...each(["n-blue", "n-green"], (k) => washP(k, 97, 28, 0.2, 0.5)),
   ...each(["x-blue"], (k) => washP(k, 28, 26, 0.75, 0.55)),
+  ...each(["i-blue"], (k) => washP(k, 84, 74, 0.2, 0.5)),
   ...each(["a-blue", "a-green", "a-orange"], (k) => washP(k, 300, 72)),
   ...each(["m-gray"], (k) => washP(k, 200, 42)),
   ...each(["t-gray"], (k) => washP(k, 38, 36)),
