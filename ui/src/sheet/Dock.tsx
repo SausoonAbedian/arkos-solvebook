@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useReducer, useRef, useState, type ReactNode } from "react";
 import { ART } from "../look/art.js";
 import { Btn, Frame, Icon, Sq } from "../look/ui";
 import { Formula } from "../math/Formula";
@@ -11,6 +11,8 @@ export type Bench = {
   kind: StepKind | null;
   /** Every toolbox is there, not only the one of the open step. */
   all?: boolean;
+  /** There is nothing to work on yet: the tools are seen, but none can be used. */
+  off?: boolean;
   add: (k: StepKind) => void;
   tool: string;
   setTool: (t: string) => void;
@@ -271,6 +273,12 @@ export function Dock({ b, fly, setFly }: { b: Bench; fly: string; setFly: (f: st
     [peek, setPeek] = useState(""),
     { kind } = b,
     mine = kind == "text" ? "alg" : kind;
+  // in a window of another size the tools find their place again
+  const [, again] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => {
+    addEventListener("resize", again);
+    return () => removeEventListener("resize", again);
+  }, []);
   useLayoutEffect(() => {
     // the tools never run past the bottom: they move closer together first, and only then the groups lose their names
     const d = at.current!;
@@ -331,6 +339,7 @@ export function Dock({ b, fly, setFly }: { b: Bench; fly: string; setFly: (f: st
   return (
     <nav
       className="dock"
+      inert={b.off}
       aria-label="Tools"
       ref={at}
       // a click on a tool leaves the keyboard where it was: a space then goes on in the text and doesn't press the tool again

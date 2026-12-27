@@ -1188,7 +1188,7 @@ function page(g, { x, y, w, end, line, hole = 25 }, H, all) {
       }
     });
   if (line)
-    piece(x + 70, y + 1, 10, h, (p) => {
+    piece(x + line - 5, y + 1, 10, h, (p) => {
       for (const o of [
         { off: 0.5, tone: 0.36 },
         { off: 0.15, tone: 0.6 },
@@ -1221,8 +1221,10 @@ const half = (r) => {
   return { ...r, hole: (x - r.x) / 2 };
 };
 const PAPERS = [
-  [":is(.homep,.pagep)", (r) => ({ ...r, line: 1, hole: 37.5 }), 1],
-  [".sheetp.nolist .work", half, 0],
+  [":is(.homep,.pagep)", (r) => ({ ...r, line: 75, hole: 37.5 }), 1],
+  // the tools of the designer: the back of a smaller page, so its holes and its margin line are at the right
+  [".sheetp.nolist .dock", (r) => ({ ...r, line: r.w - 44, hole: r.w - 22 }), 1],
+  [".sheetp.nolist .work", half, 1],
   [".onep", (r) => r, 1],
   [".sheetp:not(.nolist) .probs .op>.in", (r) => ({ ...r, end: r.y + r.h, hole: r.w - 22 })],
   [".sheetp:not(.nolist) .work .op>.in", (r) => half({ ...r, end: r.y + r.h })],
@@ -1234,6 +1236,7 @@ function lay() {
     H = innerHeight / z,
     k = Math.max(1, Math.min(2, devicePixelRatio * z)),
     papers = [];
+  // from the first paper to the last one no formula lies
   let desk = 0;
   for (const [q, f, d] of PAPERS) {
     const n = $(q);
@@ -1241,7 +1244,7 @@ function lay() {
     const v = n.getBoundingClientRect(),
       r = f({ x: Math.round(v.left / z), y: Math.round(v.top / z), w: Math.round(v.width / z), h: Math.round(v.height / z) });
     papers.push(r);
-    if (d != null) desk = [d ? r.x : 0, r.x + r.w];
+    if (d) desk = [desk ? desk[0] : r.x, r.x + r.w];
   }
   if (!papers.length) return;
   if (!$("#desk"))

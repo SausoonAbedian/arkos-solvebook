@@ -470,6 +470,8 @@ export function ProblemEditor({ no, from, own = TOP }: Extract<Page, { p: "edit"
     steps: d.steps,
     next: "Next part",
     all: true,
+    // it gets its name first
+    locked: !d.t,
     save: (steps, live) => {
       if (!live || !past.current.length) past.current.push(d.steps);
       next.current = [];
@@ -509,7 +511,7 @@ export function ProblemEditor({ no, from, own = TOP }: Extract<Page, { p: "edit"
   );
   if (!d.t)
     return (
-      <Layout head={<Head on="bank" />} dock={null} zoom={1} plate={cancel}>
+      <Layout head={<Head on="bank" />} dock={w.dock} zoom={1} plate={cancel}>
         <form className="nameit" onSubmit={(e) => (e.preventDefault(), name.trim() && set({ t: name.trim() }))}>
           <label htmlFor="pname">What is the name of the problem?</label>
           <div>

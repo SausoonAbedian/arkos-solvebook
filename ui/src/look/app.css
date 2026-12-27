@@ -547,15 +547,27 @@ body:not(.small) .onep .ai .plate {
   width: 19px;
   height: 19px;
 }
-/* the designer of a problem: the paper is as wide and stands as every other page, and the tools are beside it */
+/* the designer of a problem: the paper is as wide and stands as every other page, and the tools are on a small page at its left */
 .light .sheetp.nolist {
   /* the room at the right is a column too: a padding would make the 50% another one */
-  grid-template-columns: max(160px, 50% - var(--paper) / 2) minmax(0, 1fr) max(24px, 50% - var(--paper) / 2);
+  grid-template-columns: max(242px, 50% - var(--paper) / 2) minmax(0, 1fr) max(24px, 50% - var(--paper) / 2);
   grid-template-areas: "dock work .";
 }
 .light .sheetp.nolist .dock {
   justify-self: end;
-  width: 154px;
+  width: 210px;
+  margin-right: 16px;
+  padding: 14px 54px 10px 14px;
+}
+.light .sheetp.nolist .dock:is(.small *, .tight) {
+  padding: 10px 54px 6px 14px;
+}
+/* a problem without a name has nothing to work on yet */
+.dock[inert] > * {
+  opacity: 0.38;
+}
+.light .sheetp.nolist .fly {
+  left: 172px;
 }
 .light .sheetp.nolist .sheetw {
   width: calc(100% - 24px);
@@ -581,7 +593,7 @@ body:not(.small) .onep .ai .plate {
   transition: margin-left 0.15s;
 }
 .light .sheetp.nolist.open :is(.sc > section, .ph > .plate) {
-  margin-left: 124px;
+  margin-left: 104px;
 }
 .naming,
 .title {

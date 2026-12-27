@@ -153,6 +153,7 @@ export function useWork({
   const bench: Bench = {
     kind: s?.k ?? null,
     all,
+    off: all && locked,
     add,
     tool: s?.k == "chart" ? s.chart.t : s?.k == "ari" ? (s.ari.help ?? "") : tool,
     setTool: (t) => {
