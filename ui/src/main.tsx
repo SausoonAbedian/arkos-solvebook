@@ -22,7 +22,7 @@ let first: Page = { p: "home" };
 const file = await door.opened().catch(() => null);
 if (file) {
   try {
-    const id = bringIn(file);
+    const { id } = bringIn(file);
     if (id != null) first = { p: "sheet", id };
   } catch (e) {
     tell((e as Error).message);

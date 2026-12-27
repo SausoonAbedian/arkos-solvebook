@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { door, type Ai } from "../door";
-import { Btn, Choice, Entry, H1, Head, Icon, Menu, Panel, Sq } from "../look/ui";
+import { Btn, Choice, Entry, H1, Head, Icon, Menu, Panel, Sq, useGo } from "../look/ui";
+import { many } from "../model";
 import { bank, change, db, removeAll, tell, useDb } from "../store";
 import { bringIn, packAll } from "./bundle";
 
@@ -155,8 +156,26 @@ export function Settings() {
     [menu, setMenu] = useState<string | null>(null),
     [form, setForm] = useState<string | null>(null),
     [test, setTest] = useState<{ id: string; say: string } | null>(null),
+    [double, setDouble] = useState<string | null>(null),
+    go = useGo(),
     file = useRef<HTMLInputElement>(null),
     on = ais.filter((a) => !a.off);
+  /** Opens a backup, shows where its work is now, and warns when there was nothing new in it. */
+  const open = async (f: File) => {
+    setDouble(null);
+    try {
+      const a = bringIn(await f.text()),
+        came = [a.problems && many(a.problems, "problem"), a.sheets && many(a.sheets, "sheet")].filter(Boolean).join(" and ");
+      if (!came && !a.more) return setDouble(f.name.replace(/\.arkos$/i, ""));
+      go({ p: a.sheets && !a.problems ? "sheets" : "bank" });
+      tell(
+        `${came || "Groups and curriculums"} came in.${a.twice ? ` ${a.twice} ${a.twice == 1 ? "was" : "were"} here already and did not come again.` : ""}`,
+        a.undo,
+      );
+    } catch (x) {
+      tell((x as Error).message);
+    }
+  };
   const keep = (l: Ai[]) => {
     change(() => (db.ais = l));
     setForm(null);
@@ -255,10 +274,13 @@ export function Settings() {
               <Panel t="Backup">
                 <div className="mods">
                   <div className="mod">
-                    <div className="mt">
-                      <b>All my work in one file</b>
+                    {double != null && <Icon k="triangle-alert" />}
+                    <div className="mt" role={double == null ? undefined : "alert"}>
+                      <b>{double == null ? "All my work in one file" : "You have this backup already"}</b>
                       <small>
-                        {db.sheets.length} sheets, {bank().length} problems, curriculums and progress. Not your AI keys.
+                        {double == null
+                          ? `${many(db.sheets.length, "sheet")}, ${many(bank().length, "problem")}, curriculums and progress. Not your AI keys.`
+                          : `Everything in “${double}” is here. Nothing was added, so nothing is double.`}
                       </small>
                     </div>
                     <Btn c="quiet" onClick={backUp}>
@@ -275,13 +297,7 @@ export function Settings() {
                       onChange={async (e) => {
                         const f = e.target.files?.[0];
                         e.target.value = "";
-                        if (!f) return;
-                        try {
-                          bringIn(await f.text());
-                          tell("Everything in the file is now beside your work here.");
-                        } catch (x) {
-                          tell((x as Error).message);
-                        }
+                        if (f) await open(f);
                       }}
                     />
                   </div>
