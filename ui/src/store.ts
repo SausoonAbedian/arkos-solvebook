@@ -40,11 +40,14 @@ export function change(f: () => void) {
   version++;
   for (const l of listeners) l();
   clearTimeout(timer);
-  timer = setTimeout(() => void flush(), 400);
+  // in a pause, but at the latest after 3 seconds, also when somebody never pauses
+  since ||= Date.now();
+  timer = setTimeout(() => void flush(), Math.max(0, Math.min(400, since + 3000 - Date.now())));
 }
 
 /* ----- saving: each sheet and each problem is a document of its own, and only what changed is written ----- */
-let timer = 0;
+let timer = 0,
+  since = 0;
 let stored: Record<string, string> = {};
 const documents = (): Record<string, unknown> => ({
   ...Object.fromEntries(db.sheets.map((s) => ["sheet:" + s.id, s])),
@@ -59,6 +62,7 @@ let writing: Promise<void> = Promise.resolve();
 /** Writes what is not written yet. */
 export function flush(): Promise<void> {
   clearTimeout(timer);
+  since = 0;
   return (writing = writing.then(async () => {
     // shortcut: all documents are compared as text; with tens of thousands of problems, change() should say what it touched
     const now = Object.fromEntries(Object.entries(documents()).map(([k, v]) => [k, JSON.stringify(v)]));

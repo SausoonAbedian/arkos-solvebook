@@ -31,4 +31,6 @@ export const filled = (s: Step) =>
       ? seen(s.fig).length + s.fig.inst.length > 0
       : s.k == "ari"
         ? !!(s.ari.op || s.ari.help || s.ari.nums.some(Boolean))
-        : true;
+        : ["fx", "nline"].includes(s.chart.t) || s.chart.cells.some((r) => r.some(Boolean));
+/** Is there anything to print? Numbers without a sign are no calculation yet. */
+export const printed = (s: Step) => filled(s) && (s.k != "ari" || !!s.ari.op);

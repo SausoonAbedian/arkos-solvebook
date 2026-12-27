@@ -1,6 +1,7 @@
 import { textToTex, toTex } from "../math/tex";
 import type { Sheet, Step } from "../model";
 import { versionOf } from "../words";
+import { printed } from "./check";
 import { cornerAt, dist, lines, markLines, marksOn, nameAt, seen, sweep, type Fig, type Item, type P } from "./geo";
 
 const n = (v: number) => String(Math.round(v * 1000) / 1000),
@@ -76,10 +77,11 @@ function step(s: Step): string {
 /** The sheet as clean LaTeX. Figures become TikZ drawings; of a chart its values or its function are written. */
 export function latex(s: Sheet): string {
   const body = s.entries.flatMap((e, i) => {
-    const v = versionOf(e.no, e.v);
+    const v = versionOf(e.no, e.v),
+      own = e.steps.filter(printed);
     return [
-      ...(v ? [`\\section*{Problem${s.entries.length > 1 ? ` ${i + 1}` : ""}}`, ...v.steps.map(step)] : []),
-      ...(e.steps.length ? [`\\subsection*{${v ? "Solution" : "Steps"}}`, ...e.steps.map(step)] : []),
+      ...(v ? [`\\section*{Problem${s.entries.length > 1 ? ` ${i + 1}` : ""}}`, ...v.steps.filter(printed).map(step)] : []),
+      ...(own.length ? [`\\subsection*{${v ? "Solution" : "Steps"}}`, ...own.map(step)] : []),
     ];
   });
   // the usual fonts of LaTeX have no letters such as the Armenian or Russian ones

@@ -1,37 +1,25 @@
 import { useState, type ReactNode } from "react";
 import { Btn, Sq } from "../look/ui";
 import { Formula } from "../math/Formula";
-import { evaluate } from "../math/evaluate";
-import type { Row } from "../math/row";
+import { empty, inDegrees, press } from "./calculator";
 
 const KEYS = ["sin", "cos", "tan", "√", "(", ")", "π", "÷", "7", "8", "9", "×", "4", "5", "6", "−", "1", "2", "3", "+", "0", ".", "C", "="];
 function Calculator() {
-  const [row, setRow] = useState<Row>([]),
-    [say, setSay] = useState(""),
-    // degrees, as in school; with π in it the angle is meant the other way
-    deg = !row.includes("π");
-  const press = (k: string) => {
-    if (k == "C") return (setRow([]), setSay(""));
-    if (k == "=") {
-      const v = evaluate(row, {}, deg);
-      return setSay(v == null ? "?" : String(+v.toPrecision(10)).replace("-", "−"));
-    }
-    setRow([...row, k]);
-    setSay("");
-  };
+  const [c, set] = useState(empty);
   return (
     <div className="calcu">
       <div className="cd">
-        {row.some((p) => ["sin", "cos", "tan"].includes(p as string)) && <i>{deg ? "degrees" : "radians"}</i>}
+        {c.row.some((p) => ["sin", "cos", "tan"].includes(p as string)) && <i>{inDegrees(c.row) ? "degrees" : "radians"}</i>}
         <small className="m">
-          <Formula row={row} />
+          <Formula row={c.row} />
           &nbsp;
         </small>
-        <b className="m">{say || " "}</b>
+        <b className="m">{c.say.length ? <Formula row={c.say} /> : " "}</b>
+        {c.row.length > 0 && <Sq c="quiet" i="delete" t="Take out the last sign" onClick={() => set(press(c, "⌫"))} />}
       </div>
       <div className="ck">
         {KEYS.map((k) => (
-          <button key={k} className={`${/^[\d.]$/.test(k) ? "n" : ""} ${k == "=" ? "e" : ""}`} onClick={() => press(k)}>
+          <button key={k} className={`${/^[\d.]$/.test(k) ? "n" : ""} ${k == "=" ? "e" : ""}`} onClick={() => set(press(c, k))}>
             {k}
           </button>
         ))}

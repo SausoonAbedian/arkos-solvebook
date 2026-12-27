@@ -10,7 +10,7 @@ import { many, type Sheet, type Step } from "../model";
 import { pack } from "../pages/bundle";
 import { tell } from "../store";
 import { versionOf } from "../words";
-import { filled } from "./check";
+import { filled, printed } from "./check";
 import { latex } from "./latex";
 import { StepBody } from "./Steps";
 
@@ -31,16 +31,17 @@ type Bit = { key: string; h?: ReactNode; room?: number; k?: number };
 const lines = (x: Step): Step[] => {
   if (x.k != "text") return [x];
   const at = [-1, ...x.row.flatMap((p, i) => (p == "\n" ? [i] : [])), x.row.length];
-  return at.slice(1).map((to, i) => ({ ...x, row: x.row.slice(at[i] + 1, to) }));
+  // an empty line keeps its height
+  return at.slice(1).map((to, i) => ({ ...x, row: to > at[i] + 1 ? x.row.slice(at[i] + 1, to) : [" "] }));
 };
 function bits(s: Sheet, only: boolean): Bit[] {
   return s.entries.flatMap((e, i): Bit[] => {
     const v = versionOf(e.no, e.v),
-      part = (l: Step[], t: string, k: string): Bit[] => l.flatMap(lines).map((x, j) => ({ key: `${e.id}${k}${j}`, h: <>{!j && <h4>{t}</h4>}<StepBody s={x} /></> })); // prettier-ignore
+      part = (l: Step[], t: string, k: string): Bit[] => l.filter(printed).flatMap(lines).map((x, j) => ({ key: `${e.id}${k}${j}`, h: <>{!j && <h4>{t}</h4>}<StepBody s={x} /></> })); // prettier-ignore
     if (only && !v) return [];
     const asked = v ? part(v.steps, s.entries.length > 1 ? `Problem ${i + 1}` : "Problem", "p") : [];
     return only
-      ? [...asked, { key: e.id + "room", room: Math.min(520, 110 + 55 * Math.max(2, e.steps.length)) }]
+      ? [...asked, { key: e.id + "room", room: Math.min(520, 110 + 55 * Math.max(2, e.steps.filter(printed).length)) }]
       : [...asked, ...part(e.steps, v ? "Solution" : "Steps", "s")];
   });
 }

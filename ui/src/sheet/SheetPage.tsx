@@ -366,6 +366,10 @@ function Solving({
     setFirst(null);
     // only when the problem is opened
   }, []);
+  useEffect(() => {
+    // while a person judges the steps, none of them is open for the tools
+    if (ai.mode == "me") w.leave();
+  }, [ai.mode]);
   const newer = p && !p.gone && !over && e.v < p.vers.length - 1;
   return (
     <Layout

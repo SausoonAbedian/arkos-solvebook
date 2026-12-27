@@ -1,4 +1,8 @@
 import { expect, test } from "vitest";
+import type { Step } from "../model";
+import { newAri, start } from "./ari";
+import { newChart } from "./chart";
+import { printed } from "./check";
 import { newFig } from "./geo";
 import { latex } from "./latex";
 
@@ -21,4 +25,23 @@ test("letters that LaTeX has no font for bring one along", () => {
   const of = (s: string) => latex({ id: 1, n: "s", at: "", open: 0, entries: [{ id: 1, no: null, v: 0, steps: [{ id: 1, k: "text", row: [...s] }], state: 4, hints: [], past: [], next: [] }] }); // prettier-ignore
   expect(of("Անին ունի 3 խնձոր")).toContain("fontspec");
   expect(of("Äpfel – 3 π …")).not.toContain("fontspec");
+});
+test("a step that was begun and left empty is not printed", () => {
+  const l: Step[] = [
+    { id: 1, k: "text", row: [] },
+    { id: 2, k: "alg", row: [] },
+    { id: 3, k: "geo", fig: newFig() },
+    { id: 4, k: "ari", ari: { ...newAri(), nums: ["12", ""] } },
+    { id: 5, k: "chart", chart: newChart("bars") },
+  ];
+  expect(l.filter(printed)).toEqual([]);
+  const full: Step[] = [
+    { id: 6, k: "chart", chart: { ...newChart("bars"), cells: [["a", "1"]] } },
+    { id: 7, k: "chart", chart: newChart("nline") },
+    { id: 8, k: "ari", ari: start("+", ["1", "2"]) },
+    { id: 9, k: "alg", row: ["x"] },
+  ];
+  expect(full.filter(printed)).toEqual(full);
+  const t = latex({ id: 1, n: "s", at: "", open: 0, entries: [{ id: 1, no: null, v: 0, steps: l, state: 4, hints: [], past: [], next: [] }] }); // prettier-ignore
+  expect(t).not.toContain("subsection");
 });

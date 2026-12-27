@@ -464,7 +464,7 @@ body:not(.small) .onep .ai .plate {
 .light.handmade .ask:focus-within {
   border-image-source: var(--pz-f-gray);
 }
-.light .ask textarea::placeholder {
+.light :is(.ask textarea, .sizebar input, .vtab input)::placeholder {
   color: #b3bbb7;
 }
 .tr.fresh b {
@@ -842,4 +842,20 @@ div:has(> .marks2) .end .ok {
 /* one can click beside a line, not only on its letters */
 .step.on .txt {
   flex: 1;
+}
+.cd {
+  overflow: hidden;
+}
+/* a long calculation shows its end, where one writes */
+.cd small {
+  display: flex;
+  justify-content: flex-end;
+  white-space: nowrap;
+}
+.cd > .btn {
+  position: absolute;
+  left: 4px;
+  bottom: 3px;
+  width: 30px;
+  height: 26px;
 }
