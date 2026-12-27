@@ -17,3 +17,8 @@ test("the LaTeX of a figure keeps its letters, marks and angles", () => {
   expect(t).toContain("{45$^\\circ$}");
   expect(t).not.toContain("(8,8)");
 });
+test("letters that LaTeX has no font for bring one along", () => {
+  const of = (s: string) => latex({ id: 1, n: "s", at: "", open: 0, entries: [{ id: 1, no: null, v: 0, steps: [{ id: 1, k: "text", row: [...s] }], state: 4, hints: [], past: [], next: [] }] }); // prettier-ignore
+  expect(of("Անին ունի 3 խնձոր")).toContain("fontspec");
+  expect(of("Äpfel – 3 π …")).not.toContain("fontspec");
+});

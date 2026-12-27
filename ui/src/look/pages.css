@@ -340,6 +340,8 @@
   inset: 0;
   z-index: 15;
   display: grid;
+  /* as high as the window, however much is in the dialog */
+  grid-template-rows: minmax(0, 1fr);
   place-items: center;
   background: #020604c9;
   backdrop-filter: blur(3px);
@@ -582,6 +584,10 @@
   font-size: 22px;
   color: #111;
 }
+/* the space above a heading belongs to its piece, so that it is counted when the pages are laid out */
+.pp .block {
+  display: flow-root;
+}
 /* a centimeter is a centimeter on paper too; only what is larger than the page gets smaller */
 .pp .block > :is(.geo, .chart, .arx, .math) {
   zoom: var(--k, 1);
@@ -620,6 +626,11 @@
   color: #8fbca3;
 }
 .figs {
+  /* only the figures scroll: what one saves them as, and the button, stay in sight */
+  flex: 0 1 auto;
+  min-height: 120px;
+  overflow: auto;
+  scrollbar-width: thin;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;

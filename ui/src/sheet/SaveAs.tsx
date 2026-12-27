@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { door } from "../door";
 import { INK, crestP } from "../look/drawings.js";
@@ -10,6 +10,7 @@ import { many, type Sheet, type Step } from "../model";
 import { pack } from "../pages/bundle";
 import { tell } from "../store";
 import { versionOf } from "../words";
+import { filled } from "./check";
 import { latex } from "./latex";
 import { StepBody } from "./Steps";
 
@@ -118,7 +119,7 @@ export function SaveAs({ s, close }: { s: Sheet; close: () => void }) {
   const [kind, setKind] = useState<"pdf" | "tex" | "ark" | "pic">("pdf"),
     [what, setWhat] = useState<"sol" | "only">("sol"),
     [size, setSize] = useState<Size>("a4"),
-    [fig, setFig] = useState(0),
+    [chosen, setFig] = useState<number | null>(null),
     [fmt, setFmt] = useState<"png" | "svg">("png"),
     [pages, setPages] = useState<Bit[][]>([]),
     [fit, setFit] = useState(0.5),
@@ -129,7 +130,10 @@ export function SaveAs({ s, close }: { s: Sheet; close: () => void }) {
   const [, , W, H] = SIZES[size],
     [w, h, m] = [W * MM, H * MM, (W < 120 ? 7 : 14) * MM],
     all = useMemo(() => bits(s, what == "only"), [s, what]),
-    pics = s.entries.flatMap((e) => [...(versionOf(e.no, e.v)?.steps ?? []), ...e.steps]).filter((x) => x.k == "geo" ? x.fig.items.length : x.k == "chart"); // prettier-ignore
+    drawn = (e: Sheet["entries"][0]) => [...(versionOf(e.no, e.v)?.steps ?? []), ...e.steps].filter((x) => x.k == "geo" ? filled(x) : x.k == "chart"), // prettier-ignore
+    pics = s.entries.flatMap(drawn),
+    // it begins with a figure of the problem that is open, if there is one
+    fig = chosen ?? Math.min(s.entries.slice(0, s.open).flatMap(drawn).length, Math.max(0, pics.length - 1));
   useLayoutEffect(() => {
     if (kind != "pdf") return;
     // every piece is measured at its real width, then laid onto pages
@@ -155,6 +159,9 @@ export function SaveAs({ s, close }: { s: Sheet; close: () => void }) {
     const box = view.current!.getBoundingClientRect();
     setFit(Math.min((box.height / z - 44) / h, (box.width / z - 86) / 2 / w, 1));
   }, [all, kind, size, w, h, m]);
+  useEffect(() => {
+    if (kind == "pic") document.querySelector(".figs [aria-pressed=true]")?.scrollIntoView({ block: "nearest" });
+  }, [kind]);
   const say = async (f: () => Promise<boolean>) => {
     try {
       if (await f()) {

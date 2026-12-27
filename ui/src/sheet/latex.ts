@@ -82,8 +82,12 @@ export function latex(s: Sheet): string {
       ...(e.steps.length ? [`\\subsection*{${v ? "Solution" : "Steps"}}`, ...e.steps.map(step)] : []),
     ];
   });
+  // the usual fonts of LaTeX have no letters such as the Armenian or Russian ones
+  const other = /[\u0370-\u1fff\u2e80-\uffff]/.test(body.join(""));
   return [
+    ...(other ? ["% !TeX program = xelatex"] : []),
     "\\documentclass{article}",
+    ...(other ? ["\\usepackage{fontspec}", "\\setmainfont{DejaVuSans.ttf}"] : []),
     "\\usepackage{amsmath, amssymb, tikz}",
     "\\usetikzlibrary{angles}",
     "\\setlength{\\parindent}{0pt}",
