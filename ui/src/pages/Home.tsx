@@ -240,7 +240,8 @@ export function Sheets() {
     [q, setQ] = useState(""),
     [menu, setMenu] = useState<number | null>(null),
     list = byDate(db.sheets).filter((s) => s.n.toLowerCase().includes(q.trim().toLowerCase())),
-    over = (s: Sheet) => s.entries.length > 0 && done(s) == s.entries.length;
+    over = (s: Sheet) => s.entries.length > 0 && done(s) == s.entries.length,
+    create = () => go({ p: "sheet", id: newSheet().id });
   const part = (t: string, l: Sheet[]) =>
     l.length > 0 && (
       <>
@@ -265,13 +266,20 @@ export function Sheets() {
               <div>
                 <H1>My sheets</H1>
               </div>
-              {db.sheets.length > 0 && <Search q={q} set={setQ} hint="Find a sheet" />}
+              {db.sheets.length > 0 && (
+                <div className="find">
+                  <Btn c="quiet" i="plus" onClick={create}>
+                    New sheet
+                  </Btn>
+                  <Search q={q} set={setQ} hint="Find a sheet" />
+                </div>
+              )}
             </div>
             <div id="sheetList">
               {!db.sheets.length ? (
                 <div className="none">
                   <b>No sheets yet</b>Everything you work on is kept here.
-                  <Btn c="go" i="plus" onClick={() => go({ p: "sheet", id: newSheet().id })}>
+                  <Btn c="go" i="plus" onClick={create}>
                     New sheet
                   </Btn>
                 </div>

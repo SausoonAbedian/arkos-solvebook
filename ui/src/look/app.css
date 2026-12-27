@@ -752,3 +752,10 @@ body:not(.small) .onep .ai .plate {
   opacity: 0.4;
   --wash: none;
 }
+/* a new sheet, and the way to find an old one */
+.sheets .find {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-left: auto;
+}
