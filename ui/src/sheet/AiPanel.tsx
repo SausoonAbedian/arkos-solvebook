@@ -124,7 +124,7 @@ export function useAi({ e, set, next, similar }: { e: Entry; set: (f: (e: Entry)
   }, [mode]);
 
   const checkBtn = (t = "Check again") => (
-    <Btn c="pri" i="check" disabled={empty} onClick={checkIt} {...(!empty && !canCheckHere(e) && needsAi())}>
+    <Btn i="check" disabled={empty} onClick={checkIt} {...(!empty && !canCheckHere(e) && needsAi())}>
       {t}
     </Btn>
   );
@@ -147,7 +147,7 @@ export function useAi({ e, set, next, similar }: { e: Entry; set: (f: (e: Entry)
     </Item>
   );
   const nextBtn = (
-    <Btn c="pri" onClick={next}>
+    <Btn onClick={next}>
       Next problem
       <Icon k="arrow-right" />
     </Btn>
@@ -187,7 +187,7 @@ export function useAi({ e, set, next, similar }: { e: Entry; set: (f: (e: Entry)
         <div className="cardx" role="alert">
           <p>{mode.say}</p>
         </div>
-        <Btn c="pri" i="refresh-cw" onClick={mode.again}>
+        <Btn i="refresh-cw" onClick={mode.again}>
           Try again
         </Btn>
         <div className="list">
@@ -210,7 +210,6 @@ export function useAi({ e, set, next, similar }: { e: Entry; set: (f: (e: Entry)
           <div className="player">
             <Sq i="skip-back" t="Back" disabled={mode.n < 2} onClick={() => setMode({ ...mode, n: mode.n - 1, run: false })} />
             <Sq
-              c="go"
               i={mode.run ? "pause" : "play"}
               t={mode.run ? "Pause" : "Play"}
               onClick={() => setMode({ ...mode, n: mode.n == mode.steps.length ? 1 : mode.n, run: !mode.run })}
@@ -229,7 +228,7 @@ export function useAi({ e, set, next, similar }: { e: Entry; set: (f: (e: Entry)
         </div>
         <div className="row">
           <Btn onClick={() => keep(true)}>Keep mine too</Btn>
-          <Btn c="go" onClick={() => keep(false)}>
+          <Btn onClick={() => keep(false)}>
             Replace mine
           </Btn>
         </div>
@@ -240,7 +239,7 @@ export function useAi({ e, set, next, similar }: { e: Entry; set: (f: (e: Entry)
     h = (
       <>
         <Stat t="The solution is shown">This problem counts as failed. On a new sheet you can try it again.</Stat>
-        <Btn c="pri" i="layers" onClick={similar}>
+        <Btn i="layers" onClick={similar}>
           Another problem
         </Btn>
         <div className="list">
@@ -262,7 +261,7 @@ export function useAi({ e, set, next, similar }: { e: Entry; set: (f: (e: Entry)
             {mode.open ? <Say t={mode.shorter} /> : <p>Do you want to look for it yourself first?</p>}
             {!mode.open && (
               <div className="row" style={{ marginTop: 12 }}>
-                <Btn c="go" onClick={() => setMode({ m: "before" })}>
+                <Btn onClick={() => setMode({ m: "before" })}>
                   I will look
                 </Btn>
                 <Btn onClick={() => setMode({ ...mode, open: true })}>Show it</Btn>
@@ -270,7 +269,7 @@ export function useAi({ e, set, next, similar }: { e: Entry; set: (f: (e: Entry)
             )}
           </div>
         )}
-        <Btn c="pri" i="check" onClick={() => finish()}>
+        <Btn i="check" onClick={() => finish()}>
           Finish the problem
         </Btn>
       </>
@@ -395,7 +394,7 @@ export function useAi({ e, set, next, similar }: { e: Entry; set: (f: (e: Entry)
         <Stat c="no" t="Not right yet">
           A person checked it.
         </Stat>
-        <Btn c="pri" i="check" onClick={() => setMode({ m: "me" })}>
+        <Btn i="check" onClick={() => setMode({ m: "me" })}>
           Check again
         </Btn>
         <div className="list">
@@ -412,7 +411,7 @@ export function useAi({ e, set, next, similar }: { e: Entry; set: (f: (e: Entry)
         </Stat>
         <div className="two2">
           {checkBtn(answering() || !canCheckHere(e) ? "Check with AI" : "Check it")}
-          <Btn c="go" i="user-round-check" disabled={empty} onClick={() => setMode({ m: "me" })}>
+          <Btn i="user-round-check" disabled={empty} onClick={() => setMode({ m: "me" })}>
             Check it myself
           </Btn>
         </div>
