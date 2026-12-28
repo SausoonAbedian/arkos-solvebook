@@ -39,7 +39,8 @@ function windows(host: Host): Door {
   host.addEventListener("message", ({ data: { id, value, error, piece } }) => {
     if (piece) return hearing?.(piece);
     // the window is about to close
-    if (!id) return void closing().finally(() => host.postMessage({ id: 0, name: "closed", args: null }));
+    // after a failed save nothing is said: the window then asks before it closes
+    if (!id) return void closing().then(() => host.postMessage({ id: 0, name: "closed", args: null }), () => {});
     const w = waiting.get(id);
     waiting.delete(id);
     if (error != null) w?.[1](new Error(error));

@@ -48,6 +48,20 @@ public sealed class CoreTests : IDisposable
     }
 
     [Fact]
+    public void A_damaged_file_is_refused_and_left_as_it_was()
+    {
+        var file = Path.Combine(_folder, "a.db");
+        new Store(file).Save(Enumerable.Range(0, 500).ToDictionary(i => "n" + i, _ => new string('x', 500)), []);
+        var whole = File.ReadAllBytes(file);
+        foreach (var damaged in new[] { "not a database at all, but long enough to be read"u8.ToArray(), whole[..(whole.Length / 2)] })
+        {
+            File.WriteAllBytes(file, damaged);
+            Assert.Throws<Microsoft.Data.Sqlite.SqliteException>(() => new Store(file).Load());
+            Assert.Equal(damaged, File.ReadAllBytes(file));
+        }
+    }
+
+    [Fact]
     public async Task A_key_is_kept_locked_and_only_its_end_is_shown()
     {
         var web = new Web((_, _) => (HttpStatusCode.OK, Models));

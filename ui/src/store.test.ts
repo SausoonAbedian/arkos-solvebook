@@ -1,7 +1,7 @@
 import { expect, test, vi } from "vitest";
 import { door } from "./door";
 import type { Step } from "./model";
-import { change, db, forget, keepProblem, load, newEntry, newProblem, removeAll } from "./store";
+import { change, db, flush, forget, keepProblem, load, newEntry, newProblem, removeAll, saveToClose, trouble } from "./store";
 
 test("work is saved in a pause, and also when there is never one", async () => {
   vi.useFakeTimers();
@@ -56,4 +56,15 @@ test("what waited to be saved in an earlier version of the app comes into the ba
   });
   await load();
   expect([...db.problems.values()].map((p) => [p.t, p.vers.length])).toEqual([["Old", 2], ["Begun", 1]]); // prettier-ignore
+});
+
+test("a save that fails keeps the work, writes it later, and does not let the window close as if saved", async () => {
+  const save = vi.spyOn(door, "save").mockRejectedValue(new Error("disk full"));
+  change(() => db.next++);
+  await expect(saveToClose()).rejects.toThrow("disk full");
+  expect(trouble.save).toBe("disk full");
+  save.mockReset().mockResolvedValue(undefined as never);
+  await flush();
+  expect(JSON.parse(save.mock.calls[0][0].set.next)).toBe(db.next);
+  await expect(saveToClose()).resolves.toBeUndefined();
 });
