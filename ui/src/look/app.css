@@ -1021,11 +1021,11 @@ div:has(> .marks2) .end .ok {
 .light.handmade:has(.drawing, .solving) #head {
   padding-left: 30px;
 }
-.drawing .ai {
+:is(.drawing, .solving) .ai {
   margin: 0 14px 0 16px;
   padding: 0 !important;
 }
-.light.handmade .drawing .ai .sh {
+.light.handmade :is(.drawing, .solving) .ai .sh {
   padding: 0;
   border: 0;
   background: none;

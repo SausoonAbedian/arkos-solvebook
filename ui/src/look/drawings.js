@@ -1283,7 +1283,7 @@ const PAPERS = [
   // the tools of the designer: the back of a smaller page, so its holes and its margin line are at the right
   [".sheetp.nolist .dock", (r) => ({ ...r, line: r.w - 44, hole: r.w - 22 }), 1],
   [".sheetp.nolist .work", half, 1],
-  [".drawing .ai", (r) => ({ ...r, hole: null }), 1],
+  [":is(.drawing,.solving) .ai", (r) => ({ ...r, hole: null }), 1],
   [".onep", (r) => r, 1],
   [".sheetp:not(.nolist) .probs .op>.in", (r) => ({ ...r, end: r.y + r.h, hole: r.w - 22 })],
   [".sheetp:not(.nolist) .work .op>.in", (r) => half({ ...r, end: r.y + r.h })],
