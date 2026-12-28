@@ -38,6 +38,8 @@ export function useWork({
   locked,
   next,
   all,
+  maker,
+  above,
   given,
 }: {
   steps: Step[];
@@ -49,6 +51,10 @@ export function useWork({
   next?: string;
   /** Every toolbox is there from the start, and a tool that doesn't fit the open step begins one of its own. */
   all?: boolean;
+  /** A problem is made here, not solved: every size is seen, and the parts are parts, not steps. */
+  maker?: boolean;
+  /** What stands above the tools as a group of its own: on a sheet its problems. hand: what it says while it is closed. */
+  above?: { hand: string; body: ReactNode };
   /** The problem, to read it while one works on a step. */
   given?: Step[];
 }) {
@@ -63,7 +69,7 @@ export function useWork({
     [hint, setHint] = useState<Pick | null>(null),
     [menu, setMenu] = useState<GeoMenu | null>(null),
     [stuck, setStuck] = useState(""),
-    [fly, setFly] = useState(""),
+    [fly, setFly] = useState(above ? "probs" : ""),
     [zoom, setZoom] = useState(1),
     // a figure is zoomed by itself: the sheet around it stays as large as it was
     [figZoom, setFigZoom] = useState(1),
@@ -452,8 +458,8 @@ export function useWork({
   };
   // what one needs to see while one works: the problem, and on a sheet the steps before this one
   const nth = s ? steps.indexOf(s) : 0,
-    rest = all ? steps.filter((x) => x != s && filled(x)) : steps.slice(0, nth).filter(filled),
-    restName = all ? "The rest of the problem" : "Before this step",
+    rest = maker ? steps.filter((x) => x != s && filled(x)) : steps.slice(0, nth).filter(filled),
+    restName = maker ? "The rest of the problem" : "Before this step",
     read = (!!given?.length || rest.length > 0) && (
       <>
         {given?.map((x) => (
@@ -499,7 +505,7 @@ export function useWork({
         at={it}
         pick={(k) => (setTool("sel"), pick(k))}
         setHint={setHint}
-        maker={all}
+        maker={maker}
         squares={!!s.sq}
         setSquares={(on) => change((x) => (x.sq = on || undefined))}
         zoom={figZoom}
@@ -535,8 +541,8 @@ export function useWork({
           aria-pressed={!!s.sq}
           onClick={() => change((x) => (x.sq = !x.sq || undefined))}
         />
-        <Sq c="quiet" i="sheets" t={`Copy this ${all ? "part" : "step"}`} onClick={() => copy(s)} />
-        <Sq c="quiet" i="bin" t={`Delete this ${all ? "part" : "step"}`} onClick={() => (save(steps.filter((x) => x != s)), setActive(null))} />
+        <Sq c="quiet" i="sheets" t={`Copy this ${maker ? "part" : "step"}`} onClick={() => copy(s)} />
+        <Sq c="quiet" i="bin" t={`Delete this ${maker ? "part" : "step"}`} onClick={() => (save(steps.filter((x) => x != s)), setActive(null))} />
         <Btn c="go" i="check" onClick={close}>
           Done
         </Btn>
@@ -576,8 +582,8 @@ export function useWork({
                       <button
                         key={i}
                         className={`backb act a-${i}`}
-                        title={`${t} this ${all ? "part" : "step"}`}
-                        aria-label={`${t} ${all ? "part" : "step"} ${n + 1}`}
+                        title={`${t} this ${maker ? "part" : "step"}`}
+                        aria-label={`${t} ${maker ? "part" : "step"} ${n + 1}`}
                         onPointerDown={(e) => e.stopPropagation()}
                         onClick={f}
                       >
@@ -628,7 +634,7 @@ export function useWork({
       {aids}
     </>
   );
-  return { dock: <Dock b={bench} fly={fly} setFly={setFly} />, list, editor, aids, add, zoom, leave: close };
+  return { dock: <Dock b={bench} fly={fly} setFly={setFly} top={above} />, list, editor, aids, add, zoom, leave: close };
 }
 
 const firstSpot = (a: Ari): Spot | null => {

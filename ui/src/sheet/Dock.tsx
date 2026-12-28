@@ -231,7 +231,18 @@ function Panel({ k, b, close }: { k: string; b: Bench; close: () => void }) {
     </>
   );
 }
-export function Dock({ b, fly, setFly }: { b: Bench; fly: string; setFly: (f: string) => void }) {
+export function Dock({
+  b,
+  fly,
+  setFly,
+  top,
+}: {
+  b: Bench;
+  fly: string;
+  setFly: (f: string) => void;
+  /** A group of its own above the tools, which is there also when the tools are not. */
+  top?: { hand: string; body: ReactNode };
+}) {
   const at = useRef<HTMLElement>(null),
     panel = useRef<HTMLDivElement>(null),
     [peek, setPeek] = useState(""),
@@ -299,7 +310,7 @@ export function Dock({ b, fly, setFly }: { b: Bench; fly: string; setFly: (f: st
       </button>
     ),
     group = (t: string, h: ReactNode) => (
-      <div className="grp">
+      <div className="grp" inert={!!top && b.off}>
         <h4>{t}</h4>
         {h}
       </div>
@@ -322,7 +333,7 @@ export function Dock({ b, fly, setFly }: { b: Bench; fly: string; setFly: (f: st
   return (
     <nav
       className="dock"
-      inert={b.off}
+      inert={b.off && !top}
       aria-label="Tools"
       ref={at}
       // a click on a tool leaves the keyboard where it was: a space then goes on in the text and doesn't press the tool again
@@ -343,6 +354,24 @@ export function Dock({ b, fly, setFly }: { b: Bench; fly: string; setFly: (f: st
         </div>
       )}
       <div className="boxes">
+        {top && !b.alone && (
+          <div className="grp">
+            <h4>Sheet</h4>
+            <div className="gtiles">
+              <button className="grow" data-fly="probs" aria-expanded={fly == "probs"} title="Problems" onClick={() => open("probs")}>
+                <Icon k="layers" />
+                <span className="lb">Problems</span>
+                {fly != "probs" && <span className="hand">{top.hand}</span>}
+                <Icon k={fly == "probs" ? "chevron-up" : "chevron-down"} />
+              </button>
+              {fly == "probs" && (
+                <div className="tray plist" data-for="probs">
+                  {top.body}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
         {box("geo", "Geometry", <div className="gtiles">{groups("geo")}</div>)}
         {box("alg", "Algebra", <div className="gtiles">{groups("alg")}</div>)}
         {kind != "ari" &&
@@ -404,7 +433,7 @@ export function Dock({ b, fly, setFly }: { b: Bench; fly: string; setFly: (f: st
       </div>
       <div className="dsp" />
       {(kind == "geo" || (b.all && !b.alone && (!kind || peek == "geo"))) && (
-        <div className="grp">
+        <div className="grp" inert={!!top && b.off}>
           <h4>Instruments</h4>
           <div className="g3">
             {(
