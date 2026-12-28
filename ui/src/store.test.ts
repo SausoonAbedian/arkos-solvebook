@@ -68,3 +68,49 @@ test("a save that fails keeps the work, writes it later, and does not let the wi
   expect(JSON.parse(save.mock.calls[0][0].set.next)).toBe(db.next);
   await expect(saveToClose()).resolves.toBeUndefined();
 });
+test("one damaged sheet or problem hides nothing else, is said, and is never deleted", async () => {
+  const sheet = (id: number) => ({ id, n: "S" + id, at: "", entries: [{ ...newEntry(null), steps: words("a") }], open: 0 }),
+    problem = (no: number) => ({ no, t: "P" + no, d: 2, src: "", vers: [{ at: "", steps: words("a"), end: [] }] }),
+    school = { ...db.curs, kids: [{ k: 90, n: "School", l: [21], kids: [] }] };
+  removeAll();
+  db.problems.clear();
+  const docs: Record<string, string> = {
+    // cut off in the middle, readable but without its problems, and with a step of no kind
+    "sheet:11": JSON.stringify(sheet(11)).slice(0, 40),
+    "sheet:12": JSON.stringify({ id: 12, n: "S12", at: "", open: 0 }),
+    "sheet:13": JSON.stringify(sheet(13)),
+    "problem:21": JSON.stringify(problem(21)),
+    "problem:22": JSON.stringify({ ...problem(22), vers: [{ at: "", steps: [{ id: 1, k: "?" }], end: [] }] }),
+    curriculums: JSON.stringify(school).slice(0, 30),
+    next: "",
+  };
+  vi.spyOn(door, "ais").mockResolvedValue([]);
+  vi.spyOn(door, "load").mockResolvedValue(docs);
+  const save = vi
+    .spyOn(door, "save")
+    .mockReset()
+    .mockResolvedValue(undefined as never);
+  await load();
+  expect([db.sheets.map((s) => s.id), [...db.problems.keys()]]).toEqual([[13], [21]]);
+  expect(trouble.load).toMatch(/^Damaged and not shown: 2 sheets, 1 problem, the curriculums\. Nothing of it was deleted/);
+  // a new number is never one that is already in the file, also when the counter is what was damaged
+  expect(db.next).toBeGreaterThan(22);
+  change(() => db.sheets.pop());
+  await flush();
+  const { set, del } = save.mock.calls.at(-1)![0];
+  // the healthy sheet that was taken away is deleted, the damaged ones are left as they are
+  expect(del).toEqual(["sheet:13"]);
+  expect(Object.keys(set).filter((k) => /^(sheet|problem):/.test(k))).toEqual([]);
+  // the curriculums begin anew, so what was there is kept beside them, in the same save
+  const [aside] = Object.keys(set).filter((k) => k.startsWith("damaged:curriculums:"));
+  expect(JSON.parse(set[aside])).toBe(docs.curriculums);
+  // at the next start it is still there, and is not said again
+  save.mockClear();
+  removeAll();
+  vi.spyOn(door, "load").mockResolvedValue({ ...set, "problem:21": docs["problem:21"] });
+  await load();
+  expect(trouble.load).toBe("");
+  change(() => db.next++);
+  await flush();
+  expect(save.mock.calls.flatMap((c) => c[0].del)).toEqual([]);
+});

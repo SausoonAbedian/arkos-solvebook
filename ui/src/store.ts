@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import armenia from "./data/armenia.json";
 import { beforeClosing, door, type Ai } from "./door";
 import { filled } from "./sheet/check";
-import { CURS, TOP, type Entry, type Group, type Problem, type Sheet, type Step } from "./model";
+import { CURS, TOP, many, type Entry, type Group, type Problem, type Sheet, type Step } from "./model";
 
 /** Everything the app knows. It is changed only inside change(), which draws the screens again and saves. */
 export const db = {
@@ -53,8 +53,11 @@ const documents = (): Record<string, unknown> => ({
   curriculums: db.curs,
   groups: db.groups,
   next: db.next,
+  ...aside,
 });
-export const trouble = { save: "" };
+/** What was damaged and begins anew is kept beside it. */
+let aside: Record<string, string> = {};
+export const trouble = { save: "", load: "" };
 let writing: Promise<void> = Promise.resolve();
 /** Writes what is not written yet. */
 export function flush(): Promise<void> {
@@ -105,14 +108,55 @@ const school = () =>
       ),
     ),
   );
+const list = Array.isArray,
+  isSteps = (l: unknown): boolean =>
+    list(l) &&
+    l.every((s) =>
+      s?.k == "alg" || s?.k == "text"
+        ? list(s.row)
+        : s?.k == "geo"
+          ? list(s.fig?.items) && list(s.fig.inst)
+          : s?.k == "ari"
+            ? list(s.ari?.rows) && list(s.ari.nums)
+            : s?.k == "chart" && list(s.chart?.fs) && list(s.chart.cells),
+    ),
+  isGroup = (g: Group): boolean => typeof g?.k == "number" && list(g.l) && list(g.kids) && g.kids.every(isGroup);
+/** Has a document what the screens need of it? */
+const WHOLE: Record<string, (d: any) => boolean> = {
+  sheet: (d: Sheet) => typeof d?.id == "number" && list(d.entries) && d.entries.every((e) => e && isSteps(e.steps) && list(e.hints)),
+  problem: (d: Problem) => typeof d?.no == "number" && list(d.vers) && d.vers.length > 0 && d.vers.every((v) => v && isSteps(v.steps) && list(v.end)),
+  curriculums: isGroup,
+  groups: isGroup,
+  next: (d) => typeof d == "number",
+};
+/** A document as it was saved, or null if it is damaged. */
+function sound(k: string, v: string) {
+  try {
+    const d = JSON.parse(v);
+    return (WHOLE[k.split(":")[0]]?.(d) ?? true) ? d : null;
+  } catch {
+    return null;
+  }
+}
 export async function load() {
   const [docs, ais] = await Promise.all([door.load(), door.ais()]);
   let drafts: Record<string, { t: string; steps: Step[] }> = {};
-  stored = docs;
+  const lost: string[] = [];
+  stored = { ...docs };
+  aside = {};
   db.ais = ais;
   for (const [k, v] of Object.entries(docs)) {
-    const d = JSON.parse(v);
-    if (k.startsWith("sheet:")) db.sheets.push(d);
+    // what is not in stored is never written over and never deleted
+    if (k.startsWith("damaged:")) {
+      delete stored[k];
+      continue;
+    }
+    const d = sound(k, v);
+    if (d == null) {
+      lost.push(k);
+      if (/^(sheet|problem):/.test(k)) delete stored[k];
+      else if (k != "next") aside[`damaged:${k}:${Date.now()}`] = v;
+    } else if (k.startsWith("sheet:")) db.sheets.push(d);
     else if (k.startsWith("problem:")) db.problems.set(d.no, d);
     else if (k == "curriculums") db.curs = d;
     else if (k == "groups") db.groups = d;
@@ -120,7 +164,25 @@ export async function load() {
     else if (k == "next") db.next = d;
   }
   db.problems = new Map([...db.problems].sort((a, b) => a[0] - b[0]));
-  if (!docs.curriculums) change(() => db.curs.kids.push(school()));
+  // without its counter a new number has to be above all that are there, also those in what is damaged
+  if (lost.includes("next"))
+    for (const [, n] of Object.values(docs)
+      .join()
+      .matchAll(/"(?:id|no|k)":(\d+)/g))
+      db.next = Math.max(db.next, +n + 1);
+  const sheets = lost.filter((k) => k.startsWith("sheet:")).length,
+    problems = lost.filter((k) => k.startsWith("problem:")).length,
+    what = [
+      sheets && many(sheets, "sheet"),
+      problems && many(problems, "problem"),
+      lost.includes("curriculums") && "the curriculums",
+      lost.includes("groups") && "your groups",
+      lost.includes("drafts") && "what was being made",
+    ].filter(Boolean);
+  trouble.load = what.length
+    ? `Damaged and not shown: ${what.join(", ")}. Nothing of it was deleted, and everything else is here. If you have a backup, open it in Settings.`
+    : "";
+  if (!docs.curriculums || lost.includes("curriculums")) change(() => db.curs.kids.push(school()));
   // earlier, what was being made waited here until one saved it; now it belongs to the bank
   for (const [k, d] of Object.entries(drafts)) {
     const p = db.problems.get(Number(k)),

@@ -1,7 +1,7 @@
-import { useEffect, useLayoutEffect, useState } from "react";
+import { Component, useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import { DEFS } from "./look/art.js";
 import { later, lay, setZoom } from "./look/drawings.js";
-import { Go, Toast, type Page } from "./look/ui";
+import { Go, Head, Sq, Toast, type Page } from "./look/ui";
 import { FromFile } from "./pages/FromFile";
 import { ProblemsFromAi } from "./pages/ProblemsFromAi";
 import { Bank, Curriculums } from "./pages/Bank";
@@ -11,7 +11,7 @@ import { OneProblem } from "./pages/OneProblem";
 import { Progress } from "./pages/Progress";
 import { Settings } from "./pages/Settings";
 import { ProblemEditor, SheetPage } from "./sheet/SheetPage";
-import { trouble, useDb } from "./store";
+import { change, trouble, useDb } from "./store";
 
 /** Smaller windows show everything smaller, instead of cutting it off. */
 function fit() {
@@ -41,6 +41,32 @@ function Shown({ page }: { page: Page }) {
   return <Settings />;
 }
 
+/** A page that can't be drawn says so, and the way to every other page stays. */
+class Guard extends Component<{ page: Page; children: ReactNode }, { broken: boolean }> {
+  state = { broken: false };
+  static getDerivedStateFromError = () => ({ broken: true });
+  componentDidUpdate(was: { page: Page }) {
+    if (this.state.broken && was.page != this.props.page) this.setState({ broken: false });
+  }
+  render() {
+    if (!this.state.broken) return this.props.children;
+    return (
+      <>
+        <Head on="home" />
+        <main id="view">
+          <div className="pagep scrolls">
+            <div className="wrapk">
+              <div className="none" role="alert">
+                <b>This page can't be shown</b>Something on it is damaged. Nothing was deleted. The other pages still work.
+              </div>
+            </div>
+          </div>
+        </main>
+      </>
+    );
+  }
+}
+
 export function App({ first }: { first: Page }) {
   useDb();
   const [page, go] = useState<Page>(first);
@@ -63,9 +89,17 @@ export function App({ first }: { first: Page }) {
     <Go value={go}>
       <div dangerouslySetInnerHTML={{ __html: DEFS }} />
       <div id="root">
-        <Shown page={page} />
+        <Guard page={page}>
+          <Shown page={page} />
+        </Guard>
       </div>
       <Toast />
+      {trouble.load && !trouble.save && (
+        <div className="trouble" role="alert">
+          {trouble.load}
+          <Sq c="quiet" i="x" t="Close" onClick={() => change(() => (trouble.load = ""))} />
+        </div>
+      )}
       {trouble.save && (
         <div className="trouble" role="alert">
           Your last changes could not be saved: {trouble.save} The app keeps trying. Please don't close it.
