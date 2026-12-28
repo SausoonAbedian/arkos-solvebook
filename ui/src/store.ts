@@ -81,7 +81,12 @@ export function flush(): Promise<void> {
     }
   }));
 }
-beforeClosing(flush);
+/** The last save before the window closes: it fails loudly, so that the window can ask before work is lost. */
+export const saveToClose = () =>
+  flush().then(() => {
+    if (trouble.save) throw new Error(trouble.save);
+  });
+beforeClosing(saveToClose);
 
 const group = (n: string, kids: Group[] = []): Group => ({ k: newId(), n, l: [], kids });
 /** The curriculum that is there from the beginning. */

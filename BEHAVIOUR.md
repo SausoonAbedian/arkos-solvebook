@@ -1,0 +1,91 @@
+# What Arkos Solvebook should do
+
+Read each line. If it is not what you want, say so: your correction decides what is correct.
+
+"Tested" means an automatic test checks the logic. It does not mean the screen was clicked: there are no automatic screen tests. A test covers the examples in it, not every case.
+
+## Your work is safe
+
+| You expect | Status |
+|---|---|
+| Work is saved when you pause, and also if you never pause | Tested |
+| A save that fails leaves the earlier work as it was | Tested |
+| One visit to a problem makes one new version | Tested |
+| A new problem you emptied again disappears everywhere | Tested |
+| Work waiting to be saved in an older app version is brought in | Tested |
+| Opening a file adds its work and overwrites nothing | Tested |
+| Opening the same file twice adds it once, and it can be undone | Tested |
+| A backup brings back everything that was removed | Tested |
+| A file that is not yours from this app is refused and adds nothing | Tested |
+| A damaged work database gives a clear message and is not overwritten | Tested; the message was checked in the running app |
+| A failed save keeps your work and tries again | Tested |
+| Closing after a failed save asks you before anything is lost | Tested; the question was checked in the running app |
+| A full disk loses nothing already saved | **Not tested on a really full disk** |
+| One damaged sheet or problem inside a healthy database gives a clear message | **Not tested** (from the code, the screen would stay empty) |
+
+## Groups and progress
+
+| You expect | Status |
+|---|---|
+| Deleting your own group keeps its problems; deleting from a curriculum does not | Tested |
+| A group cannot go into itself, and moving it loses nothing | Tested |
+| A problem is in a group or in the group around it, not both | Tested |
+| Progress counts your best try | Tested |
+| Dates read as "Today", "Yesterday" or the full date | Tested |
+
+## Maths and checking
+
+| You expect | Status |
+|---|---|
+| Formulas are built with buttons; the cursor moves to the next empty place | Tested |
+| LaTeX goes in and out, and broken LaTeX does not crash | Tested |
+| Formulas are worked out in the right order; dividing by zero gives no result | Tested |
+| Plain calculations (3+5=8) are judged without an AI | Tested |
+| Offering a check never reveals whether you are right | Tested |
+| The calculator goes on from a result and counts in degrees | Tested |
+| Written arithmetic gives the full solution and finds a wrong digit | Tested |
+| 0.5 is accepted where the answer is 1/2 | **I found no test for this** |
+
+## Geometry and charts
+
+| You expect | Status |
+|---|---|
+| Lines stay straight and points joined, however you change a figure | Tested |
+| Typed lengths and angles stay, as do perpendiculars and parallels | Tested |
+| Crossing shapes make areas you can choose and shade | Tested |
+| Angles, marks, letters and measures stay true when things move | Tested |
+| Charts accept a comma or a minus sign as written, and skip what is no number | Tested |
+| Roots of a curve are found, and jumps are not counted as roots | Tested |
+| Each chart type looks right on screen | **Not tested** |
+
+## AI and keys
+
+The tests use a pretend AI, not a real one.
+
+| You expect | Status |
+|---|---|
+| The saved file holds no readable key; you see only its end | Tested with a stand-in lock |
+| Windows really encrypts the key | **Not tested** |
+| Each company gets only its own key | Tested |
+| A rejected or unknown key is not kept | Tested |
+| If one AI fails, the next takes over; one turned off is never asked | Tested |
+| A half or broken answer is never used | Tested |
+| An AI's hint does not give the solution away | **Not tested** |
+| An AI's judgement of your work is correct | **Cannot be tested with a pretend AI** |
+
+## Files in and out
+
+| You expect | Status |
+|---|---|
+| Text of a Word file is read; a broken one is refused | Tested |
+| A saved LaTeX sheet keeps figures, letters and marks | Tested |
+| That LaTeX file compiles | **Not tested** |
+| Printing and saving as other formats work | **Not tested** |
+
+## Screens
+
+| You expect | Status |
+|---|---|
+| Every button does what its name says | **Not tested** |
+| No page breaks in a narrow window or with very long text | **Not tested** |
+| Nothing shows an error while you use the app | **Not tested** |
