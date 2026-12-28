@@ -37,6 +37,8 @@ export type Item = {
   /** What is written at it by itself, and stays true when it changes: of a line "name", "len" and "slope", of a point "xy", of the mark of an angle "deg". */
   say?: string[];
 };
+/** What stays as it is, whatever else is moved: the length between two points, the angle between the first and the last point at the middle one, or a line through the last two points that stays perpendicular or parallel to the one through the first two. */
+export type Hold = { k: "len" | "ang" | "perp" | "parl"; at: number[]; v?: number };
 export type Inst = { id: number; k: string; x: number; y: number; r: number; open?: number };
 export type Fig = {
   w: number;
@@ -50,6 +52,8 @@ export type Fig = {
   o?: P;
   /** How large a square is on the paper, in centimeters. Everything in a figure is counted in squares, so no size changes with it. */
   u?: number;
+  /** The sizes and directions that stay as they are. */
+  hold?: Hold[];
 };
 export const newFig = (): Fig => ({ w: 24, h: 18, items: [], inst: [], next: 1 });
 

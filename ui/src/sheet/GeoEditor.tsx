@@ -39,6 +39,7 @@ import {
   aimed,
   angleAt,
   anglesBetween,
+  bisect,
   border,
   drag as dragTo,
   drop,
@@ -54,6 +55,7 @@ import {
   pointsOn,
   rimOf,
   sameArea,
+  through,
   tied,
   type Area,
   type Pick,
@@ -69,8 +71,10 @@ type Drag =
   | { k: "inst"; id: number; from: P; was: Inst }
   | { k: "turn"; id: number; from: number; was: Inst };
 const HOW: Record<string, string> = {
-  "c:perp": "Click the point the perpendicular goes through.",
-  "c:parl": "Click the point the parallel goes through.",
+  "c:mid": "Click a line: its midpoint is marked.",
+  "c:bis": "Click inside an angle: the line that halves it is drawn.",
+  "c:perp": "Click the point the perpendicular goes through. It stays perpendicular.",
+  "c:parl": "Click the point the parallel goes through. It stays parallel.",
   "c:tang": "Click a point on the circle or outside of it.",
   "t:refl": "Click the line that is the mirror.",
   "m:ruler": "Click a line to see how long it is.",
@@ -109,6 +113,7 @@ export function GeoEditor({
   squares,
   snaps,
   zoom,
+  stuck,
 }: {
   fig: Fig;
   edit: (f: (g: Fig) => void, live?: boolean | string) => boolean;
@@ -121,6 +126,8 @@ export function GeoEditor({
   snaps?: boolean;
   /** How large the figure is shown. */
   zoom: number;
+  /** Why the last change was not done: a size that stays was in its way. */
+  stuck?: string;
 } & GeoState) {
   const svg = useRef<SVGSVGElement>(null),
     drag = useRef<Drag | null>(null),
@@ -227,24 +234,31 @@ export function GeoEditor({
       if (line && sel.length) (edit((g) => place(g, sel, (q) => reflected(q, line), line)), setTool("sel"));
       return;
     }
+    // of a shape it is the side below the pointer, and of a line with points on it the section
+    const take = () =>
+      s && straight(s) && pick(s.t == "poly" || pointsOn(fig, s).length > 2 ? { sel: [s.id], part: partAt(fig, s, p) } : { sel: [s.id], part: [] });
+    if (tool == "c:mid") {
+      if (!s || !straight(s)) return;
+      const [a, b] = partAt(fig, s, p).map((i) => get(fig, i)!.p[0]);
+      edit((g) => void addPoint(g, mid(a, b)));
+      return setTool("sel");
+    }
+    if (tool == "c:bis") {
+      const k = angleAt(fig, p, 2 / u);
+      if (!k) return;
+      edit((g) => bisect(g, k));
+      return setTool("sel");
+    }
     if (tool == "c:perp" || tool == "c:parl") {
-      // from the line that is chosen, through the point that was clicked
-      const from = lineOf(fig, now);
-      if (from) {
-        const [a, b] = from,
-          d = dist(a, b) || 1,
-          far3 = 3 / u,
-          way: P = tool == "c:parl" ? [(b[0] - a[0]) / d, (b[1] - a[1]) / d] : [-(b[1] - a[1]) / d, (b[0] - a[0]) / d],
-          f = foot(snapped, a, b, false),
-          far: P = tool == "c:perp" && dist(f, snapped) > 0.2 ? f : [snapped[0] + way[0] * far3, snapped[1] + way[1] * far3],
-          start: P = tool == "c:perp" && dist(f, snapped) > 0.2 ? snapped : [snapped[0] - way[0] * far3, snapped[1] - way[1] * far3];
-        edit((g) => put(g, { t: "seg", p: [start, far] }));
-      }
+      // first the line, then the point it goes through; from the menu of a line the line is chosen already
+      if (!lineOf(fig, now)) return void take();
+      edit((g) => through(g, now, tool == "c:perp" ? "perp" : "parl", snapped));
       return setTool("sel");
     }
     if (tool == "c:tang") {
       const c = one && get(fig, one.id);
-      if (c?.t == "circ") edit((g) => tangents(c.p[0], dist(c.p[0], c.p[1]), snapped).forEach((t) => put(g, { t: "seg", p: t })));
+      if (c?.t != "circ") return void (s?.t == "circ" && pick({ sel: [s.id], part: [] }));
+      edit((g) => tangents(c.p[0], dist(c.p[0], c.p[1]), snapped).forEach((t) => put(g, { t: "seg", p: t })));
       return setTool("sel");
     }
     // an angle is measured between two lines that are clicked one after the other
@@ -752,16 +766,22 @@ export function GeoEditor({
           </div>
         )}
       </div>
-      <p className="drawhow">
-        {HOW[tool]
-          ? picks.length
-            ? "Now click the second one."
-            : HOW[tool]
-          : DRAWS.includes(tool)
-            ? "Click or drag on the paper. Alt turns snapping off."
-            : !fig.items.length
-              ? "Choose a shape at the left, then click here."
-              : "Click a point, line, shape or area. Right click: what it can do. Shift or a frame: several."}
+      <p className={`drawhow ${stuck ? "no" : ""}`} role={stuck ? "status" : undefined}>
+        {stuck
+          ? stuck
+          : (tool == "c:perp" || tool == "c:parl") && !lineOf(fig, now)
+            ? `Click the line it is ${tool == "c:perp" ? "perpendicular" : "parallel"} to.`
+            : tool == "c:tang" && one?.t != "circ"
+              ? "Click the circle."
+              : HOW[tool]
+                ? picks.length
+                  ? "Now click the second one."
+                  : HOW[tool]
+                : DRAWS.includes(tool)
+                  ? "Click or drag on the paper. Alt turns snapping off."
+                  : !fig.items.length
+                    ? "Choose a shape at the left, then click here."
+                    : "Click a point, line, shape or area. Right click: what it can do. Shift or a frame: several."}
       </p>
     </div>
   );

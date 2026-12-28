@@ -1044,6 +1044,32 @@ div:has(> .marks2) .end .ok {
   color: var(--dim);
   font-size: 14px;
 }
+.drawhow.no {
+  color: var(--red);
+}
+/* the lock beside a size that can stay */
+.val .lk {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-right: -4px;
+  border-radius: 6px;
+  color: var(--faint);
+}
+.val .lk .ico {
+  width: 15px;
+  height: 15px;
+}
+.val .lk[aria-pressed="true"] {
+  background: var(--blue);
+  color: #fff;
+}
+.gpan .gridf .grid3 {
+  border-top: 0;
+  padding-top: 0;
+}
 .gpan {
   gap: 12px;
   overflow: hidden;
