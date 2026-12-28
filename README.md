@@ -4,7 +4,7 @@ A notebook for learning and doing math on a Windows PC. Everything is made with 
 
 **The AI needs your own key,** which you put in under Settings. Without one, everything but the AI works. It is made for keys from Anthropic, OpenAI and Google, and for any AI that speaks like OpenAI's. Each check or hint is paid from your own account.
 
-This is an early version. There is no installer yet.
+This is an early version. There is no installer yet. What comes next is in the [roadmap](ROADMAP.md).
 
 | Folder | What's in it |
 | --- | --- |
