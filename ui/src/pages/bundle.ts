@@ -1,5 +1,5 @@
 import { inside, under, type Group, type Problem, type Sheet } from "../model";
-import { change, db, newId } from "../store";
+import { WHOLE, change, db, newId } from "../store";
 
 /** A sheet file and a backup are the same thing: sheets with the problems they use, and in a backup also all the rest. AI keys are never in it. */
 type Bundle = { app: "Arkos Solvebook"; v: 1; sheets: Sheet[]; problems: Problem[]; curs?: Group; groups?: Group };
@@ -37,7 +37,7 @@ export function bringIn(text: string): Arrived {
   try {
     b = JSON.parse(text);
     if (b.app != "Arkos Solvebook" || b.v != 1 || !Array.isArray(b.sheets) || !Array.isArray(b.problems)) throw 0;
-    if (b.sheets.some((s) => !Array.isArray(s.entries)) || b.problems.some((p) => !p.vers?.length)) throw 0;
+    if (!b.sheets.every(WHOLE.sheet) || !b.problems.every(WHOLE.problem) || [b.curs, b.groups].some((g) => g && !WHOLE.groups(g))) throw 0;
   } catch {
     throw new Error("This is not a file of Arkos Solvebook, or it is damaged.");
   }
@@ -59,9 +59,10 @@ export function bringIn(text: string): Arrived {
     const open = new Map(db.sheets.map((s) => [said.sheet(s), s.id]));
     for (const s of b.sheets) {
       const entries = s.entries
-          .filter((e) => e.no == null || nos.has(e.no))
-          .map((e) => ({ ...e, id: newId(), no: e.no == null ? null : nos.get(e.no)! })),
-        n = { ...s, id: newId(), entries },
+          // whose problem is not in the file is steps of one's own from now on, if anything is written there
+          .filter((e) => e.no == null || nos.has(e.no) || e.steps.length)
+          .map((e) => ({ ...e, id: newId(), no: nos.get(e.no!) ?? null, v: nos.has(e.no!) ? e.v : 0 })),
+        n = { ...s, id: newId(), entries, open: Math.max(0, Math.min(s.open, entries.length - 1)) },
         old = open.get(said.sheet(n));
       id = old ?? n.id;
       if (old != null) continue;

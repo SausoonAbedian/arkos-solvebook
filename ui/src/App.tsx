@@ -11,7 +11,7 @@ import { OneProblem } from "./pages/OneProblem";
 import { Progress } from "./pages/Progress";
 import { Settings } from "./pages/Settings";
 import { ProblemEditor, SheetPage } from "./sheet/SheetPage";
-import { change, trouble, useDb } from "./store";
+import { trouble, useDb } from "./store";
 
 /** Smaller windows show everything smaller, instead of cutting it off. */
 function fit() {
@@ -69,7 +69,9 @@ class Guard extends Component<{ page: Page; children: ReactNode }, { broken: boo
 
 export function App({ first }: { first: Page }) {
   useDb();
-  const [page, go] = useState<Page>(first);
+  const [page, go] = useState<Page>(first),
+    // not a change of the work: that would end the way back of the last one
+    [read, setRead] = useState(false);
   useEffect(() => {
     const resized = () => {
       fit();
@@ -94,10 +96,10 @@ export function App({ first }: { first: Page }) {
         </Guard>
       </div>
       <Toast />
-      {trouble.load && !trouble.save && (
+      {trouble.load && !read && !trouble.save && (
         <div className="trouble" role="alert">
           {trouble.load}
-          <Sq c="quiet" i="x" t="Close" onClick={() => change(() => (trouble.load = ""))} />
+          <Sq c="quiet" i="x" t="Close" onClick={() => setRead(true)} />
         </div>
       )}
       {trouble.save && (
