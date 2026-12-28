@@ -24,6 +24,7 @@ public partial class MainWindow : Window
     private CancellationTokenSource _asking = new();
     private string? _file;
     private bool _saved;
+    private bool _closing;
 
     public MainWindow(string folder, string? file)
     {
@@ -159,17 +160,22 @@ public partial class MainWindow : Window
         return dialog.ShowDialog(this) == true ? dialog.FileName : null;
     }
 
-    /// <summary>The screens first write what is not saved yet, then the window closes. If they don't answer, it closes after three seconds.</summary>
+    /// <summary>The screens first write what is not saved yet, then the window closes. If they don't confirm within three seconds, the person is asked, so that no work is lost silently.</summary>
     protected override async void OnClosing(CancelEventArgs e)
     {
         base.OnClosing(e);
         if (_saved || View.CoreWebView2 is null) return;
         e.Cancel = true;
+        if (_closing) return;
+        _closing = true;
         View.CoreWebView2.PostWebMessageAsJson("""{"id":0}""");
         await Task.Delay(3000);
-        if (_saved) return;
-        _saved = true;
-        Close();
+        if (!_saved && MessageBox.Show(this, "Your last changes may not be saved. Close anyway and lose them?", "Arkos Solvebook", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes)
+        {
+            _saved = true;
+            Close();
+        }
+        _closing = false;
     }
 
     private sealed record Message(int Id, string Name, JsonElement Args);
