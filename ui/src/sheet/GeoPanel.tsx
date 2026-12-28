@@ -261,7 +261,9 @@ export function GeoPanel({
     whole = at.sel.length == 1 ? get(fig, at.sel[0]) : undefined,
     n = (...l: (number | null)[]) => letters(fig, l),
     where = (i: number) => get(fig, i)!.p[0],
-    change = (f: (g: Fig) => void) => edit((g) => (f(g), fit(g)));
+    change = (f: (g: Fig) => void) => edit((g) => (f(g), fit(g))),
+    // who types a size works with sizes: it is not hidden again
+    typed = (f: (g: Fig) => void) => (setAsked(true), change(f));
   const [across, high] = span(fig);
   // the light in the figure goes with the name one pointed at
   useEffect(() => () => (setHint(null), setHow("")), [at, setHint]);
@@ -424,9 +426,9 @@ export function GeoPanel({
       turns = heldAt(fig, [a, b], true);
     values.push(
       field("Letters", <WordField label="Letters" v={n(a, b)} set={(t) => edit((g) => relabelAll(g, [a, b], t))} />),
-      field("Length", <NumberField label="Length" off={off} v={sized ? (bend?.v ?? dist(p, q)) : null} set={(v) => v > 0 && v < 100 && change((g) => (setLength(g, a, b, bend ? (dist(p, q) * v) / bend.v : v), !bend && hold(g, { k: "len", at: [a, b], v })))} />, "cm", false, !bend && lock([a, b], "len", dist(p, q), n(a, b))),
+      field("Length", <NumberField label="Length" off={off} v={sized ? (bend?.v ?? dist(p, q)) : null} set={(v) => v > 0 && v < 100 && typed((g) => (setLength(g, a, b, bend ? (dist(p, q) * v) / bend.v : v), !bend && hold(g, { k: "len", at: [a, b], v })))} />, "cm", false, !bend && lock([a, b], "len", dist(p, q), n(a, b))),
       !bend && field("Slope", <NumberField label="Slope" off={off} say={steep} v={sized ? m : null} set={(v) => Math.abs(v) <= 1000 && change((g) => setSlope(g, a, b, v))} />, sized && m == null ? "upright" : ""),
-      turns && shows("Stays", [[`${turns.k == "perp" ? "at 90°" : "parallel"} to ${n(turns.at[0], turns.at[1])}`, true, () => edit((g) => release(g, heldAt(g, [a, b], true)!))]]),
+      turns && shows("Stays", [[turns.k == "tang" ? `touching the circle around ${n(turns.at[0])}` : turns.k == "bis" ? `halving ∠${n(turns.at[0], turns.at[2], turns.at[1])}` : `${turns.k == "perp" ? "at 90°" : "parallel"} to ${n(turns.at[0], turns.at[1])}`, true, () => edit((g) => release(g, heldAt(g, [a, b], true)!))]]),
       field("Words", <WordField label="Words beside it" v={(s ? s.n : noteOf(fig, a, b)?.n) ?? ""} set={(t) => edit((g) => (s ? void (get(g, s.id)!.n = t.trim() || undefined) : note(g, a, b, t.trim())))} />, "", true),
     ); // prettier-ignore
   };
@@ -462,7 +464,7 @@ export function GeoPanel({
     ups = [side(a), side(b)].filter((x) => x != null);
     values = [
       sides(at),
-      field("Size", <NumberField label="Size" off={!turners(fig, part)} v={sized ? size : null} set={(x) => { const w = at.out ? 360 - x : x; if (w > 0 && w < 180) change((g) => (setAngle(g, part, w), hold(g, { k: "ang", at: part, v: w }))); }} />, "°", false, lock(part, "ang", inner, `∠${n(a, v, b)}`)),
+      field("Size", <NumberField label="Size" off={!turners(fig, part)} v={sized ? size : null} set={(x) => { const w = at.out ? 360 - x : x; if (w > 0 && w < 180) typed((g) => (setAngle(g, part, w), hold(g, { k: "ang", at: part, v: w }))); }} />, "°", false, lock(part, "ang", inner, `∠${n(a, v, b)}`)),
       mark && mark.t != "right" && field("Words", <WordField label="Words at it" v={mark.n ?? ""} set={(t) => edit((g) => void (get(g, mark.id)!.n = t.trim() || undefined))} />, "", true),
     ]; // prettier-ignore
     acts = [

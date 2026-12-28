@@ -68,6 +68,8 @@ import {
   heldAt,
   release,
   through,
+  tangentsFrom,
+  unsized,
   type Pick,
 } from "./parts";
 
@@ -710,4 +712,59 @@ test("a perpendicular and a parallel stay what they are when the line they belon
   expect(lean()).toBeLessThan(1e-5);
   // a figure without any of this is left as it is
   expect(newFig().hold).toBeUndefined();
+});
+test("a lock is named without its size for someone who has not asked to see sizes", () => {
+  expect(unsized("BC = 8 cm")).toBe("BC");
+  expect(unsized("∠ABC = 90°")).toBe("∠ABC");
+  expect(unsized("CD ⊥ AB")).toBe("CD ⊥ AB");
+});
+test("a parallel or a perpendicular through a point keeps going through it, and a bisector goes on halving its angle", () => {
+  const f = newFig();
+  work(f, (g) => add(g, "tri", [6, 6], [14, 14]));
+  const ab = (g: Fig): Pick => ({ sel: [g.items.find((s) => s.t == "poly")!.id], part: [by(g, "A"), by(g, "B")] }),
+    off = (n: string, m: string, o: string) => dist(at(f, n), foot(at(f, n), at(f, m), at(f, o), false)),
+    lean = (a: string, b: string, c: string, d: string) => {
+      const [p, q, r, s] = [a, b, c, d].map((n) => at(f, n));
+      return Math.abs((q[0] - p[0]) * (s[1] - r[1]) - (q[1] - p[1]) * (s[0] - r[0])) / dist(p, q) / dist(r, s);
+    };
+  // through the corner C, parallel to AB: its ends are D and E
+  work(f, (g) => through(g, ab(g), "parl", at(g, "C")));
+  work(f, (g) =>
+    bisect(
+      g,
+      corners(
+        g,
+        g.items.find((s) => s.t == "poly")!,
+      ).find((x) => x[1] == by(g, "B"))!,
+    ),
+  );
+  const halves = () => Math.abs(angle(at(f, "B"), at(f, "A"), at(f, "F")) - angle(at(f, "B"), at(f, "C"), at(f, "F")));
+  expect(halves()).toBeLessThan(1e-4);
+  for (const [n, to] of [
+    ["B", [16, 9]],
+    ["C", [3, 12]],
+    ["A", [9, 3]],
+  ] as [string, P][]) {
+    work(f, (g) => drag(g, by(g, n), to));
+    near(at(f, n), to);
+    expect(lean("A", "B", "D", "E")).toBeLessThan(1e-6);
+    expect(off("C", "D", "E")).toBeLessThan(1e-6);
+    expect(halves()).toBeLessThan(1e-4);
+  }
+});
+test("tangents from a point stay tangents when the point is moved, and it can't go into the circle", () => {
+  const f = newFig();
+  let c = 0;
+  work(f, (g) => (c = add(g, "circ", [10, 10], [13, 10])));
+  work(f, (g) => tangentsFrom(g, c, [18, 10]));
+  const circle = () => get(f, c)!,
+    touch = () => f.items.filter((s) => s.t == "pt" && s.on?.[0] == c),
+    out = () => f.items.find((s) => s.t == "pt" && !s.on && s.id != circle().at![0])!,
+    right = () => touch().map((t) => +angle(t.p[0], circle().p[0], out().p[0]).toFixed(4));
+  expect(right()).toEqual([90, 90]);
+  work(f, (g) => drag(g, out().id, [16, 16]));
+  near(out().p[0], [16, 16]);
+  expect(right()).toEqual([90, 90]);
+  expect(work(f, (g) => drag(g, out().id, [10.5, 10]))).toMatch(/touches the circle/);
+  near(out().p[0], [16, 16]);
 });

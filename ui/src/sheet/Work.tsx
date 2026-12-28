@@ -12,7 +12,7 @@ import { Dock, type Bench } from "./Dock";
 import { GeoEditor, type GeoMenu } from "./GeoEditor";
 import { GeoPanel } from "./GeoPanel";
 import { center, enlarged, turn, type Fig, type Inst, type P } from "./geo";
-import { NONE, aimed, erase, fit, markOf, place as placeShapes, ready, still, work, type Pick } from "./parts";
+import { NONE, aimed, erase, fit, markOf, place as placeShapes, ready, still, unsized, work, type Pick } from "./parts";
 import { Beside, KINDS, StepBox, newBody } from "./Steps";
 import { filled } from "./check";
 import { Aids } from "./Aids";
@@ -90,7 +90,7 @@ export function useWork({
     if (!fig) return false;
     const g = structuredClone(fig),
       no = work(g, f);
-    setStuck(no ? `${no} stays as it is, so this can't be done. Open its lock to change it.` : "");
+    setStuck(no ? `${maker ? no : unsized(no)} stays as it is, so this can't be done. Open its lock to change it.` : "");
     // a figure from before that gets its points is not changed by that alone
     return JSON.stringify(g) != JSON.stringify(fig) && change((x) => x.k == "geo" && (x.fig = g), live);
   };
