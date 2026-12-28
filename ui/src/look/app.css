@@ -1043,6 +1043,12 @@ div:has(> .marks2) .end .ok {
 .solving .ai .aib .ico[data-i="a-check"] {
   color: var(--green) !important;
 }
+.solving .ai .aib .ico:is([data-i="a-where"], [data-i="a-key"]) {
+  color: #0a7172 !important;
+}
+.solving .ai .aib .ico[data-i="a-other"] {
+  color: var(--orange) !important;
+}
 .solving .ai .aib .ico[data-i="a-hint"] {
   color: #c98a00 !important;
 }
