@@ -59,9 +59,9 @@ const KEYS: Record<string, [Key[], number, string?][]> = {
   ], 3]],
   greek: [[S(..."αβγδεζηθικλμνξπρστφχψω"), 5], [S(..."ΓΔΘΛΞΠΣΦΨΩ"), 5, "Capitals"]],
 }; // prettier-ignore
-const NAMES: Record<string, string> = { nums: "Numbers", struct: "Structures", rel: "Relations", abc: "Letters", trig: "Trig", calc: "Calculus", greek: "Greek", matrix: "Matrices", shapes: "Shapes", graphs: "Graphs", stats: "Statistics", helps: "Pictures", aids: "Aids", case: "Instruments" }; // prettier-ignore
+const NAMES: Record<string, string> = { nums: "Numbers", struct: "Structures", rel: "Relations", abc: "Letters", trig: "Trig", calc: "Calculus", greek: "Greek", matrix: "Matrices", shapes: "Shapes", construct: "Construct", graphs: "Graphs", stats: "Statistics", helps: "Pictures", aids: "Aids", case: "Instruments" }; // prettier-ignore
 const GROUPS = {
-  geo: ["shapes"],
+  geo: ["shapes", "construct"],
   alg: ["nums", "struct", "rel", "abc", "trig", "calc", "greek", "matrix"],
   chart: ["graphs", "stats"],
 };
@@ -69,6 +69,7 @@ type Tool = [string, string, string];
 const T = (l: string): Tool[] => l.split("|").map((x) => x.split(",") as Tool);
 const TOOLS: Record<string, Tool[]> = {
   shapes: T("pt,pt,Point|seg,seg,Line|circ,circ,Circle|rect,rect,Rectangle|tri,tri,Triangle|poly,poly,Polygon|reg,reg,Regular polygon|para,para,Parallelo­gram|trap,trap,Trapezoid|ell,ell,Ellipse|arc,arc,Arc|sect,sect,Sector|vec,vec,Vector|ang,ang,Angle|lab,lab,Label"),
+  construct: T("c:mid,mid,Midpoint|c:perp,perp,Perpen­dicular|c:parl,parl,Parallel|c:bis,bis,Bisector|c:tang,tang,Tangent"),
   graphs: T("fx,fx,From an equation|line,tab,From a value table|pts,pts,Points by hand|roots,roots,Roots|cross,cross,Crossings|shade,under,Shaded area|nline,nline,Number line"),
   stats: T("bars,bars,Bar chart|hist,hist,Histogram|pie,pie,Pie chart|box,box,Box plot|scat,scat,Scatter plot"),
   helps: T("blocks,blocks,Blocks|jumps,jumps,Number line|dots,dots,Groups and rows of dots|place,place,Place value names"),

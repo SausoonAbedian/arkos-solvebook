@@ -17,6 +17,7 @@ import {
   moved,
   nextLetter,
   same,
+  show,
   shape as drawn,
   straight,
   sweep,
@@ -24,6 +25,7 @@ import {
   turn,
   crossing,
   type Fig,
+  type Hold,
   type Item,
   type P,
 } from "./geo";
@@ -195,8 +197,8 @@ function apartMarks(f: Fig, s: Item, side = 0) {
   if (s.t != "poly") for (const k of ["tick", "arrow", "n", "say"] as const) delete s[k];
 }
 
-/** After every change: what follows from other points finds its place, and crossings come and go. */
-export function settle(f: Fig) {
+/** What follows from other points finds its place. Returns the crossings that are no longer there. */
+function follow(f: Fig) {
   const by = new Map(f.items.map((s) => [s.id, s]));
   const lost = new Set<Item>();
   for (const q of f.items) {
@@ -228,6 +230,11 @@ export function settle(f: Fig) {
       } else s.at.forEach((i, k) => (again = go(s, k, by.get(i!)!.p[0]) || again));
     }
   }
+  return lost;
+}
+/** After every change: what follows from other points finds its place, and crossings come and go. */
+export function settle(f: Fig) {
+  const lost = follow(f);
   for (const s of f.items) {
     if (s.t != "ang" || !s.bare) continue;
     const w = sweep(s.p[0], s.p[1], s.p[2]);
@@ -282,11 +289,23 @@ export function ready(f: Fig): Fig {
   return f;
 }
 /** One change of a figure, and all that follows from it. */
-export function work(f: Fig, change: (f: Fig) => void) {
-  const right = new Map(f.items.filter((s) => s.t == "right").map((s) => [s.id, turnOf(s)]));
+export function work(f: Fig, change: (f: Fig) => void): string | undefined {
+  const right = new Map(f.items.filter((s) => s.t == "right").map((s) => [s.id, turnOf(s)])),
+    was = structuredClone(f);
+  pins = new Set();
   change(f);
   link(f, true);
   settle(f);
+  const put = pins;
+  pins = null;
+  if (f.hold) {
+    const no = keep(f, put, was.hold ?? []);
+    // what can't be without breaking a size that stays is not done at all
+    if (no) {
+      for (const k of Object.keys(f)) delete f[k as keyof Fig];
+      return (Object.assign(f, was), no);
+    }
+  }
   // what is no right angle any more is not marked as one
   for (const s of f.items)
     if (s.t == "right" && right.has(s.id) && Math.abs(turnOf(s) - right.get(s.id)!) > 1e-6 && Math.abs(turnOf(s) - 90) > 0.01) {
@@ -295,6 +314,147 @@ export function work(f: Fig, change: (f: Fig) => void) {
     }
 }
 const turnOf = (s: Item) => angle(s.p[0], s.p[1], s.p[2]);
+
+/* ----- sizes and directions that stay ----- */
+/** The points that the change itself has put somewhere: they stay there, and the others give way. */
+let pins: Set<number> | null = null;
+const pin = (...ids: number[]) => ids.forEach((i) => pins?.add(i));
+/** The lock on a length (two points) or an angle (three), or with dir the one that keeps the line between two points perpendicular or parallel. */
+export const heldAt = (f: Fig, at: number[], dir = false) =>
+  f.hold?.find((h) =>
+    dir
+      ? (h.k == "perp" || h.k == "parl") && at.every((i) => h.at.slice(2).includes(i))
+      : at.length == 2
+        ? h.k == "len" && at.every((i) => h.at.includes(i))
+        : h.k == "ang" && h.at[1] == at[1] && [at[0], at[2]].every((i) => i == h.at[0] || i == h.at[2]),
+  );
+export function release(f: Fig, h: Hold) {
+  f.hold = f.hold?.filter((x) => x != h);
+  if (!f.hold?.length) delete f.hold;
+}
+/** From now on it stays as it is. Of an angle the inner one is meant. */
+export function hold(f: Fig, h: Hold) {
+  const old = heldAt(f, h.k == "len" || h.k == "ang" ? h.at : h.at.slice(2), h.k != "len" && h.k != "ang");
+  if (old) release(f, old);
+  f.hold = [...(f.hold ?? []), h];
+}
+export const holdName = (f: Fig, h: Hold) =>
+  h.k == "len"
+    ? `${letters(f, h.at)} = ${show(h.v!)} cm`
+    : h.k == "ang"
+      ? `∠${letters(f, h.at)} = ${show(h.v!)}°`
+      : `${letters(f, h.at.slice(2))} ${h.k == "perp" ? "⊥" : "∥"} ${letters(f, h.at.slice(0, 2))}`;
+/** The points that turn with one side of an angle: its end, or both ends of a line that goes on beyond the point. */
+const arm = (f: Fig, v: number, i: number) => {
+  const l = lineWith(f, v, i);
+  return l && !l.e.includes(v) ? l.e : [i];
+};
+/** Brings everything to where the sizes that stay are right again. The points in put stay where they are. Returns the name of a lock that can't be kept, and then nothing is right. */
+function keep(f: Fig, put: Set<number>, before: Hold[]): string | undefined {
+  // a lock goes with the line it was on
+  const there = (a: number, b: number) => !!get(f, a) && !!get(f, b) && !!lineWith(f, a, b);
+  f.hold = f.hold!.filter((h) => (h.k == "len" ? there(h.at[0], h.at[1]) : h.k == "ang" ? there(h.at[1], h.at[0]) && there(h.at[1], h.at[2]) : there(h.at[0], h.at[1]) && there(h.at[2], h.at[3]))); // prettier-ignore
+  if (!f.hold.length) return void delete f.hold;
+  const can = (i: number) => free(f, i) && !put.has(i),
+    to = (i: number, p: P) => void (get(f, i)!.p = [p]),
+    around = (p: P, o: P, rad: number): P => [o[0] + (p[0] - o[0]) * Math.cos(rad) - (p[1] - o[1]) * Math.sin(rad), o[1] + (p[0] - o[0]) * Math.sin(rad) + (p[1] - o[1]) * Math.cos(rad)]; // prettier-ignore
+  let moved = false;
+  /** One step towards a lock. Returns how far off it was, as a length. */
+  const steps = f.hold.map((h) => {
+    if (h.k == "len")
+      return () => {
+        const [a, b] = h.at,
+          [p, q] = [spot(f, a), spot(f, b)],
+          d = dist(p, q) || 1e-9,
+          off = d - h.v!,
+          [wa, wb] = [+can(a), +can(b)];
+        if (Math.abs(off) < 1e-10 || !(wa + wb)) return Math.abs(off);
+        const k = off / d / (wa + wb);
+        if (wa) to(a, [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k]);
+        if (wb) to(b, [q[0] - (q[0] - p[0]) * k, q[1] - (q[1] - p[1]) * k]);
+        return Math.abs(off);
+      };
+    if (h.k == "ang") {
+      const [a, v, b] = h.at,
+        arms = [arm(f, v, a), arm(f, v, b)],
+        w = arms.map((l) => +l.every(can));
+      return () => {
+        const o = spot(f, v),
+          s = sweep(o, spot(f, a), spot(f, b)),
+          by = (s <= 180 ? h.v! : 360 - h.v!) - s,
+          off = ((Math.abs(by) * Math.PI) / 180) * Math.min(dist(o, spot(f, a)), dist(o, spot(f, b)));
+        if (off < 1e-10 || !(w[0] + w[1])) return off;
+        arms.forEach((l, n) => w[n] && l.forEach((i) => to(i, turn(spot(f, i), o, ((n ? by : -by) * w[n]) / (w[0] + w[1])))));
+        return off;
+      };
+    }
+    const [a, b, c, d] = h.at,
+      on = lineWith(f, a, b)!.s.id,
+      // the foot of a perpendicular slides on the line it stands on
+      slider = h.k == "perp" ? [c, d].find((i) => get(f, i)!.on?.[0] == on) : undefined;
+    return () => {
+      const [A, B, C, D] = [a, b, c, d].map((i) => spot(f, i)),
+        l = dist(A, B) || 1e-9,
+        u: P = [(B[0] - A[0]) / l, (B[1] - A[1]) / l],
+        way: P = h.k == "perp" ? [-u[1], u[0]] : u,
+        w: P = [D[0] - C[0], D[1] - C[1]],
+        dot = w[0] * way[0] + w[1] * way[1],
+        t: P = dot < 0 ? [-way[0], -way[1]] : way,
+        cross = w[0] * t[1] - w[1] * t[0],
+        off = Math.abs(cross);
+      if (off < 1e-10) return off;
+      if (slider != null) {
+        const q = get(f, slider)!;
+        q.on = [on, along(get(f, on)!, foot(slider == c ? D : C, A, B, false))];
+        return off;
+      }
+      const rad = Math.atan2(cross, Math.abs(dot)),
+        [wc, wd] = [can(c), can(d)],
+        o: P = wc && wd ? [(C[0] + D[0]) / 2, (C[1] + D[1]) / 2] : wc ? D : C;
+      if (wc) to(c, around(C, o, rad));
+      if (wd) to(d, around(D, o, rad));
+      return off;
+    };
+  });
+  // shortcut: every lock is put right in turn, at most 400 times; many locks that pull against each other would need a real solver
+  let off: number[] = [];
+  for (let n = 0; n < 400; n++) {
+    off = steps.map((s) => s());
+    if (Math.max(...off) < 1e-10) break;
+    moved = true;
+    follow(f);
+  }
+  off = steps.map((s) => s());
+  if (Math.max(...off) > 1e-6) {
+    // of those that were there before, the one that is off the most; what was just typed is never in its own way
+    const old = (h: Hold) => before.some((x) => JSON.stringify(x) == JSON.stringify(h)),
+      worst = (l: number[]) => l.reduce((m, i) => (m < 0 || off[i] > off[m] ? i : m), -1),
+      all = f.hold.map((_, i) => i),
+      i = worst(all.filter((i) => old(f.hold![i]) && off[i] > 1e-6));
+    return holdName(f, f.hold[i < 0 ? worst(all) : i]);
+  }
+  if (moved) (settle(f), fit(f));
+}
+/** A line through a place that is perpendicular or parallel to the chosen line, and stays so. From a place beside the line a perpendicular goes to the line. */
+export function through(f: Fig, k: Pick, how: "perp" | "parl", p: P) {
+  const s = !k.part.length && k.sel.length == 1 && get(f, k.sel[0]),
+    e = k.part.length == 2 ? k.part : s && straight(s) && s.t != "poly" ? ends(s) : null;
+  if (!e) return;
+  const [a, b] = e.map((i) => spot(f, i)),
+    d = dist(a, b) || 1,
+    far = 3 / (f.u ?? 1),
+    way: P = how == "parl" ? [(b[0] - a[0]) / d, (b[1] - a[1]) / d] : [-(b[1] - a[1]) / d, (b[0] - a[0]) / d],
+    ft = foot(p, a, b, false),
+    down = how == "perp" && dist(ft, p) > 0.2,
+    l: P[] = down ? [p, ft] : [[p[0] - way[0] * far, p[1] - way[1] * far], [p[0] + way[0] * far, p[1] + way[1] * far]], // prettier-ignore
+    at = l.map((q) => {
+      const old = pointAt(f, q) ?? put(f, { t: "pt", p: [q], n: nextLetter(f), auto: true });
+      return old.id;
+    });
+  put(f, { t: "seg", at, p: l });
+  for (const i of at) settleOn(f, get(f, i)!);
+  hold(f, { k: how, at: [...e, ...at] });
+}
 /** Everything has its place on the paper: what would lie outside takes the whole figure along. */
 export function fit(f: Fig) {
   const all = f.items.flatMap(extent),
@@ -466,6 +626,7 @@ export const free = (f: Fig, id: number) => !get(f, id)!.on && !get(f, id)!.x;
 /** Puts a point somewhere else. One that lies on a line slides along it, and a rectangle stays one. */
 export function drag(f: Fig, id: number, to: P, loose = false) {
   const q = get(f, id)!;
+  pin(id);
   if (loose && q.on) delete q.on;
   if (q.x) return;
   if (q.on) return void (q.on = [q.on[0], along(get(f, q.on[0])!, to)]);
@@ -495,6 +656,7 @@ export function place(f: Fig, ids: number[], to: (p: P) => P, line?: [P, P]) {
     if (by.length && by.every((i) => ids.includes(i))) continue;
     delete q.on;
     delete q.x;
+    pin(q.id);
     q.p = [to(q.p[0])];
   }
   for (const s of own) {
@@ -521,6 +683,7 @@ export const canJoin = (f: Fig, a: number, b: number) =>
 /** One point goes to another and is that one from now on; its letter goes. */
 function join(f: Fig, a: number, b: number) {
   for (const s of holders(f, a)) s.at = s.at!.map((i) => (i == a ? b : i));
+  if (f.hold) f.hold = f.hold.map((h) => ({ ...h, at: h.at.map((i) => (i == a ? b : i)) })).filter((h) => new Set(h.at).size == h.at.length);
   const p = spot(f, b);
   for (const s of f.items) if (s.at?.includes(b) && ROUND.includes(s.t)) s.p = [p, ...moved(s, [p[0] - s.p[0][0], p[1] - s.p[0][1]]).slice(1)];
   const q = get(f, b)!;
@@ -718,6 +881,8 @@ export function setLength(f: Fig, a: number, b: number, l: number) {
   if (!m) return;
   const [p, q] = m.map((i) => spot(f, i)),
     k = l / (dist(p, q) || 1);
+  // the line stays where it is at its other end
+  pin(m[0]);
   drag(f, m[1], [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k]);
 }
 export function setSlope(f: Fig, a: number, b: number, v: number) {
@@ -725,6 +890,7 @@ export function setSlope(f: Fig, a: number, b: number, v: number) {
   if (!m) return;
   const [p, q] = m.map((i) => spot(f, i)),
     w = ((q[0] < p[0] ? -1 : 1) * dist(p, q)) / Math.hypot(1, v);
+  pin(...m);
   get(f, m[1])!.p = [[p[0] + w, p[1] - w * v]];
 }
 /** The points that turn when an angle changes: those of its second side, or if they can't, of its first. */
@@ -747,6 +913,7 @@ export function setAngle(f: Fig, part: Part, deg: number) {
     [a, v, b] = part.map((i) => spot(f, i));
   if (!t) return;
   const by = deg - angle(v, a, b);
+  pin(part[1], ...t.ids);
   for (const i of t.ids) get(f, i)!.p = [turn(spot(f, i), v, t.back ? -by : by)];
 }
 /** The straight line that is chosen, as the two places it runs between: a line, a side or a section. */

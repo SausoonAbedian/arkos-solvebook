@@ -1,5 +1,7 @@
 import { expect, test } from "vitest";
 import { soFar } from "./ask";
+import { newFig } from "./sheet/geo";
+import { add, addPoint, anglesAt, hold, markAngle, note, setMarks, setSaysBetween, work } from "./sheet/parts";
 import { describe, heard, readProblems, situation } from "./words";
 
 test("an AI can mark an angle, name the corners and draw a vector", () => {
@@ -70,4 +72,28 @@ test("what is still being written never breaks the page, and nothing half is sho
 test("a step without its words is left out", () => {
   const bad = { name: "D", level: 1, end: "", steps: [{ kind: "text" }, { kind: "figure", body: "", shapes: [{ type: "line", name: "" }] }] };
   expect(readProblems({ say: "", problems: [bad as never] }, [], false)).toEqual([]);
+});
+test("a figure is told with its letters, what lies on what, and the sizes that are marked in it", () => {
+  const f = newFig(),
+    id = (n: string) => f.items.find((s) => s.t == "pt" && s.n == n)!.id;
+  work(f, (g) => add(g, "seg", [2, 8], [8, 8]));
+  work(f, (g) => add(g, "seg", [2, 8], [2, 2]));
+  work(f, (g) => addPoint(g, [5, 8]));
+  work(f, (g) => {
+    setSaysBetween(g, [id("A"), id("B")], "len", true);
+    markAngle(g, anglesAt(g, id("A"))[0], false, "right");
+    for (const n of ["B", "C"]) setMarks(g, [id("A"), id(n)], "tick", 1);
+    // a size that only stays is not a given one
+    hold(g, { k: "len", at: [id("A"), id("C")], v: 6 });
+  });
+  const t = describe({ id: 1, k: "geo", fig: f });
+  expect(t).toContain("line AB from (2, 8) to (8, 8)");
+  expect(t).toContain("D lies on line AB");
+  expect(t).toMatch(/Marked in it: .*AB = 6 cm/);
+  expect(t).toMatch(/∠(BAC|CAB) = 90°/);
+  expect(t).toMatch(/A[BC] = A[BC] \(marked as equal\)/);
+  expect(t).not.toContain("AC = 6 cm");
+  // words that are written beside a line are told as words, whatever the drawing measures
+  work(f, (g) => note(g, id("A"), id("C"), "7 cm"));
+  expect(describe({ id: 1, k: "geo", fig: f })).toContain('"7 cm" is written beside AC');
 });

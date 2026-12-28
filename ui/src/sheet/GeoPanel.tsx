@@ -29,6 +29,8 @@ import {
   fit,
   free,
   get,
+  heldAt,
+  hold,
   joined,
   kindOf,
   letters,
@@ -50,6 +52,7 @@ import {
   pointsOn,
   relabel,
   relabelAll,
+  release,
   sameArea,
   separate,
   setAngle,
@@ -284,15 +287,32 @@ export function GeoPanel({
         <div>{l.map((x) => name(x.k, x.n, x.n + x.k.sel + "." + x.k.part + x.k.out + (x.k.area ? x.k.area.at + "/" + x.k.area.arc : "")))}</div>
       </div>
     ); // prettier-ignore
-  const field = (t: string, h: ReactNode, unit = "", wide = false) => (
+  const field = (t: string, h: ReactNode, unit = "", wide = false, more?: ReactNode) => (
     <label className={`val ${wide ? "wide" : ""}`} key={t + ids + part}>
       <span>{t}</span>
       <span className="field">
         {h}
         {unit && <i>{unit}</i>}
+        {more}
       </span>
     </label>
   );
+  /** The lock beside a size: closed, the size stays whatever else is moved. */
+  const lock = (at: number[], k: "len" | "ang", v: number, what: string) => {
+    const on = heldAt(fig, at);
+    return (
+      <button
+        type="button"
+        className="lk"
+        aria-pressed={!!on}
+        title={on ? `${what} stays as it is. Click to let it change` : `Keep ${what} as it is`}
+        aria-label={on ? `${what} stays as it is. Click to let it change` : `Keep ${what} as it is`}
+        onClick={(e) => (e.preventDefault(), edit((g) => (on ? release(g, heldAt(g, at)!) : hold(g, { k, at, v }))))}
+      >
+        <Icon k={on ? "lock" : "lock-open"} />
+      </button>
+    );
+  };
   const only = (t: string, v: string) => (
     <div className="val" key={t}>
       <span>{t}</span>
@@ -399,11 +419,14 @@ export function GeoPanel({
     const off = !mover(fig, a, b),
       [p, q] = [where(a), where(b)],
       m = slope(p, q),
-      bend = s?.bend ? sizes(s)[0] : null;
+      bend = s?.bend ? sizes(s)[0] : null,
+      // a perpendicular or a parallel that was constructed stays one
+      turns = heldAt(fig, [a, b], true);
     values.push(
       field("Letters", <WordField label="Letters" v={n(a, b)} set={(t) => edit((g) => relabelAll(g, [a, b], t))} />),
-      field("Length", <NumberField label="Length" off={off} v={sized ? (bend?.v ?? dist(p, q)) : null} set={(v) => v > 0 && v < 100 && change((g) => setLength(g, a, b, bend ? (dist(p, q) * v) / bend.v : v))} />, "cm"),
+      field("Length", <NumberField label="Length" off={off} v={sized ? (bend?.v ?? dist(p, q)) : null} set={(v) => v > 0 && v < 100 && change((g) => (setLength(g, a, b, bend ? (dist(p, q) * v) / bend.v : v), !bend && hold(g, { k: "len", at: [a, b], v })))} />, "cm", false, !bend && lock([a, b], "len", dist(p, q), n(a, b))),
       !bend && field("Slope", <NumberField label="Slope" off={off} say={steep} v={sized ? m : null} set={(v) => Math.abs(v) <= 1000 && change((g) => setSlope(g, a, b, v))} />, sized && m == null ? "upright" : ""),
+      turns && shows("Stays", [[`${turns.k == "perp" ? "at 90°" : "parallel"} to ${n(turns.at[0], turns.at[1])}`, true, () => edit((g) => release(g, heldAt(g, [a, b], true)!))]]),
       field("Words", <WordField label="Words beside it" v={(s ? s.n : noteOf(fig, a, b)?.n) ?? ""} set={(t) => edit((g) => (s ? void (get(g, s.id)!.n = t.trim() || undefined) : note(g, a, b, t.trim())))} />, "", true),
     ); // prettier-ignore
   };
@@ -439,7 +462,7 @@ export function GeoPanel({
     ups = [side(a), side(b)].filter((x) => x != null);
     values = [
       sides(at),
-      field("Size", <NumberField label="Size" off={!turners(fig, part)} v={sized ? size : null} set={(x) => { const w = at.out ? 360 - x : x; if (w > 0 && w < 180) change((g) => setAngle(g, part, w)); }} />, "°"),
+      field("Size", <NumberField label="Size" off={!turners(fig, part)} v={sized ? size : null} set={(x) => { const w = at.out ? 360 - x : x; if (w > 0 && w < 180) change((g) => (setAngle(g, part, w), hold(g, { k: "ang", at: part, v: w }))); }} />, "°", false, lock(part, "ang", inner, `∠${n(a, v, b)}`)),
       mark && mark.t != "right" && field("Words", <WordField label="Words at it" v={mark.n ?? ""} set={(t) => edit((g) => void (get(g, mark.id)!.n = t.trim() || undefined))} />, "", true),
     ]; // prettier-ignore
     acts = [
@@ -730,42 +753,48 @@ export function GeoPanel({
             )}
           {!wipe && bins.length > 0 && <div className="does">{bins.map(btn)}</div>}
         </div>
-        <div className="grid3">
-          <h6>Grid</h6>
-          {(
-            [
-              ["Squares", squares, () => setSquares(!squares)],
-              ["Snap to the grid", fig.snap ?? squares, () => edit((g) => void (g.snap = !(fig.snap ?? squares)))],
-              ["Numbers for x and y", !!fig.o, () => edit((g) => numbers(g, !fig.o))],
-            ] as [string, boolean, () => void][]
-          ).map(([t, on, f]) => (
-            <label key={t}>
-              <input type="checkbox" checked={on} onChange={f} />
-              {t}
-            </label>
-          ))}
-          {field("Squares across", <NumberField v={across} label="How many squares across" set={(v) => edit((g) => setSpan(g, [v, high]))} />)}
-          {field("Squares up", <NumberField v={high} label="How many squares up" set={(v) => edit((g) => setSpan(g, [across, v]))} />)}
-          {field(
-            "Size of a square",
-            <NumberField
-              v={fig.u ?? 1}
-              say={(v) => String(v)}
-              label={`Size of a square in centimeters, from ${SQUARE[0]} to ${SQUARE[1]}`}
-              set={(v) => edit((g) => squareSize(g, v))}
-            />,
-            "cm",
-          )}
-          {field(
-            "Zoom",
-            <NumberField
-              v={Math.round(zoom * 100)}
-              label="Zoom in percent, from 50 to 200"
-              set={(v) => setZoom(Math.min(2, Math.max(0.5, Math.round(v) / 100)))}
-            />,
-            "%",
-          )}
-        </div>
+        <details className="what can gridf">
+          <summary>
+            <Icon k="sq" />
+            Grid
+            <Icon k="chevron-down" />
+          </summary>
+          <div className="grid3">
+            {(
+              [
+                ["Squares", squares, () => setSquares(!squares)],
+                ["Snap to the grid", fig.snap ?? squares, () => edit((g) => void (g.snap = !(fig.snap ?? squares)))],
+                ["Numbers for x and y", !!fig.o, () => edit((g) => numbers(g, !fig.o))],
+              ] as [string, boolean, () => void][]
+            ).map(([t, on, f]) => (
+              <label key={t}>
+                <input type="checkbox" checked={on} onChange={f} />
+                {t}
+              </label>
+            ))}
+            {field("Squares across", <NumberField v={across} label="How many squares across" set={(v) => edit((g) => setSpan(g, [v, high]))} />)}
+            {field("Squares up", <NumberField v={high} label="How many squares up" set={(v) => edit((g) => setSpan(g, [across, v]))} />)}
+            {field(
+              "Size of a square",
+              <NumberField
+                v={fig.u ?? 1}
+                say={(v) => String(v)}
+                label={`Size of a square in centimeters, from ${SQUARE[0]} to ${SQUARE[1]}`}
+                set={(v) => edit((g) => squareSize(g, v))}
+              />,
+              "cm",
+            )}
+            {field(
+              "Zoom",
+              <NumberField
+                v={Math.round(zoom * 100)}
+                label="Zoom in percent, from 50 to 200"
+                set={(v) => setZoom(Math.min(2, Math.max(0.5, Math.round(v) / 100)))}
+              />,
+              "%",
+            )}
+          </div>
+        </details>
       </div>
       {menu &&
         createPortal(

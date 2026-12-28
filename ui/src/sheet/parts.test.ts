@@ -64,6 +64,11 @@ import {
   still,
   type Area,
   work,
+  hold,
+  heldAt,
+  release,
+  through,
+  type Pick,
 } from "./parts";
 
 const line = (f: Fig, a: P, b: P) => {
@@ -648,4 +653,61 @@ test("thousands of random changes keep lines straight and points joined", () => 
     const once = JSON.stringify(f);
     expect(JSON.stringify(ready(f))).toBe(once);
   }
+});
+
+test("typed sizes stay: three sides make the triangle, and a fourth size that can't fit moves nothing", () => {
+  const f = newFig();
+  work(f, (g) => add(g, "tri", [6, 6], [14, 14]));
+  for (const [s, l] of [["AB", 3], ["BC", 4], ["CA", 5]] as const) work(f, (g) => (setLength(g, by(g, s[0]), by(g, s[1]), l), hold(g, { k: "len", at: [by(g, s[0]), by(g, s[1])], v: l }))); // prettier-ignore
+  const len = (s: string) => dist(at(f, s[0]), at(f, s[1]));
+  expect([len("AB"), len("BC"), len("CA")].map((v) => +v.toFixed(5))).toEqual([3, 4, 5]);
+  // a point that is pulled takes the others along: the sides stay as long as they are
+  work(f, (g) => drag(g, by(g, "A"), [9, 9]));
+  near(at(f, "A"), [9, 9]);
+  expect([len("AB"), len("BC"), len("CA")].map((v) => +v.toFixed(5))).toEqual([3, 4, 5]);
+  // 3, 4 and 9 are no triangle: it says which size is in the way, and nothing moves
+  const was = JSON.stringify(f);
+  const no = work(f, (g) => (setLength(g, by(g, "C"), by(g, "A"), 9), hold(g, { k: "len", at: [by(g, "C"), by(g, "A")], v: 9 })));
+  expect(no).toMatch(/^(AB = 3|BC = 4) cm$/);
+  expect(JSON.stringify(f)).toBe(was);
+  // let go, a side changes again
+  work(f, (g) => release(g, heldAt(g, [by(g, "A"), by(g, "B")])!));
+  work(f, (g) => setLength(g, by(g, "A"), by(g, "B"), 6));
+  expect(+len("AB").toFixed(5)).toBe(6);
+  expect(+len("BC").toFixed(5)).toBe(4);
+});
+test("a typed angle stays when a point of it is pulled, and goes with its line", () => {
+  const f = newFig();
+  work(f, (g) => add(g, "tri", [6, 6], [14, 14]));
+  const part = (g: Fig) => anglesAt(g, by(g, "B"))[0],
+    size = () => angle(at(f, "B"), at(f, "A"), at(f, "C"));
+  work(f, (g) => (setAngle(g, part(g), 90), hold(g, { k: "ang", at: part(g), v: 90 })));
+  expect(size()).toBeCloseTo(90, 5);
+  work(f, (g) => drag(g, by(g, "A"), [3, 4]));
+  near(at(f, "A"), [3, 4]);
+  expect(size()).toBeCloseTo(90, 5);
+  expect(heldAt(f, part(f))?.v).toBe(90);
+  work(f, (g) => erase(g, [], [by(g, "A"), by(g, "B")]));
+  expect(f.hold ?? []).toEqual([]);
+});
+test("a perpendicular and a parallel stay what they are when the line they belong to turns", () => {
+  const f = newFig();
+  line(f, [2, 8], [10, 8]);
+  const ab = (g: Fig): Pick => ({ sel: [g.items.find((s) => s.t == "seg")!.id], part: [] });
+  // from a point beside the line it goes to the line, and through a point on the line it crosses it
+  work(f, (g) => through(g, ab(g), "perp", [5, 3]));
+  work(f, (g) => through(g, ab(g), "parl", [6, 12]));
+  const right = () => angle(at(f, "D"), at(f, "C"), at(f, "B")),
+    lean = () => {
+      const [a, b, e, g] = ["A", "B", "E", "F"].map((n) => at(f, n));
+      return Math.abs((b[0] - a[0]) * (g[1] - e[1]) - (b[1] - a[1]) * (g[0] - e[0]));
+    };
+  expect(right()).toBeCloseTo(90, 5);
+  work(f, (g) => drag(g, by(g, "B"), [10, 11]));
+  near(at(f, "B"), [10, 11]);
+  near(at(f, "C"), [5, 3]);
+  expect(right()).toBeCloseTo(90, 5);
+  expect(lean()).toBeLessThan(1e-5);
+  // a figure without any of this is left as it is
+  expect(newFig().hold).toBeUndefined();
 });

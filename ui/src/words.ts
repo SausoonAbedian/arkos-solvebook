@@ -2,7 +2,8 @@ import type { Row } from "./math/row";
 import { fromTex, textFromTex, textToTex, toTex } from "./math/tex";
 import type { Problem, Step } from "./model";
 import type { Ari } from "./sheet/ari";
-import { arcEnd, middle, newFig, said, seen, show, sweep, type Inst, type Item, type P } from "./sheet/geo";
+import { arcEnd, dist, marksOn, middle, newFig, seen, show, slope, steep, sweep, type Fig, type Inst, type Item, type P } from "./sheet/geo";
+import { allLines, ends, get, kindOf, nameOf } from "./sheet/parts";
 import { db, newId } from "./store";
 
 const at = (p: P) => `(${show(p[0])}, ${show(p[1])})`;
@@ -16,16 +17,31 @@ const sides = (v: Item["tick"], what: string) =>
 const TOOL: Record<string, string> = { ruler: "ruler", prot: "protractor", prot360: "round protractor", sq45: "set square of 45°", sq30: "set square of 30° and 60°", comp: "compass", div: "dividers", curve: "curve ruler", trace: "tracing paper" }; // prettier-ignore
 const lies = (i: Inst) =>
   `${TOOL[i.k]} with its zero at ${at([i.x, i.y])}${i.r ? `, turned ${show(i.r)}° clockwise` : ""}${i.open ? `, open ${show(i.open)} cm` : ""}`;
-function item(s: Item): string {
+/** The letters of points, one after the other, if every one of them has a letter that is seen. */
+const abc = (f: Fig, ids?: (number | null)[]) => {
+  const l = (ids ?? []).map((i) => {
+    const q = i == null ? undefined : get(f, i);
+    return q && !q.hide ? (q.n ?? "") : "";
+  });
+  return l.length && l.every(Boolean) ? l.join("") : "";
+};
+/** One thing of a figure with its letters and where it is drawn. What only marks or measures something is told after all of them. */
+function item(s: Item, f: Fig): string {
   const p = s.p.map(at),
     n = s.n ? ` "${s.n}"` : "",
-    marks = [s.dash && "dashed", s.shade && "shaded", sides(s.tick, "equality ticks"), sides(s.arrow, "parallel marks")].filter(Boolean).join(", ");
+    l = s.t == "pt" ? "" : abc(f, s.at),
+    of = l ? ` ${l}` : "",
+    marks = [s.dash && "dashed", s.shade && "shaded", !l && sides(s.tick, "equality ticks"), !l && sides(s.arrow, "parallel marks")]
+      .filter(Boolean)
+      .join(", ");
+  // words between two points, without a line of their own
+  if (s.t == "seg" && s.bare) return s.n ? `${n.trim()} is written beside ${l || `the way from ${p[0]} to ${p[1]}`}` : "";
   const what = {
     pt: `point${n} at ${p[0]}`,
     lab: `label${n} at ${p[0]}`,
-    seg: s.bend ? `arc${n} from ${p[0]} through ${at(middle(s))} to ${p[1]}` : `line${n} from ${p[0]} to ${p[1]}`,
-    vec: `vector${n} from ${p[0]} to ${p[1]}`,
-    poly: `polygon${n} with corners ${p.join(", ")}`,
+    seg: s.bend ? `arc${of}${n} from ${p[0]} through ${at(middle(s))} to ${p[1]}` : `line${of}${n} from ${p[0]} to ${p[1]}`,
+    vec: `vector${of}${n} from ${p[0]} to ${p[1]}`,
+    poly: `${s.bare ? "area" : l ? kindOf(s).toLowerCase() : "polygon"}${of}${n} with corners ${p.join(", ")}`,
     circ: `circle${n} around ${p[0]} through ${p[1]}`,
     ell: `ellipse${n} around ${p[0]}, half axes to ${p[1]} and ${p[2]}`,
     arc: `arc${n} around ${p[0]} from ${p[1]} against the clock to ${s.t == "arc" ? at(arcEnd(s)) : ""}`,
@@ -36,12 +52,61 @@ function item(s: Item): string {
   }[s.t];
   return what + (marks ? ` (${marks})` : "");
 }
+const lower = (t: string) => t.replace(/^./, (c) => c.toLowerCase());
+/** What a figure means beyond where it is drawn: which point lies on what, and where lines cross. */
+function lying(f: Fig): string[] {
+  return f.items.flatMap((q) => {
+    if (q.t != "pt" || q.hide || !q.n) return [];
+    const s = q.on && get(f, q.on[0]),
+      [a, b] = (q.x ?? []).map((i) => get(f, i));
+    if (s) return [`${q.n} lies on ${s.t == "poly" ? `side ${abc(f, ends(s, Math.floor(q.on![1])))} of ` : ""}${lower(nameOf(f, s))}`];
+    return a && b ? [`${q.n} is where ${lower(nameOf(f, a))} and ${lower(nameOf(f, b))} cross`] : [];
+  });
+}
+/** The sizes and marks that are shown in a figure: only these are given, whatever the drawing measures. A size that only stays as it is, is not among them. */
+function marked(f: Fig): string[] {
+  const out: string[] = [];
+  for (const s of f.items) {
+    const [a, b, c] = s.p;
+    if ((s.t == "seg" || s.t == "vec") && !s.bend && s.say) {
+      const l = abc(f, s.at) || `the line from ${at(a)} to ${at(b)}`,
+        m = slope(a, b);
+      if (s.say.includes("len")) out.push(`${l} = ${show(dist(a, b))} cm`);
+      if (s.say.includes("slope")) out.push(m == null ? `${l} is upright` : `the slope of ${l} = ${steep(m)}`);
+    }
+    const angle = s.at ? abc(f, [s.at[1], s.at[0], s.at[2]]) : "";
+    if (s.t == "ang" && s.say?.includes("deg"))
+      out.push(`${s.out ? "outer " : ""}${angle ? "∠" + angle : `the angle at ${at(a)}`} = ${show(sweep(a, b, c))}°`);
+    if (s.t == "right") out.push(`${angle ? "∠" + angle : `the angle at ${at(a)}`} = 90° (marked as a right angle)`);
+    if (s.t == "pt" && f.o && s.say?.includes("xy")) out.push(`${s.n ?? "a point"} is at x = ${steep(a[0] - f.o[0])}, y = ${steep(f.o[1] - a[1])}`);
+  }
+  for (const what of ["tick", "arrow"] as const) {
+    const by = new Map<number, string[]>(),
+      add = (n: number, l: string) => n && l && by.set(n, [...(by.get(n) ?? []), l]);
+    for (const { s, side, e } of f.items.some((s) => s.at) ? allLines(f) : []) add(marksOn(s[what], side), abc(f, e));
+    for (const s of f.items) if (s.t == "seg" && s.bare) add(marksOn(s[what], 0), abc(f, s.at));
+    for (const l of by.values())
+      if (l.length > 1) out.push(`${l.join(what == "tick" ? " = " : " ∥ ")} (marked as ${what == "tick" ? "equal" : "parallel"})`);
+  }
+  return out;
+}
 const written = (a: Ari) => (a.op ? `written calculation ${a.nums.join(` ${a.op} `)}\n${a.rows.map((r) => (r.t == "l" ? "-----" : r.c.map((c) => c || " ").join(""))).join("\n")}${a.op == "÷" ? `\nresult: ${a.q.join("")}` : ""}${a.unit ? `\nunit: ${a.unit}` : ""}` : "an empty calculation"); // prettier-ignore
 /** A step in words that an AI can read. */
 export function describe(s: Step): string {
   if (s.k == "text") return `text: ${textToTex(s.row, true)}`;
   if (s.k == "alg") return `formula: ${toTex(s.row)}`;
-  if (s.k == "geo") return `figure, in cm, y pointing down: ${[...seen(said(s.fig)).map(item), ...s.fig.inst.map(lies)].join("; ") || "empty"}`;
+  if (s.k == "geo") {
+    const f = s.fig,
+      more = [["In it", lying(f)] as const, ["Marked in it", marked(f)] as const].flatMap(([t, l]) => (l.length ? [`. ${t}: ${l.join("; ")}`] : []));
+    return `figure, in cm, y pointing down: ${
+      [
+        ...seen(f)
+          .map((x) => item(x, f))
+          .filter(Boolean),
+        ...f.inst.map(lies),
+      ].join("; ") || "empty"
+    }${more.join("")}`;
+  }
   if (s.k == "ari") return written(s.ari);
   const c = s.chart;
   if (c.t == "fx") return `graph of ${c.fs.map(toTex).join(" and ")}${Object.entries(c.abc).map(([k, v]) => `, ${k} = ${v}`).join("")}`; // prettier-ignore

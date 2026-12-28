@@ -62,6 +62,7 @@ export function useWork({
     [picked, pick] = useState<Pick>(NONE),
     [hint, setHint] = useState<Pick | null>(null),
     [menu, setMenu] = useState<GeoMenu | null>(null),
+    [stuck, setStuck] = useState(""),
     [fly, setFly] = useState(""),
     [zoom, setZoom] = useState(1),
     // a figure is zoomed by itself: the sheet around it stays as large as it was
@@ -81,8 +82,9 @@ export function useWork({
     sel = aimed(it);
   const geo = (f: (g: Fig) => void, live?: boolean | string) => {
     if (!fig) return false;
-    const g = structuredClone(fig);
-    work(g, f);
+    const g = structuredClone(fig),
+      no = work(g, f);
+    setStuck(no ? `${no} stays as it is, so this can't be done. Open its lock to change it.` : "");
     // a figure from before that gets its points is not changed by that alone
     return JSON.stringify(g) != JSON.stringify(fig) && change((x) => x.k == "geo" && (x.fig = g), live);
   };
@@ -480,6 +482,7 @@ export function useWork({
         squares={s.sq}
         snaps={fig.snap ?? s.sq}
         zoom={figZoom}
+        stuck={stuck}
       />
     ) : (
       <>
