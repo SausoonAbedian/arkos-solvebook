@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { note, tell, useDb } from "../store";
 import { iconArt } from "./art.js";
-import { INK, arrowP, crestP, folderP, headingPic, icon, kit, nameP, pieP, signPic, tabPic, whenReady } from "./drawings.js";
+import { arrowP, crestP, folderP, headingPic, icon, kit, nameP, pieP, signPic, tabPic, whenReady } from "./drawings.js";
 
 /** Where one can be in the app. */
 export type Page =
@@ -85,13 +85,12 @@ export const Folder = ({ full }: { full: boolean }) => <img className="folderp" 
 export const Arrow = () => <img className="arrowp" src={arrowP()} alt="" width="18" height="18" />;
 /** The AI's face: it breathes while the AI works. */
 export const Stat = ({ c = "", t, children }: { c?: "" | "on" | "no" | "busy"; t: string; children: ReactNode }) => (
-  <div className="stat" role="status">
-    <span className={`aia ${c}`}>
-      <img className="crestp" src={crestP(c == "no" ? [150, 164, 156] : INK.leaf)} alt="" />
-    </span>
+  // the same small A and plain words as where the AI makes a curriculum
+  <div className={`its ${c == "busy" ? "busy" : ""}`} role="status">
+    <img className="itsa" src={crestP()} alt="" />
     <div>
       <b>{t}</b>
-      <span>{children}</span>
+      <p>{children}</p>
     </div>
   </div>
 );

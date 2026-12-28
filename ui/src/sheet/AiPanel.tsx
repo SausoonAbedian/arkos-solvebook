@@ -124,30 +124,23 @@ export function useAi({ e, set, next, similar }: { e: Entry; set: (f: (e: Entry)
   }, [mode]);
 
   const checkBtn = (t = "Check again") => (
-    <Btn c="pri" i="check" disabled={empty} onClick={checkIt} {...(!empty && !canCheckHere(e) && needsAi())}>
+    <Btn i="a-check" disabled={empty} onClick={checkIt} {...(!empty && !canCheckHere(e) && needsAi())}>
       {t}
     </Btn>
   );
   const hintItem = (hot = false) =>
     e.hints.length < 3 && (
-      <Item
-        i="lightbulb"
-        go="ai-hint"
-        c={hot ? "hot" : ""}
-        s={e.hints.length ? `${e.hints.length + 1} of 3` : undefined}
-        onClick={hint}
-        {...needsAi()}
-      >
+      <Item i="a-hint" go="ai-hint" c={hot ? "hot" : ""} s={e.hints.length ? `${e.hints.length + 1} of 3` : undefined} onClick={hint} {...needsAi()}>
         {e.hints.length ? "A stronger hint" : "Give me a hint"}
       </Item>
     );
   const fullItem = (
-    <Item i="book-open" go="ai-full" onClick={full} {...needsAi()}>
+    <Item i="a-full" go="ai-full" onClick={full} {...needsAi()}>
       Full solution
     </Item>
   );
   const nextBtn = (
-    <Btn c="pri" onClick={next}>
+    <Btn onClick={next}>
       Next problem
       <Icon k="arrow-right" />
     </Btn>
@@ -187,11 +180,11 @@ export function useAi({ e, set, next, similar }: { e: Entry; set: (f: (e: Entry)
         <div className="cardx" role="alert">
           <p>{mode.say}</p>
         </div>
-        <Btn c="pri" i="refresh-cw" onClick={mode.again}>
+        <Btn i="refresh-cw" onClick={mode.again}>
           Try again
         </Btn>
         <div className="list">
-          <Item i="user-round-check" onClick={() => setMode({ m: "me" })}>
+          <Item i="a-me" onClick={() => setMode({ m: "me" })}>
             Check it myself
           </Item>
           <Item i="key-round" go="settings" onClick={() => go({ p: "settings" })}>
@@ -210,7 +203,6 @@ export function useAi({ e, set, next, similar }: { e: Entry; set: (f: (e: Entry)
           <div className="player">
             <Sq i="skip-back" t="Back" disabled={mode.n < 2} onClick={() => setMode({ ...mode, n: mode.n - 1, run: false })} />
             <Sq
-              c="go"
               i={mode.run ? "pause" : "play"}
               t={mode.run ? "Pause" : "Play"}
               onClick={() => setMode({ ...mode, n: mode.n == mode.steps.length ? 1 : mode.n, run: !mode.run })}
@@ -229,9 +221,7 @@ export function useAi({ e, set, next, similar }: { e: Entry; set: (f: (e: Entry)
         </div>
         <div className="row">
           <Btn onClick={() => keep(true)}>Keep mine too</Btn>
-          <Btn c="go" onClick={() => keep(false)}>
-            Replace mine
-          </Btn>
+          <Btn onClick={() => keep(false)}>Replace mine</Btn>
         </div>
         <div className="foot">With the full solution shown, this problem counts as failed.</div>
       </>
@@ -240,7 +230,7 @@ export function useAi({ e, set, next, similar }: { e: Entry; set: (f: (e: Entry)
     h = (
       <>
         <Stat t="The solution is shown">This problem counts as failed. On a new sheet you can try it again.</Stat>
-        <Btn c="pri" i="layers" onClick={similar}>
+        <Btn i="layers" onClick={similar}>
           Another problem
         </Btn>
         <div className="list">
@@ -262,15 +252,13 @@ export function useAi({ e, set, next, similar }: { e: Entry; set: (f: (e: Entry)
             {mode.open ? <Say t={mode.shorter} /> : <p>Do you want to look for it yourself first?</p>}
             {!mode.open && (
               <div className="row" style={{ marginTop: 12 }}>
-                <Btn c="go" onClick={() => setMode({ m: "before" })}>
-                  I will look
-                </Btn>
+                <Btn onClick={() => setMode({ m: "before" })}>I will look</Btn>
                 <Btn onClick={() => setMode({ ...mode, open: true })}>Show it</Btn>
               </div>
             )}
           </div>
         )}
-        <Btn c="pri" i="check" onClick={() => finish()}>
+        <Btn i="check" onClick={() => finish()}>
           Finish the problem
         </Btn>
       </>
@@ -383,7 +371,7 @@ export function useAi({ e, set, next, similar }: { e: Entry; set: (f: (e: Entry)
         </div>
         <p className="dim sml">Or mark single steps on the sheet.</p>
         <div className="list">
-          <Item i="sparkles" onClick={checkIt} {...needsAi()}>
+          <Item i="a-check" onClick={checkIt} {...needsAi()}>
             Ask AI instead
           </Item>
         </div>
@@ -395,7 +383,7 @@ export function useAi({ e, set, next, similar }: { e: Entry; set: (f: (e: Entry)
         <Stat c="no" t="Not right yet">
           A person checked it.
         </Stat>
-        <Btn c="pri" i="check" onClick={() => setMode({ m: "me" })}>
+        <Btn i="a-me" onClick={() => setMode({ m: "me" })}>
           Check again
         </Btn>
         <div className="list">
@@ -412,7 +400,7 @@ export function useAi({ e, set, next, similar }: { e: Entry; set: (f: (e: Entry)
         </Stat>
         <div className="two2">
           {checkBtn(answering() || !canCheckHere(e) ? "Check with AI" : "Check it")}
-          <Btn c="go" i="user-round-check" disabled={empty} onClick={() => setMode({ m: "me" })}>
+          <Btn i="a-me" disabled={empty} onClick={() => setMode({ m: "me" })}>
             Check it myself
           </Btn>
         </div>

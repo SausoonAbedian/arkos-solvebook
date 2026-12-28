@@ -1014,18 +1014,48 @@ div:has(> .marks2) .end .ok {
 .dock .grp[inert] {
   opacity: 0.38;
 }
-/* the name of the sheet stands in the header: the paper begins with the problem */
-.light .sheetp.nolist.solving .work .ph {
-  min-height: 14px;
+/* what one can ask of the AI: rows like those of the toolbox, a sign that is drawn and its words, without a box */
+.light.handmade .solving .ai .aib :is(.btn:not(.sq), .item) {
+  justify-content: flex-start;
+  gap: 11px;
+  width: 100%;
+  min-height: 42px;
+  height: auto;
+  padding: 0 10px;
+  border: 0 solid transparent;
+  border-image: none;
+  background: none;
+  box-shadow: none;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 400;
+}
+.light.handmade .solving .ai .aib .cardx .btn {
+  width: auto;
+}
+.solving .ai .aib :is(.btn:not(.sq), .item) > .ico:first-child {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  color: var(--blue);
+}
+.solving .ai .aib .ico[data-i="a-check"] {
+  color: var(--green) !important;
+}
+.solving .ai .aib .ico[data-i="a-hint"] {
+  color: #c98a00 !important;
+}
+.solving .ai .aib .ico[data-i="a-full"] {
+  color: var(--violet) !important;
 }
 .light.handmade:has(.drawing, .solving) #head {
   padding-left: 30px;
 }
-.drawing .ai {
+:is(.drawing, .solving) .ai {
   margin: 0 14px 0 16px;
   padding: 0 !important;
 }
-.light.handmade .drawing .ai .sh {
+.light.handmade :is(.drawing, .solving) .ai .sh {
   padding: 0;
   border: 0;
   background: none;
