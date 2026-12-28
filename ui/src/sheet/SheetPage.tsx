@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useReducer, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { lay } from "../look/drawings.js";
-import { Brand, Btn, Entry as MenuEntry, Head, Icon, Item, Menu, Plate, Sign, Socket, Sq, useGo, type Page } from "../look/ui";
+import { Btn, Entry as MenuEntry, Head, Icon, Item, Menu, Plate, Sign, Socket, useGo, type Page } from "../look/ui";
 import { STATUS, TOP, put, type Entry, type Step, type StepKind } from "../model";
 import { Picker } from "../pages/Bank";
 import { Dots } from "../pages/Tree";
@@ -167,24 +167,14 @@ export function SheetPage({ id, save }: { id: number; save?: boolean }) {
     if (m < 0) setPicking(true);
     else change(() => (s.open = m));
   };
-  const head = (
-    <header className="head" id="head">
-      <Brand />
-      <div className="doc">
-        <Sq c="quiet" i="house" t="Home" onClick={() => go({ p: "home" })} />
-        <Title n={s.n} label="Name of the sheet" set={(n) => touch(() => (s.n = n))} />
-      </div>
-      <div className="hr">
-        <Btn i="layers" onClick={() => go({ p: "bank" })}>
-          Problem bank
-        </Btn>
-        <Btn i="save" disabled={!s.entries.length} onClick={() => setSaving(true)}>
-          Save as
-        </Btn>
-        <Sq i="settings" t="Settings" onClick={() => go({ p: "settings" })} />
-      </div>
-    </header>
-  );
+  // the header of the whole app; the name of the sheet and Save as stand at the top of its paper
+  const head = <Head on="sheets" />,
+    plate = <Title n={s.n} label="Name of the sheet" set={(n) => touch(() => (s.n = n))} />,
+    top = (
+      <Btn c="quiet" i="save" disabled={!s.entries.length} onClick={() => setSaving(true)}>
+        Save as
+      </Btn>
+    );
   const title = (x: Entry) => (x.no == null ? "My own steps" : (db.problems.get(x.no)?.t ?? "A problem"));
   const list = {
     hand: e && !picking ? `${s.entries.length > 1 ? `${at + 1}. ` : ""}${title(e)}` : "",
@@ -262,11 +252,13 @@ export function SheetPage({ id, save }: { id: number; save?: boolean }) {
           next={next}
           similar={() => setPicking(true)}
           head={head}
+          plate={plate}
+          top={top}
           list={list}
           first={first}
         />
       ) : (
-        <Idle head={head} list={list}>
+        <Idle head={head} plate={plate} top={top} list={list}>
           {picker || (
             <div className="blank">
               <h2>What comes first?</h2>
@@ -303,14 +295,15 @@ let first: StepKind | null = null;
 const setFirst = (k: StepKind | null) => (first = k);
 
 /** The sheet while nothing is worked on: empty, or while problems are picked. */
-function Idle({ head, list, children }: { head: ReactNode; list: List; children: ReactNode }) {
+function Idle({ head, plate, top, list, children }: { head: ReactNode; plate: ReactNode; top: ReactNode; list: List; children: ReactNode }) {
   const w = useWork({ steps: [], save: () => {}, undo: () => {}, redo: () => {}, all: true, locked: true, above: list });
   return (
     <Layout
       head={head}
       dock={w.dock}
       cls="solving"
-      plate=""
+      plate={plate}
+      top={top}
       zoom={w.zoom}
       side={
         <>
@@ -334,6 +327,8 @@ function Solving({
   next,
   similar,
   head,
+  plate,
+  top,
   list,
   first,
 }: {
@@ -343,6 +338,8 @@ function Solving({
   next: () => void;
   similar: () => void;
   head: ReactNode;
+  plate: ReactNode;
+  top: ReactNode;
   list: List;
   first: StepKind | null;
 }) {
@@ -391,7 +388,8 @@ function Solving({
       head={head}
       dock={w.dock}
       cls="solving"
-      plate=""
+      plate={plate}
+      top={top}
       zoom={w.zoom}
       won={e.state < 2}
       frame={ai.busy ? "busy" : e.state < 2 ? "won" : ""}

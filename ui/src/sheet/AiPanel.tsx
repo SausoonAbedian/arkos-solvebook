@@ -124,25 +124,18 @@ export function useAi({ e, set, next, similar }: { e: Entry; set: (f: (e: Entry)
   }, [mode]);
 
   const checkBtn = (t = "Check again") => (
-    <Btn i="check" disabled={empty} onClick={checkIt} {...(!empty && !canCheckHere(e) && needsAi())}>
+    <Btn i="a-check" disabled={empty} onClick={checkIt} {...(!empty && !canCheckHere(e) && needsAi())}>
       {t}
     </Btn>
   );
   const hintItem = (hot = false) =>
     e.hints.length < 3 && (
-      <Item
-        i="lightbulb"
-        go="ai-hint"
-        c={hot ? "hot" : ""}
-        s={e.hints.length ? `${e.hints.length + 1} of 3` : undefined}
-        onClick={hint}
-        {...needsAi()}
-      >
+      <Item i="a-hint" go="ai-hint" c={hot ? "hot" : ""} s={e.hints.length ? `${e.hints.length + 1} of 3` : undefined} onClick={hint} {...needsAi()}>
         {e.hints.length ? "A stronger hint" : "Give me a hint"}
       </Item>
     );
   const fullItem = (
-    <Item i="book-open" go="ai-full" onClick={full} {...needsAi()}>
+    <Item i="a-full" go="ai-full" onClick={full} {...needsAi()}>
       Full solution
     </Item>
   );
@@ -191,7 +184,7 @@ export function useAi({ e, set, next, similar }: { e: Entry; set: (f: (e: Entry)
           Try again
         </Btn>
         <div className="list">
-          <Item i="user-round-check" onClick={() => setMode({ m: "me" })}>
+          <Item i="a-me" onClick={() => setMode({ m: "me" })}>
             Check it myself
           </Item>
           <Item i="key-round" go="settings" onClick={() => go({ p: "settings" })}>
@@ -378,7 +371,7 @@ export function useAi({ e, set, next, similar }: { e: Entry; set: (f: (e: Entry)
         </div>
         <p className="dim sml">Or mark single steps on the sheet.</p>
         <div className="list">
-          <Item i="sparkles" onClick={checkIt} {...needsAi()}>
+          <Item i="a-check" onClick={checkIt} {...needsAi()}>
             Ask AI instead
           </Item>
         </div>
@@ -390,7 +383,7 @@ export function useAi({ e, set, next, similar }: { e: Entry; set: (f: (e: Entry)
         <Stat c="no" t="Not right yet">
           A person checked it.
         </Stat>
-        <Btn i="check" onClick={() => setMode({ m: "me" })}>
+        <Btn i="a-me" onClick={() => setMode({ m: "me" })}>
           Check again
         </Btn>
         <div className="list">
@@ -407,7 +400,7 @@ export function useAi({ e, set, next, similar }: { e: Entry; set: (f: (e: Entry)
         </Stat>
         <div className="two2">
           {checkBtn(answering() || !canCheckHere(e) ? "Check with AI" : "Check it")}
-          <Btn i="user-round-check" disabled={empty} onClick={() => setMode({ m: "me" })}>
+          <Btn i="a-me" disabled={empty} onClick={() => setMode({ m: "me" })}>
             Check it myself
           </Btn>
         </div>
