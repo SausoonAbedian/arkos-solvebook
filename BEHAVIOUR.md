@@ -23,6 +23,10 @@ Read each line. If it is not what you want, say so: your correction decides what
 | A full disk loses nothing already saved | **Not tested on a really full disk** |
 | One damaged sheet or problem inside a healthy database gives a clear message, is never deleted, and hides nothing else | Tested; the message was checked in the running app |
 | A sheet with something in it that can't be drawn says so, and every other page still works | Checked in the running app |
+| Closing the app while your work is still loading, or when it could not be opened, changes nothing | Tested, and checked in the running app |
+| A new sheet or problem never takes the place of one that is there | Tested |
+| A backup keeps your own solution also when the problem it belongs to is damaged; the damaged problem itself is not in it | Tested |
+| Removing everything also removes what is damaged, and says so first | Tested; the words were checked in the running app |
 
 ## Groups and progress
 

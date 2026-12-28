@@ -17,7 +17,16 @@ import { bringIn } from "./pages/bundle";
 import { load, tell } from "./store";
 
 // The headings, tabs and formulas are drawn on canvases, so their fonts have to be there first.
-await Promise.all([load(), ...['20px "Playpen Sans"', "700 20px Tektur", "16px Oxanium"].map((f) => document.fonts.load(f))]);
+const root = createRoot(document.getElementById("app")!);
+await load().catch((e: Error) => {
+  root.render(
+    <div className="trouble" role="alert">
+      Your work could not be opened: {e.message} Nothing was changed. Close the app and open it again.
+    </div>,
+  );
+  throw e;
+});
+await Promise.all([...['20px "Playpen Sans"', "700 20px Tektur", "16px Oxanium"].map((f) => document.fonts.load(f))]);
 let first: Page = { p: "home" };
 const file = await door.opened().catch(() => null);
 if (file) {
@@ -28,4 +37,4 @@ if (file) {
     tell((e as Error).message);
   }
 }
-createRoot(document.getElementById("app")!).render(<App first={first} />);
+root.render(<App first={first} />);

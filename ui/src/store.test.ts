@@ -1,9 +1,12 @@
 import { expect, test, vi } from "vitest";
 import { door } from "./door";
 import type { Step } from "./model";
-import { change, db, flush, forget, keepProblem, load, newEntry, newProblem, removeAll, saveToClose, trouble } from "./store";
+import { change, db, flush, forget, keepProblem, load, newEntry, newProblem, newSheet, removeAll, saveToClose, trouble } from "./store";
 
 test("work is saved in a pause, and also when there is never one", async () => {
+  vi.spyOn(door, "ais").mockResolvedValue([]);
+  vi.spyOn(door, "load").mockResolvedValue({});
+  await load();
   vi.useFakeTimers();
   const save = vi.spyOn(door, "save").mockResolvedValue(undefined as never);
   // somebody who changes something every 200 ms, for 10 seconds
@@ -113,4 +116,112 @@ test("one damaged sheet or problem hides nothing else, is said, and is never del
   change(() => db.next++);
   await flush();
   expect(save.mock.calls.flatMap((c) => c[0].del)).toEqual([]);
+});
+
+/** The work file as it is given to load(), and what is written into it afterwards. */
+async function open(docs: Record<string, string>) {
+  removeAll();
+  await flush();
+  Object.assign(db.curs, { kids: [] });
+  db.next = 1;
+  vi.spyOn(door, "ais").mockResolvedValue([]);
+  vi.spyOn(door, "load").mockResolvedValue(docs);
+  const save = vi
+    .spyOn(door, "save")
+    .mockReset()
+    .mockResolvedValue(undefined as never);
+  await load();
+  return async () => {
+    await flush();
+    return {
+      set: Object.assign({}, ...save.mock.calls.map((c) => c[0].set)) as Record<string, string>,
+      del: save.mock.calls.flatMap((c) => c[0].del),
+    };
+  };
+}
+const sheet = (id: number, more = {}) => JSON.stringify({ id, n: "S" + id, at: "", entries: [], open: 0, ...more }),
+  bare = { curriculums: '{"k":-2,"n":"","l":[],"kids":[]}' };
+test("a window that is closed before the work is there, or when it could not be opened, writes nothing", async () => {
+  vi.resetModules();
+  const { door } = await import("./door"),
+    store = await import("./store"),
+    save = vi.spyOn(door, "save").mockResolvedValue(undefined as never);
+  await store.saveToClose();
+  vi.spyOn(door, "ais").mockResolvedValue([]);
+  vi.spyOn(door, "load").mockRejectedValue(new Error("database is locked"));
+  await expect(store.load()).rejects.toThrow("locked");
+  await store.saveToClose();
+  expect(save).not.toHaveBeenCalled();
+});
+test("a new sheet never gets the number of one that is there, whatever happened to the counter", async () => {
+  const files: Record<string, string>[] = [
+    { "sheet:2": sheet(2) },
+    { next: "2", "sheet:2": '{"id":2,' },
+    { next: "", "sheet:12": '{"id":1' },
+    { next: "", "sheet:400": "" },
+    { next: "1e300", "sheet:7": sheet(7) },
+  ];
+  for (const docs of files) {
+    const written = await open({ ...bare, ...docs }),
+      there = Object.keys(docs).find((k) => k.startsWith("sheet:"))!,
+      made = Array.from({ length: 420 }, () => newSheet().id);
+    expect(made).not.toContain(+there.slice(6));
+    expect(new Set(made).size).toBe(420);
+    expect((await written()).del).toEqual([]);
+  }
+});
+test("work whose number was damaged is found by its name in the file, and nothing is deleted", async () => {
+  const written = await open({ ...bare, next: "50", "sheet:11": sheet(12), "sheet:12": sheet(12), "problem:21": JSON.stringify({ no: 22, t: "P", d: 2, src: "", vers: [{ at: "", steps: [], end: [] }] }) }); // prettier-ignore
+  expect([db.sheets.map((s) => s.id), [...db.problems.keys()], db.problems.get(21)?.no]).toEqual([[11, 12], [21], 21]);
+  change(() => {});
+  expect((await written()).del).toEqual([]);
+});
+test("what would break the lists or every change is damaged, and so are drafts that can't be read", async () => {
+  const entry = { id: 1, no: null, v: 0, steps: [], state: 4, hints: [], past: [], next: [] };
+  await open({ ...bare, next: "50", "sheet:1": sheet(1, { at: undefined }), "sheet:2": sheet(2, { n: 5 }), "sheet:3": sheet(3, { entries: [{ ...entry, past: undefined }] }), "sheet:4": sheet(4, { entries: [entry] }), "sheet:x9": sheet(9), drafts: '{"21":{"t":"x"}}' }); // prettier-ignore
+  expect(db.sheets.map((s) => s.id)).toEqual([4]);
+  expect(trouble.load).toMatch("4 sheets, what was being made");
+});
+test("who removes everything also removes what is damaged", async () => {
+  const written = await open({ ...bare, next: "50", "sheet:2": "{", "damaged:groups:1": '"{"' });
+  removeAll();
+  expect(trouble.load).toBe("");
+  expect((await written()).del.sort()).toEqual(["damaged:groups:1", "sheet:2"]);
+});
+test("a number that is too large to count on from is no number", async () => {
+  for (const docs of [
+    { ...bare, next: "9007199254740990" },
+    {
+      ...bare,
+      next: "5",
+      "sheet:3": sheet(3, { entries: [{ id: 9007199254740989, no: null, v: 0, steps: [], state: 4, hints: [], past: [], next: [] }] }),
+    },
+  ]) {
+    await open(docs);
+    const there = db.sheets.map((s) => s.id),
+      made = Array.from({ length: 5 }, () => newSheet().id);
+    expect(new Set([...there, ...made]).size).toBe(there.length + 5);
+  }
+});
+test("drafts that are damaged further inside don't lock anybody out", async () => {
+  for (const s of [
+    { id: 1, k: "geo", fig: { items: [null], inst: [] } },
+    { id: 1, k: "chart", chart: { t: "pie", fs: [], cells: [null] } },
+  ]) {
+    await open({ ...bare, next: "50", "sheet:4": sheet(4), drafts: JSON.stringify({ new: { t: "x", steps: [s] } }) });
+    expect(db.sheets.map((x) => x.id)).toEqual([4]);
+    expect(trouble.load).toMatch("what was being made");
+  }
+});
+test("removing everything while a save is still running leaves nothing behind", async () => {
+  const written = await open({ ...bare, next: "50", "sheet:2": "{", "sheet:4": sheet(4) });
+  let go = () => {};
+  vi.spyOn(door, "save").mockImplementationOnce(() => new Promise<void>((y) => (go = y)) as never);
+  change(() => db.next++);
+  const running = flush();
+  await Promise.resolve();
+  removeAll();
+  go();
+  await running;
+  expect((await written()).del.sort()).toEqual(["sheet:2", "sheet:4"]);
 });

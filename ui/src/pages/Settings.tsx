@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { door, type Ai } from "../door";
 import { Btn, Choice, Entry, H1, Head, Icon, Menu, Panel, Sq, useGo } from "../look/ui";
 import { many } from "../model";
-import { bank, change, db, removeAll, tell, useDb } from "../store";
+import { bank, change, db, hurt, removeAll, tell, useDb } from "../store";
 import { bringIn, packAll } from "./bundle";
 
 /** A key is all it takes: the company shows in how the key begins. Only an AI on this PC, or one the app doesn't know, needs its address too. */
@@ -96,7 +96,7 @@ const backUp = async () => {
   // Sweden writes a date as 2026-12-27, and this is the day on this PC's clock
   const name = `Solvebook ${new Date().toLocaleDateString("sv")}.arkos`,
     saved = await door.saveFile({ name, data: packAll(), text: true }).catch((e: Error) => tell(e.message));
-  if (saved) tell("The backup is saved.");
+  if (saved) tell(`The backup is saved.${hurt() ? " What is damaged is not in it." : ""}`);
   return !!saved;
 };
 
@@ -125,7 +125,7 @@ function RemoveAll() {
     <div className="mod" role="alertdialog" aria-label="Do you want to back up first?" onKeyDown={(e) => e.key == "Escape" && setAsk(false)}>
       <div className="mt">
         <b>Do you want to back up first?</b>
-        <small>Then everything is removed, and that can't be undone.</small>
+        <small>Then everything is removed, and that can't be undone.{hurt() && " What is damaged goes too, and no backup holds it."}</small>
       </div>
       <Btn
         c="quiet"

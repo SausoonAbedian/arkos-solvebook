@@ -56,11 +56,16 @@ const documents = (): Record<string, unknown> => ({
   ...aside,
 });
 /** What was damaged and begins anew is kept beside it. */
-let aside: Record<string, string> = {};
+let aside: Record<string, string> = {},
+  /** What is damaged and left in the file as it is. */
+  left: Record<string, string> = {},
+  /** Before the work is there, nothing may be written: it would be the empty app, over everything. */
+  loaded = false;
 export const trouble = { save: "", load: "" };
 let writing: Promise<void> = Promise.resolve();
 /** Writes what is not written yet. */
 export function flush(): Promise<void> {
+  if (!loaded) return writing;
   clearTimeout(timer);
   since = 0;
   return (writing = writing.then(async () => {
@@ -121,19 +126,29 @@ const list = Array.isArray,
             : s?.k == "chart" && list(s.chart?.fs) && list(s.chart.cells),
     ),
   isGroup = (g: Group): boolean => typeof g?.k == "number" && list(g.l) && list(g.kids) && g.kids.every(isGroup);
-/** Has a document what the screens need of it? */
-const WHOLE: Record<string, (d: any) => boolean> = {
-  sheet: (d: Sheet) => typeof d?.id == "number" && list(d.entries) && d.entries.every((e) => e && isSteps(e.steps) && list(e.hints)),
-  problem: (d: Problem) => typeof d?.no == "number" && list(d.vers) && d.vers.length > 0 && d.vers.every((v) => v && isSteps(v.steps) && list(v.end)),
+/** Far below where a computer can no longer count by ones: a larger number is damage. */
+const MOST = 1e15;
+/** Has a document, or what comes in with a file, all that the screens need of it? */
+export const WHOLE: Record<string, (d: any) => boolean> = {
+  sheet: (d: Sheet) =>
+    typeof d?.n == "string" &&
+    typeof d.at == "string" &&
+    list(d.entries) &&
+    d.entries.every((e) => e && isSteps(e.steps) && [e.hints, e.past, e.next].every(list)),
+  problem: (d: Problem) => typeof d?.t == "string" && list(d.vers) && d.vers.length > 0 && d.vers.every((v) => v && isSteps(v.steps) && list(v.end)),
   curriculums: isGroup,
   groups: isGroup,
-  next: (d) => typeof d == "number",
+  // looked at from the inside too: whether something is written in them is asked at the start
+  drafts: (d) => !!d && Object.values(d).every((x: any) => isSteps(x?.steps) && (x.steps.forEach(filled), true)),
+  next: (d) => Number.isSafeInteger(d) && d < MOST,
 };
-/** A document as it was saved, or null if it is damaged. */
+/** A document as it was saved, or null if it is damaged. The number of a sheet or problem is the one in its name: under that one it is saved again. */
 function sound(k: string, v: string) {
   try {
-    const d = JSON.parse(v);
-    return (WHOLE[k.split(":")[0]]?.(d) ?? true) ? d : null;
+    const d = JSON.parse(v),
+      [kind, no] = k.split(":");
+    if (!(WHOLE[kind]?.(d) ?? true) || (/^(sheet|problem)$/.test(kind) && !/^\d+$/.test(no))) return null;
+    return kind == "sheet" ? { ...d, id: +no } : kind == "problem" ? { ...d, no: +no } : d;
   } catch {
     return null;
   }
@@ -144,17 +159,19 @@ export async function load() {
   const lost: string[] = [];
   stored = { ...docs };
   aside = {};
+  left = {};
   db.ais = ais;
   for (const [k, v] of Object.entries(docs)) {
     // what is not in stored is never written over and never deleted
+    const leave = () => ((left[k] = v), delete stored[k]);
     if (k.startsWith("damaged:")) {
-      delete stored[k];
+      leave();
       continue;
     }
     const d = sound(k, v);
     if (d == null) {
       lost.push(k);
-      if (/^(sheet|problem):/.test(k)) delete stored[k];
+      if (/^(sheet|problem):/.test(k)) leave();
       else if (k != "next") aside[`damaged:${k}:${Date.now()}`] = v;
     } else if (k.startsWith("sheet:")) db.sheets.push(d);
     else if (k.startsWith("problem:")) db.problems.set(d.no, d);
@@ -164,12 +181,10 @@ export async function load() {
     else if (k == "next") db.next = d;
   }
   db.problems = new Map([...db.problems].sort((a, b) => a[0] - b[0]));
-  // without its counter a new number has to be above all that are there, also those in what is damaged
-  if (lost.includes("next"))
-    for (const [, n] of Object.values(docs)
-      .join()
-      .matchAll(/"(?:id|no|k)":(\d+)/g))
-      db.next = Math.max(db.next, +n + 1);
+  // a new number has to be above all that are there, also those of what is damaged, whatever the counter says
+  for (const [k, v] of Object.entries(docs))
+    for (const [, a, b] of `${k} ${v}`.matchAll(/^(?:sheet|problem):(\d+)|"(?:id|no|k)":(\d+)/g))
+      if (+(a ?? b) < MOST) db.next = Math.max(db.next, +(a ?? b) + 1);
   const sheets = lost.filter((k) => k.startsWith("sheet:")).length,
     problems = lost.filter((k) => k.startsWith("problem:")).length,
     what = [
@@ -190,10 +205,17 @@ export async function load() {
     if (p) change(() => keepProblem(p, d.t || p.t, steps, { version: false }));
     else if (d.t && steps.length) change(() => newProblem({ t: d.t, d: 2, src: "Made by hand", steps, hand: true }));
   }
+  loaded = true;
 }
-/** Everything as on the first day. Only the AIs stay. */
+/** Is there something damaged in the file? It is in no backup, because it can't be read. */
+export const hurt = () => Object.keys({ ...left, ...aside }).length > 0;
+/** Everything as on the first day, also what is damaged. Only the AIs stay. */
 export const removeAll = () =>
   change(() => {
+    // what is in stored and not in the app is deleted with the next save; one that is running sets stored anew
+    const was = left;
+    writing = writing.then(() => void Object.assign(stored, was));
+    [left, aside, trouble.load] = [{}, {}, ""];
     Object.assign(db, { sheets: [], problems: new Map() });
     Object.assign(db.curs, { l: [], kids: [school()] });
     Object.assign(db.groups, { l: [], kids: [] });

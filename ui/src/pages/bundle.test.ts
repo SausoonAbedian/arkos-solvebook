@@ -87,3 +87,34 @@ test("a file that is opened twice comes in once, and it can be undone", () => {
   change(back.undo);
   expect(all()).toBe(start);
 });
+
+test("one's own solution comes back from a file also when its problem is not in it", () => {
+  removeAll();
+  change(() => {
+    const e = { ...newEntry(null), no: 999, v: 3, state: 4 as const, steps: [{ id: 1, k: "text" as const, row: ["a"] }] };
+    db.sheets.push({ id: 7, n: "S", at: "x", entries: [e, { ...e, steps: [] }], open: 1 });
+  });
+  const file = packAll();
+  removeAll();
+  bringIn(file);
+  // without a problem it is steps of one's own; where nothing was written there is nothing to keep
+  expect(db.sheets[0].entries.map((e) => [e.no, e.v, e.steps.length])).toEqual([[null, 0, 1]]);
+  expect(db.sheets[0].open).toBe(0);
+  expect(bringIn(file).sheets).toBe(0);
+});
+test("a file with something damaged in it adds nothing at all", () => {
+  removeAll();
+  const p = { no: 1, t: "P", d: 2, src: "", vers: [{ at: "", steps: [], end: [] }] },
+    file = (sheets: unknown[], problems: unknown[]) => JSON.stringify({ app: "Arkos Solvebook", v: 1, sheets, problems });
+  for (const bad of [
+    file([{ id: 1, n: "S", at: "", entries: [null], open: 0 }], [p]),
+    file([{ id: 1, n: "S", at: "", entries: [{ steps: [] }], open: 0 }], [p]),
+    file([], [p, { ...p, vers: [{}] }]),
+  ])
+    // prettier-ignore
+    expect(() => bringIn(bad)).toThrow("not a file");
+  const torn = { k: 1, n: "C", l: [], kids: [{ k: 2, n: "Week 1", l: [] }] };
+  for (const more of [{ curs: torn }, { groups: torn }])
+    expect(() => bringIn(JSON.stringify({ ...JSON.parse(file([], [p])), ...more }))).toThrow("not a file");
+  expect([db.sheets.length, db.problems.size]).toEqual([0, 0]);
+});
