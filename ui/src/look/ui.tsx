@@ -118,7 +118,11 @@ function Tab({ k, t, i, on }: { k: Page["p"]; t: string; i: string; on: boolean 
   const [ready, setReady] = useState(false);
   useEffect(() => void whenReady()?.then(() => setReady(true)), []);
   const { w, src } = tabPic(k, t, on, false);
-  const style = { width: w, "--pic": `url(${src})`, ...(ready && !on ? { "--pic2": `url(${tabPic(k, t, false, true).src})` } : {}) } as CSSProperties;
+  const style = {
+    width: w,
+    "--pic": `url(${src})`,
+    ...(ready && !on ? { "--pic2": `url(${tabPic(k, t, false, true).src})` } : {}),
+  } as CSSProperties;
   return (
     <button data-go={k} aria-current={on ? "page" : undefined} style={style} onClick={() => go({ p: k } as Page)}>
       <Icon k={i} />

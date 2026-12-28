@@ -2,14 +2,15 @@ import { textToTex, toTex } from "../math/tex";
 import type { Sheet, Step } from "../model";
 import { versionOf } from "../words";
 import { printed } from "./check";
-import { bowed, dist, lettersOf, lines, markLines, marksOn, middle, nameAt, seen, sweep, written, type Fig, type Item, type P } from "./geo";
+import { bowed, dist, lettersOf, lines, markLines, marksOn, middle, nameAt, said, seen, sweep, written, type Fig, type Item, type P } from "./geo";
 
 const n = (v: number) => String(Math.round(v * 1000) / 1000),
   at = (p: P) => `(${n(p[0])},${n(p[1])})`,
   plain = (s: string) => textToTex([...s]);
 function item(s: Item, _: number, all: Item[]): string[] {
   const how = [s.dash && "dashed", (s.w ?? 1) > 1 && "thick", s.t == "vec" && "->", s.shade && "fill=black!10"].filter(Boolean).join(","),
-    draw = `\\draw${how ? `[${how}]` : ""}`,
+    // the shade of an area has no lines of its own
+    draw = `\\${s.bare && s.t == "poly" ? "path" : "draw"}${how ? `[${how}]` : ""}`,
     shape = bowed(s),
     [o, a, b] = shape.p,
     node = (p: P, t: string) => `\\node at ${at(p)} {${plain(t)}};`,
@@ -29,7 +30,8 @@ function item(s: Item, _: number, all: Item[]): string[] {
     lab: () => `\\node at ${at(o)} {${plain(s.n ?? "")}};`,
     seg: () => `${draw} ${at(o)} -- ${at(a)};`,
     vec: () => `${draw} ${at(o)} -- ${at(a)};`,
-    poly: () => `${draw} ${s.p.map(at).join(" -- ")} -- cycle;`,
+    // the shade of an area with round sides goes along its rim
+    poly: () => `${draw} ${(s.rim ?? s.p).map(at).join(" -- ")} -- cycle;`,
     circ: () => `${draw} ${at(o)} circle (${n(dist(o, a))});`,
     ell: () => `${draw}[rotate around={${n(from())}:${at(o)}}] ${at(o)} ellipse (${n(dist(o, a))} and ${n(dist(o, b))});`.replace("][", ","),
     arc: () => `${draw} ${at(a)} arc[start angle=${n(from())}, end angle=${n(from() - sweep(o, a, b))}, radius=${n(dist(o, a))}];`,
@@ -52,7 +54,7 @@ function item(s: Item, _: number, all: Item[]): string[] {
 const figure = (f: Fig) =>
   [
     "\\begin{tikzpicture}[yscale=-1]",
-    ...seen(f)
+    ...seen(said(f))
       .flatMap(item)
       .map((l) => "  " + l),
     "\\end{tikzpicture}",

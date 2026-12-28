@@ -1,10 +1,9 @@
 import { Fragment, useEffect, useLayoutEffect, useReducer, useRef, useState, type ReactNode } from "react";
 import { ART } from "../look/art.js";
-import { Btn, Frame, Icon, Sq } from "../look/ui";
+import { Frame, Icon, Sq } from "../look/ui";
 import { Formula } from "../math/Formula";
 import type { Piece, Row } from "../math/row";
 import type { StepKind } from "../model";
-import { COLORS } from "./Figure";
 import { LIES } from "./geo";
 
 /** What the tools do. Which of them are there depends on the step that is worked on. */
@@ -12,6 +11,8 @@ export type Bench = {
   kind: StepKind | null;
   /** Every toolbox is there, not only the one of the open step. */
   all?: boolean;
+  /** A step is open on its own page: only what fits it is there. */
+  alone?: boolean;
   /** There is nothing to work on yet: the tools are seen, but none can be used. */
   off?: boolean;
   add: (k: StepKind) => void;
@@ -19,8 +20,6 @@ export type Bench = {
   setTool: (t: string) => void;
   /** Is this tool of a group chosen, or turned on? */
   on: (group: string, id: string) => boolean;
-  /** The colors of what is chosen in the figure. */
-  color: number[];
   /** The open step has a formula to write in: a formula, a text, or the function of a graph. */
   writes: boolean;
   /** Buttons of formulas. */
@@ -31,7 +30,6 @@ export type Bench = {
   move: (d: -1 | 1) => void;
   ari: (what: "row" | "small" | "line" | "cross" | "help" | "unit", v?: string) => void;
   mark: (what: string, v?: number) => void;
-  transform: (what: string, a: number, b: number) => void;
   place: (inst: string) => void;
   chart: (what: string) => void;
   aid: (k: string) => void;
@@ -61,9 +59,9 @@ const KEYS: Record<string, [Key[], number, string?][]> = {
   ], 3]],
   greek: [[S(..."αβγδεζηθικλμνξπρστφχψω"), 5], [S(..."ΓΔΘΛΞΠΣΦΨΩ"), 5, "Capitals"]],
 }; // prettier-ignore
-const NAMES: Record<string, string> = { nums: "Numbers", struct: "Structures", rel: "Relations", abc: "Letters", trig: "Trig", calc: "Calculus", greek: "Greek", matrix: "Matrices", shapes: "Shapes", construct: "Construct", marks: "Marks", transform: "Transform", graphs: "Graphs", stats: "Statistics", helps: "Pictures", aids: "Aids", case: "Instruments" }; // prettier-ignore
+const NAMES: Record<string, string> = { nums: "Numbers", struct: "Structures", rel: "Relations", abc: "Letters", trig: "Trig", calc: "Calculus", greek: "Greek", matrix: "Matrices", shapes: "Shapes", graphs: "Graphs", stats: "Statistics", helps: "Pictures", aids: "Aids", case: "Instruments" }; // prettier-ignore
 const GROUPS = {
-  geo: ["shapes", "construct", "marks", "transform"],
+  geo: ["shapes"],
   alg: ["nums", "struct", "rel", "abc", "trig", "calc", "greek", "matrix"],
   chart: ["graphs", "stats"],
 };
@@ -71,8 +69,6 @@ type Tool = [string, string, string];
 const T = (l: string): Tool[] => l.split("|").map((x) => x.split(",") as Tool);
 const TOOLS: Record<string, Tool[]> = {
   shapes: T("pt,pt,Point|seg,seg,Line|circ,circ,Circle|rect,rect,Rectangle|tri,tri,Triangle|poly,poly,Polygon|reg,reg,Regular polygon|para,para,Parallelo­gram|trap,trap,Trapezoid|ell,ell,Ellipse|arc,arc,Arc|sect,sect,Sector|vec,vec,Vector|ang,ang,Angle|lab,lab,Label"),
-  construct: T("c:mid,mid,Midpoint|c:perp,perp,Perpen­dicular|c:parl,parl,Parallel|c:bis,bis,Bisector|c:tang,tang,Tangent|c:inter,inter,Intersection"),
-  marks: T("k:tick,ticks,Equal sides|k:right,right,Right angle|k:arrow,arrows,Parallel|k:shade,shade,Shaded area|k:dash,dash,Dashed line|k:w,thick,Thickness"),
   graphs: T("fx,fx,From an equation|line,tab,From a value table|pts,pts,Points by hand|roots,roots,Roots|cross,cross,Crossings|shade,under,Shaded area|nline,nline,Number line"),
   stats: T("bars,bars,Bar chart|hist,hist,Histogram|pie,pie,Pie chart|box,box,Box plot|scat,scat,Scatter plot"),
   helps: T("blocks,blocks,Blocks|jumps,jumps,Number line|dots,dots,Groups and rows of dots|place,place,Place value names"),
@@ -147,46 +143,6 @@ function Matrix({ b }: { b: Bench }) {
     </>
   );
 }
-function Transform({ b }: { b: Bench }) {
-  const [t, setT] = useState(""),
-    [v, setV] = useState({ rot: ["30", ""], trans: ["2", "0"], enl: ["2", ""] } as Record<string, string[]>),
-    n = (i: number) => Number((v[t]?.[i] ?? "").replace(",", ".").replace("−", "-")); // prettier-ignore
-  const field = (i: number, unit: string, label: string) => (
-    <label className="field">
-      <input
-        value={v[t][i]}
-        aria-label={label}
-        title={label}
-        onChange={(ev) => setV({ ...v, [t]: v[t].map((x, k) => (k == i ? ev.target.value : x)) })}
-      />
-      <span className="dim">{unit}</span>
-    </label>
-  );
-  return (
-    <>
-      <Grid n={b.all ? 4 : 2}>
-        {T("rot,rot,Rotate|refl,refl,Reflect|trans,trans,Move|enl,enl,Enlarge").map(([k, i, name]) => (
-          <FTool key={k} i={i} n={name} on={t == k} act={() => (setT(k), k == "refl" && b.setTool("t:refl"))} />
-        ))}
-      </Grid>
-      {t && t != "refl" && (
-        <div className="howfar">
-          {t == "rot" && field(0, "°", "Angle, against the clock")}
-          {t == "enl" && field(0, "×", "How many times as large")}
-          {t == "trans" && (
-            <>
-              {field(0, "cm →", "To the right")}
-              {field(1, "cm ↑", "Up")}
-            </>
-          )}
-          <Btn c="quiet" disabled={!Number.isFinite(n(0)) || (t == "enl" && n(0) <= 0)} onClick={() => b.transform(t, n(0), n(1) || 0)}>
-            {{ rot: "Rotate", trans: "Move", enl: "Enlarge" }[t]}
-          </Btn>
-        </div>
-      )}
-    </>
-  );
-}
 function Panel({ k, b, close }: { k: string; b: Bench; close: () => void }) {
   if (KEYS[k])
     return KEYS[k].map(([l, n, t], i) => (
@@ -210,7 +166,6 @@ function Panel({ k, b, close }: { k: string; b: Bench; close: () => void }) {
       </div>
     ));
   if (k == "matrix") return <Matrix b={b} />;
-  if (k == "transform") return <Transform b={b} />;
   if (k == "case" && b.all)
     return (
       <Grid n={3}>
@@ -272,27 +227,9 @@ function Panel({ k, b, close }: { k: string; b: Bench; close: () => void }) {
           <FTool key={id} i={i} n={n} on={b.on(k, id)} act={() => act(id)} />
         ))}
       </Grid>
-      {k == "marks" && (
-        <>
-          <h6>Color</h6>
-          <div className="swatches">
-            {COLORS.map((c, i) => (
-              <button
-                key={i}
-                className={b.color.includes(i) ? "on" : ""}
-                aria-label={`Color ${i + 1}`}
-                aria-pressed={b.color.includes(i)}
-                style={{ background: c || "#2b62dc" }}
-                onClick={() => b.mark("c", i)}
-              />
-            ))}
-          </div>
-        </>
-      )}
     </>
   );
 }
-
 export function Dock({ b, fly, setFly }: { b: Bench; fly: string; setFly: (f: string) => void }) {
   const at = useRef<HTMLElement>(null),
     panel = useRef<HTMLDivElement>(null),
@@ -370,7 +307,8 @@ export function Dock({ b, fly, setFly }: { b: Bench; fly: string; setFly: (f: st
     box = (k: StepKind, t: string, h: ReactNode) =>
       mine == k || (k == "alg" && b.writes) || (b.all && !mine)
         ? group(t, h)
-        : b.all && (
+        : b.all &&
+          !b.alone && (
             <div className="grp">
               <button className="boxh" aria-expanded={peek == k} onClick={() => setPeek(peek == k ? "" : k)}>
                 {t}
@@ -400,7 +338,6 @@ export function Dock({ b, fly, setFly }: { b: Bench; fly: string; setFly: (f: st
               {tool("delete", "Take out what is before the cursor", b.back)}
             </>
           )}
-          {kind == "geo" && tool("grp", "Group, or take a group apart", () => b.mark("g"))}
           {kind == "geo" && tool("trash-2", "Delete what is selected", () => b.mark("delete"))}
         </div>
       )}
@@ -408,6 +345,7 @@ export function Dock({ b, fly, setFly }: { b: Bench; fly: string; setFly: (f: st
         {box("geo", "Geometry", <div className="gtiles">{groups("geo")}</div>)}
         {box("alg", "Algebra", <div className="gtiles">{groups("alg")}</div>)}
         {kind != "ari" &&
+          !b.alone &&
           box(
             "ari",
             "Arithmetic",
@@ -464,7 +402,7 @@ export function Dock({ b, fly, setFly }: { b: Bench; fly: string; setFly: (f: st
         {box("chart", "Charts", <div className="gtiles">{groups("chart")}</div>)}
       </div>
       <div className="dsp" />
-      {(kind == "geo" || (b.all && (!kind || peek == "geo"))) && (
+      {(kind == "geo" || (b.all && !b.alone && (!kind || peek == "geo"))) && (
         <div className="grp">
           <h4>Instruments</h4>
           <div className="g3">

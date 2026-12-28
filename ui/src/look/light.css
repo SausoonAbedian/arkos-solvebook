@@ -1096,41 +1096,43 @@
 .light .slot.on::after {
   background: var(--ink);
 }
-.light :is(.paper, .figs) .geo > svg:not(.inst) :is([stroke="#7dffae"], [stroke="#0f9d45"]) {
+.light :is(.paper, .figs, .bes) .geo > svg:not(.inst) :is([stroke="#7dffae"], [stroke="#0f9d45"]) {
   stroke: var(--blue);
 }
-.light :is(.paper, .figs) .geo > svg:not(.inst) circle:is([stroke="#7dffae"], [stroke^="var(--g1"]) {
+.light :is(.paper, .figs, .bes) .geo > svg:not(.inst) circle:is([stroke="#7dffae"], [stroke^="var(--g1"]) {
   stroke: var(--org);
   fill: #e0701f12;
 }
-.light :is(.paper, .figs) .geo > svg:not(.inst) [stroke="#fff"] {
+.light :is(.paper, .figs, .bes) .geo > svg:not(.inst) [stroke="#fff"] {
   stroke: var(--ink);
 }
-.light :is(.paper, .figs) .geo > svg:not(.inst) [fill="#fff"]:not(rect, [stroke="#020604"]) {
+.light :is(.paper, .figs, .bes) .geo > svg:not(.inst) [fill="#fff"]:not(rect, [stroke="#020604"]) {
   fill: var(--ink);
 }
-.light :is(.paper, .figs) .geo [fill^="#22e06b"] {
+.light :is(.paper, .figs, .bes) .geo [fill^="#22e06b"] {
   fill: var(--gf);
 }
-.light :is(.paper, .figs) .geo [fill="#9cc9b0"] {
+.light :is(.paper, .figs, .bes) .geo [fill="#9cc9b0"] {
   fill: var(--idim);
 }
-.light :is(.paper, .figs) .geo [stroke="#22e06b"] {
+.light :is(.paper, .figs, .bes) .geo [stroke="#22e06b"] {
   stroke: #ffcf1a;
   stroke-opacity: 0.6;
 }
-.light :is(.paper, .figs) .geo circle[fill="#22e06b"] {
+.light :is(.paper, .figs, .bes) .geo circle[fill="#22e06b"] {
   fill: #ffcf1a;
   fill-opacity: 0.4;
 }
-.light :is(.paper, .figs) .geo circle[r=".34"] {
+.light :is(.paper, .figs, .bes) .geo circle[r=".34"] {
   stroke: var(--org);
   fill: none;
 }
 .light .squares .geo::before,
 .light .squares:not(:has(.geo)),
 .light .empty.squares {
-  background-image: linear-gradient(var(--rule) 1px, transparent 1px), linear-gradient(90deg, var(--rule) 1px, transparent 1px);
+  background-image:
+    linear-gradient(var(--rule) var(--gw, 1px), transparent var(--gw, 1px)),
+    linear-gradient(90deg, var(--rule) var(--gw, 1px), transparent var(--gw, 1px));
 }
 .light .inst {
   filter: drop-shadow(0 2px 3px #1c3a2a4d);

@@ -239,6 +239,37 @@
 .here .backb {
   display: none;
 }
+/* copy and delete are there when one points at a step, or comes to them with the keyboard: side by side in the upper right corner, in their colors. They lie over the step, so no step is higher for them */
+.step > .end > .backb.act {
+  position: absolute;
+  right: 4px;
+  top: 5px;
+  z-index: 2;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  opacity: 0;
+  pointer-events: none;
+}
+.step > .end > .backb.a-sheets {
+  right: 48px;
+  color: var(--blue, #2f6fe4) !important;
+}
+.step > .end > .backb.a-bin {
+  color: var(--red, #d93a3a) !important;
+}
+.step:hover > .end > .backb.act,
+.step > .end > .backb.act:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+.step.here > .end > .backb.act {
+  display: none;
+}
+.backb.act .ico {
+  width: 30px;
+  height: 30px;
+}
 .later {
   opacity: 0.28;
   pointer-events: none;
@@ -1115,14 +1146,17 @@ hr.thin {
 .squares .geo::before,
 .squares:not(:has(.geo)),
 .empty.squares {
-  background-image: linear-gradient(#2a8f5855 1px, transparent 1px), linear-gradient(90deg, #2a8f5855 1px, transparent 1px);
+  background-image:
+    linear-gradient(#2a8f5855 var(--gw, 1px), transparent var(--gw, 1px)),
+    linear-gradient(90deg, #2a8f5855 var(--gw, 1px), transparent var(--gw, 1px));
   background-size: 37.8px 37.8px;
 }
 /* one square is one centimeter, and they lie where the figure has them */
 .squares .geo::before {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: 0 0 var(--gb, 0px) var(--gl, 0px);
+  background-size: calc(37.8px * var(--u, 1)) calc(37.8px * var(--u, 1));
   background-position: var(--x, 0) var(--y, 0);
 }
 .inst {
@@ -1824,4 +1858,43 @@ input[type="range"]::-webkit-slider-thumb {
   width: 15px;
   height: 15px;
   color: var(--mute);
+}
+
+/* on a sheet, a button with a sign is colored in by hand when one points at it, all of it, in the color of its sign; sign and words are as light as the paper then. This is all that pointing at it does. Not the tool that is chosen: that one is filled already */
+.handmade:has(.sheetp) :is(button, summary)[data-fill="yes"]:is(:hover, :focus-visible):not(:disabled, .on, [aria-pressed="true"]) {
+  border: 0 solid transparent;
+  border-image: var(--fill) 56 fill / 14px / 5px stretch !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+.handmade:has(.sheetp) :is(button, summary)[data-fill="yes"]:is(:hover, :focus-visible):not(:disabled, .on, [aria-pressed="true"]),
+.handmade:has(.sheetp) :is(button, summary)[data-fill="yes"]:is(:hover, :focus-visible):not(:disabled, .on, [aria-pressed="true"]) :is(*, .ico.pz) {
+  color: #fdfdfb !important;
+}
+/* the signs of a sheet that had no color of their own */
+.handmade:has(.sheetp) :is(.aidb, .allin) .ico {
+  color: #b77a00;
+}
+.handmade:has(.sheetp) .zoom button > .ico {
+  color: var(--blue);
+}
+/* arrows: not on a filled button, where they are white */
+.handmade:has(.sheetp) :is(button, summary):not(.pri, .go) > .ico:is([data-i^="chevron"], [data-i^="arrow"]) {
+  color: var(--blue) !important;
+}
+.handmade:has(.sheetp) :is(.plx, .tool:not(.on)) .ico:is([data-i="x"], [data-i="trash-2"]) {
+  color: var(--red);
+}
+.handmade:has(.sheetp) .tool:not(.on) .ico[data-i="grp"] {
+  color: #7043d0;
+}
+.handmade:has(.sheetp) :is(button, summary) .ico:is([data-i="bin"], [data-i="delete"]) {
+  color: var(--red) !important;
+}
+.handmade:has(.sheetp) :is(button, summary) .ico:is([data-i="sheets"], [data-i="g-nums"]),
+.handmade:has(.sheetp) .btn.sq.quiet > .ico[data-i="minus"] {
+  color: var(--blue) !important;
+}
+.handmade:has(.sheetp) .btn.sq.quiet > .ico[data-i="sq"] {
+  color: #0a7172 !important;
 }

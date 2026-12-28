@@ -170,7 +170,7 @@
   margin: 0 12px 0 2px;
   translate: 0 -7px;
 }
-/* the tabs inside a page stand on a pencil line, and the open one covers it */
+/* the tabs inside a page stand above a pencil line */
 .light .nav.sub {
   position: relative;
   margin: 0 0 20px;
@@ -180,6 +180,10 @@
 }
 .handmade .nav.sub [aria-current] {
   z-index: 1;
+}
+/* they are words now: their underline stays clear of the pencil line they stand on */
+.handmade .nav.sub button {
+  translate: 0 -7px;
 }
 /* the name stands at the paper's left edge, as the tabs do at its right */
 .light .head:has(.nav) {
@@ -716,11 +720,6 @@ body:not(.small) .onep .ai .plate {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
-.sizebar .what {
-  margin-right: 2px;
-  font-weight: 600;
-  color: var(--blue);
-}
 .light .sheetp.nolist .sheetw {
   width: calc(100% - 24px);
   margin: 0 12px;
@@ -995,4 +994,339 @@ div:has(> .marks2) .end .ok {
   bottom: 3px;
   width: 30px;
   height: 26px;
+}
+
+/* ----- the editor of a figure: the tools, a paper of its own, and what is chosen at the right ----- */
+.light .sheetp.nolist.drawing {
+  --side: 318px;
+  grid-template-columns: calc(var(--tools) + 32px) minmax(0, 1fr) var(--side);
+  grid-template-areas: "dock work ai";
+}
+.light.handmade:has(.drawing) #head {
+  padding-left: 30px;
+}
+.drawing .ai {
+  margin: 0 14px 0 16px;
+  padding: 0 !important;
+}
+.light.handmade .drawing .ai .sh {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.drawing .ai .aib {
+  scrollbar-width: thin;
+}
+.light .sheetp.nolist.drawing:not(:has(.ai)) {
+  grid-template-columns: calc(var(--tools) + 32px) minmax(0, 1fr) 24px;
+  grid-template-areas: "dock work .";
+}
+.eacts {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+/* right of the red line, which every paper has */
+.geoed {
+  display: grid;
+  justify-items: safe center;
+  gap: 6px;
+  margin: 0 12px 0 66px;
+}
+.light .drawing .paper:has(.geoed) {
+  padding-top: 6px;
+}
+.geoed .geo {
+  max-width: none;
+}
+.drawhow {
+  color: var(--dim);
+  font-size: 14px;
+}
+.gpan {
+  gap: 12px;
+  overflow: hidden;
+}
+.gsc {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.gpan h6 {
+  margin: 0 0 3px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--dim);
+}
+.path {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 4px;
+  font-size: 14.5px;
+}
+.path .ico {
+  width: 11px;
+  height: 11px;
+  color: var(--dim);
+}
+.path b {
+  font-weight: 600;
+  color: var(--blue);
+}
+.nms > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+  margin-left: -8px;
+}
+.nm {
+  padding: 3px 8px;
+  border-radius: 7px;
+  font-size: 16px;
+  color: var(--ink);
+}
+.path .nm {
+  padding: 2px 4px;
+  font-size: 14.5px;
+}
+.nm:is(:hover, :focus-visible) {
+  background: #ffcf1a66;
+}
+.vals {
+  display: grid;
+  gap: 7px;
+}
+.val {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  font-size: 14.5px;
+}
+.val > span:first-child {
+  color: var(--dim);
+}
+.val .field {
+  height: 34px;
+  width: 124px;
+  font-size: 15px;
+}
+.val.wide .field {
+  width: 100%;
+}
+.val input {
+  min-width: 0;
+  width: 100%;
+}
+.val i {
+  font-style: normal;
+  color: var(--dim);
+}
+.val b {
+  font-weight: 600;
+}
+.inout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.inout button {
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+  padding: 6px 4px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  font-size: 14.5px;
+}
+.inout [aria-pressed="true"] {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+.does {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+}
+.does .btn {
+  white-space: normal;
+  text-align: left;
+}
+.grid3 {
+  display: grid;
+  gap: 5px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.grid3 > label:not(.val) {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 14.5px;
+  cursor: pointer;
+}
+.grid3 .val {
+  grid-template-columns: minmax(0, 1fr) 124px;
+}
+.grid3 .val:first-of-type {
+  margin-top: 6px;
+}
+.grid3 [type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--blue);
+}
+.gpan .what {
+  flex: none;
+}
+.gpan .what summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--dim);
+  font-size: 14px;
+  font-weight: 400;
+  cursor: pointer;
+  list-style: none;
+}
+.gpan .what .ico {
+  width: 12px;
+  height: 12px;
+}
+.gpan .what > div {
+  max-height: 30vh;
+  overflow: auto;
+  padding-top: 8px;
+}
+/* a step to read beside the open one */
+.bes {
+  display: flex;
+  gap: 8px;
+  padding: 4px 0;
+  min-width: 0;
+}
+.bes > span {
+  flex: none;
+  width: 14px;
+  padding-top: 3px;
+  font-size: 13px;
+  color: var(--dim);
+}
+.bes > div {
+  flex: 1;
+  min-width: 0;
+}
+.drawing .ai hr {
+  width: 100%;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.eacts [aria-pressed="true"] .ico {
+  color: var(--blue);
+}
+/* what a thing can do: the same rows in the panel at the right and in the menu of a right click */
+.val.opts {
+  grid-template-columns: 78px minmax(0, 1fr);
+}
+.opts .o {
+  display: flex;
+  gap: 2px;
+}
+.opts .o.o button {
+  width: 34px;
+  height: 28px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  color: var(--ink);
+}
+.opts .o.o [aria-pressed="true"] {
+  background: var(--blue);
+  color: #fff;
+}
+.opts .o svg {
+  width: 24px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.opts .swatches {
+  gap: 7px;
+}
+.opts .swatches.swatches button {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+}
+/* marks, constructions and transformations open in place, as the toolboxes at the left do */
+.gpan .can summary {
+  color: var(--ink);
+  font-size: 15px;
+}
+.gpan .can summary .ico:first-child {
+  width: 22px;
+  height: 22px;
+}
+.gpan .can summary .ico:last-child {
+  margin-left: auto;
+}
+.gpan .can[open] summary .ico:last-child {
+  rotate: 180deg;
+}
+.gpan .can > div {
+  max-height: none;
+  overflow: visible;
+}
+/* the menu of a right click stands where one clicked, above everything */
+.cxw {
+  position: fixed;
+  z-index: 60;
+  left: 0;
+  top: 0;
+}
+.cxw > .menu.cx.cx.cx {
+  position: static;
+  width: 272px;
+  max-width: none;
+  padding: 7px;
+}
+.cx h5 {
+  margin: 2px 10px 5px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.cx .val {
+  padding: 0 8px 0 12px;
+}
+.cx .up .ico:last-child {
+  margin-left: auto;
+  width: 12px;
+  height: 12px;
+}
+.light.handmade .cx .del {
+  color: var(--red);
+}
+/* what is shown or not is said in a word */
+.opts .o.words {
+  gap: 4px;
+}
+.opts .o.words button {
+  width: auto;
+  padding: 0 8px;
+  font-size: 13.5px;
+  border: 1px solid var(--line);
+}
+.opts .o.words [aria-pressed="true"] {
+  border-color: var(--blue);
 }

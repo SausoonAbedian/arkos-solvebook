@@ -413,6 +413,16 @@
   interactivity: inert;
   transition: opacity 0.4s;
 }
+.opening.fresh :is(.head, #scr, .bt, .recent) {
+  transition: none;
+}
+/* the formulas on the desk wait as well, and come with the bar */
+.opening #desk {
+  opacity: 0;
+}
+.opened #desk {
+  animation: dawn 0.35s ease-out backwards;
+}
 @keyframes dawn {
   from {
     opacity: 0.004;

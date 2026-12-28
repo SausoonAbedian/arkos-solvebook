@@ -1,6 +1,9 @@
 import { expect, test } from "vitest";
 import { check, played, read, result, solve, start, type Ari } from "./ari";
-import { addLine, angle, away, bent, bowed, dist, extent, isRect, loop, marked, marksOn, meet, middle, mirror, mirrored, nameAt, named, nearlyRect, nextLetter, newFig, reach, shape, sizes, snap, straighten, sweep, tangents, within, written, type Item, type P } from "./geo"; // prettier-ignore
+import { angle, away, bent, bowed, dist, extent, isRect, loop, marked, marksOn, meet, middle, mirror, mirrored, nameAt, nearlyRect, nextLetter, newFig, reach, shape, sizes, snap, straighten, sweep, tangents, within, written, type Item, type Fig, type P } from "./geo"; // prettier-ignore
+import { add, makeShape, ready, work } from "./parts";
+
+const addLine = (f: Fig, a: P, b: P) => work(f, (g) => add(g, "seg", a, b));
 
 test("the full solution of every kind of calculation is right", () => {
   const cases: [string, string][] = [["478", "256"], ["999", "1"], ["523", "178"], ["1000", "1"], ["348", "26"], ["705", "10"], ["156", "12"], ["17", "5"], ["1000", "8"], ["3", "7"], ["4", "0"]]; // prettier-ignore
@@ -36,61 +39,36 @@ test("decimals, remainders and repeating digits", () => {
   expect(q("17", "5", "4")).toBe("wrong");
   expect(read(["5/4", "2/11", "", "−"])).toBe("4"); // a borrowed ten has two digits and is no digit of the number
 });
-test("lines that cross are cut into sections that close up to shapes", () => {
+test("lines that close up can become a shape, and what is drawn is drawn to their crossing", () => {
   const f = newFig();
   addLine(f, [0, 0], [4, 4]);
   addLine(f, [0, 4], [4, 0]);
-  addLine(f, [0, 4], [4, 4]);
-  expect(f.items.length).toBe(5);
-  const on = (p: P) => f.items.filter((s) => s.p.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 1e-6));
-  const low = f.items.filter((s) => s.p.every((q) => q[1] >= 2 - 1e-9));
-  expect(loop(low)?.length).toBe(3);
-  expect(loop(f.items)).toBeNull();
-  expect(on([2, 2]).length).toBe(4);
   expect(snap(f, [2.1, 2.05])?.word).toBe("point");
+  addLine(f, [0, 4], [2, 2]);
+  const g = newFig();
+  addLine(g, [0, 4], [4, 4]);
+  addLine(g, [4, 4], [2, 2]);
+  expect(loop(g.items.filter((s) => s.t == "seg"))).toBeNull();
+  addLine(g, [2, 2], [0, 4]);
+  const ring = loop(g.items.filter((s) => s.t == "seg"))!;
+  expect(ring).toHaveLength(3);
+  work(g, (h) => makeShape(h, ring.map((p) => h.items.find((s) => s.t == "pt" && dist(s.p[0], p) < 1e-6)!.id))); // prettier-ignore
+  expect(g.items.filter((s) => s.t != "pt").map((s) => s.t)).toEqual(["poly"]);
 });
-test("the name of a line names its two points, and a point has one letter", () => {
-  const f = newFig(),
-    [ab] = addLine(f, [0, 0], [4, 0]),
-    [bc] = addLine(f, [4, 3], [4, 0]),
-    of = (id: number) => f.items.find((s) => s.id == id)!,
-    all = () => f.items.flatMap((s) => written(s, f.items).map((l) => [l.n, ...l.p]));
-  named(f, of(ab), "AB");
-  expect(all()).toEqual([["A", 0, 0], ["B", 4, 0]]); // prettier-ignore
-  // B is already there, so the line that was drawn from C to B can be called BC; B is not written again
-  named(f, of(bc), "BC");
-  expect(all()).toEqual([["A", 0, 0], ["B", 4, 0], ["C", 4, 3]]); // prettier-ignore
+test("a line from before that is named by its two points gives them its letters, once", () => {
+  const f = newFig();
+  f.items.push({ id: 1, t: "seg", p: [[0, 0], [4, 0]], n: "AB" }, { id: 2, t: "seg", p: [[4, 3], [4, 0]], n: "CB" }, { id: 3, t: "seg", p: [[0, 0], [4, 3]], n: "5 cm" }); // prettier-ignore
+  f.next = 4;
+  const all = () => f.items.flatMap((s) => written(s, f.items).map((l) => [l.n, ...l.p])).sort();
+  const was = all();
+  expect(was).toEqual([["A", 0, 0], ["B", 4, 0], ["C", 4, 3]]); // prettier-ignore
+  ready(f);
+  expect(all()).toEqual(was);
   expect(nextLetter(f)).toBe("D");
-  // another letter for the point counts for both lines
-  named(f, of(ab), "AK");
-  expect(of(bc).n).toBe("KC");
-  // points that were there before are renamed, and the line doesn't write their letters again
-  f.items.push({ id: 50, t: "pt", p: [[0, 0]], n: "X" });
-  named(f, of(ab), "PK");
-  expect(of(50).n).toBe("P");
-  expect(all().filter((l) => l[0] == "P")).toHaveLength(1);
-  // any other name stands at the middle and leaves the points alone
-  for (const n of ["a", "5 cm", "A", ""]) {
-    named(f, of(ab), n);
-    expect(written(of(ab), f.items)).toEqual([]);
-    expect([of(50).n, of(bc).n]).toEqual(["P", "KC"]);
-  }
-});
-test("a line with letters that is cut keeps them at its ends", () => {
-  const f = newFig(),
-    [ab] = addLine(f, [0, 2], [6, 2]);
-  named(
-    f,
-    f.items.find((s) => s.id == ab)!,
-    "AB",
-  );
-  addLine(f, [3, 0], [3, 5]);
-  expect(f.items.flatMap((s) => written(s, f.items).map((l) => [l.n, ...l.p]))).toEqual([["A", 0, 2], ["B", 6, 2]]); // prettier-ignore
-  expect(f.items.filter((s) => s.t == "seg" && s.n)).toEqual([]);
-  // and they stand beside the ends, not on the line
-  const at = f.items.flatMap((s) => written(s, f.items).map((l) => l.at[0]));
-  expect(at[0]).toBeLessThan(-0.3);
-  expect(at[1]).toBeGreaterThan(6.3);
+  expect(f.items.find((s) => s.id == 3)!.n).toBe("5 cm");
+  // the letters stand beside the ends, not on the line
+  const at = f.items.flatMap((s) => written(s, f.items).map((l) => l.at));
+  expect(at[0][0]).toBeLessThan(0);
 });
 test("with squares everything is drawn to their corners, but what is there comes first", () => {
   const f = newFig();
@@ -128,23 +106,13 @@ test("a line that is bent is an arc between its two ends", () => {
   expect(sizes(half)[0].v).toBeCloseTo(3 * Math.PI);
   expect(sizes({ ...half, p: sizes(half)[0].set(6 * Math.PI) })[0].v).toBeCloseTo(6 * Math.PI);
   // what is only for straight lines leaves it alone
-  const f = newFig();
-  f.items.push(half);
-  addLine(f, [4, 0], [4, 8]);
-  expect(f.items).toHaveLength(2);
   expect(loop([half, { id: 2, t: "seg", p: [[7, 5], [4, 9]] }, { id: 3, t: "seg", p: [[4, 9], [1, 5]] }])).toBeNull(); // prettier-ignore
 });
-test("a bent line that is turned by its name, or mirrored, keeps its form", () => {
-  const f = newFig(),
-    s: Item = { id: 1, t: "seg", p: [[1, 5], [7, 5]], bend: 0.25 }, // prettier-ignore
-    top = middle(s);
-  f.items.push(s, { id: 2, t: "pt", p: [[7, 5]], n: "A" }); // prettier-ignore
-  named(f, s, "AB");
-  expect(s.p[0]).toEqual([7, 5]);
-  middle(s).forEach((v, i) => expect(v).toBeCloseTo(top[i]));
-  const m = mirror(s, [[0, 5], [9, 5]]); // prettier-ignore
+test("a bent line that is mirrored keeps its form", () => {
+  const s: Item = { id: 1, t: "seg", p: [[1, 5], [7, 5]], bend: 0.25 }, // prettier-ignore
+    m = mirror(s, [[0, 5], [9, 5]]); // prettier-ignore
   expect(m.p).toEqual(s.p);
-  expect(middle(m)[1]).toBeCloseTo(10 - top[1]);
+  expect(middle(m)[1]).toBeCloseTo(10 - middle(s)[1]);
 });
 test("measuring, sizes, tangents and straightening", () => {
   expect(angle([0, 0], [1, 0], [0, -1])).toBeCloseTo(90);
@@ -187,18 +155,18 @@ test("the room a round shape takes is all of it, not only its points", () => {
   const r = reach({ id: 1, k: "ruler", x: 5, y: 2, r: 90 });
   expect(Math.max(...r.map((q) => q[1])) - Math.min(...r.map((q) => q[1]))).toBeGreaterThan(13);
 });
-test("a mark belongs to the side that was clicked", () => {
+test("a mark belongs to one side, and a side has marks of one kind only", () => {
   let s: Item = { id: 1, t: "poly", p: [[0, 0], [4, 0], [4, 3], [0, 3]] }; // prettier-ignore
-  s = { ...s, ...marked(s, "tick", 1) };
-  expect([0, 1, 2, 3].map((i) => marksOn(s.tick, i))).toEqual([0, 1, 0, 0]);
-  s = { ...s, ...marked(s, "arrow", 1) };
+  s = { ...s, ...marked(s, "tick", 1, 2) };
+  expect([0, 1, 2, 3].map((i) => marksOn(s.tick, i))).toEqual([0, 2, 0, 0]);
+  s = { ...s, ...marked(s, "arrow", 1, 1) };
   expect([marksOn(s.tick, 1), marksOn(s.arrow, 1), marksOn(s.arrow, 0)]).toEqual([0, 1, 0]);
-  for (let i = 0; i < 3; i++) s = { ...s, ...marked(s, "arrow", 1) };
+  s = { ...s, ...marked(s, "arrow", 1, 0) };
   expect(s.arrow).toBeUndefined();
-  // figures from before have one number for all sides, and one more click changes only one of them
+  // figures from before have one number for all sides, and a change changes only one of them
   const old = { ...s, tick: 2 };
   expect(marksOn(old.tick, 3)).toBe(2);
-  expect([0, 1].map((i) => marksOn(marked(old, "tick", 0).tick, i))).toEqual([3, 2]);
+  expect([0, 1].map((i) => marksOn(marked(old, "tick", 0, 3).tick, i))).toEqual([3, 2]);
 });
 
 test("the measure of an angle never touches its arc, wherever the angle opens", () => {

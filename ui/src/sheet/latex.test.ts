@@ -3,7 +3,7 @@ import type { Step } from "../model";
 import { newAri, start } from "./ari";
 import { newChart } from "./chart";
 import { printed } from "./check";
-import { newFig } from "./geo";
+import { newFig, type Fig } from "./geo";
 import { latex } from "./latex";
 
 test("the LaTeX of a figure keeps its letters, marks and angles", () => {
@@ -60,4 +60,10 @@ test("a step that was begun and left empty is not printed", () => {
   expect(full.filter(printed)).toEqual(full);
   const t = latex({ id: 1, n: "s", at: "", open: 0, entries: [{ id: 1, no: null, v: 0, steps: l, state: 4, hints: [], past: [], next: [] }] }); // prettier-ignore
   expect(t).not.toContain("subsection");
+});
+
+test("the shade of an area with a round side is filled without lines, along its rim", () => {
+  const fig: Fig = { ...newFig(), items: [{ id: 1, t: "poly", bare: true, shade: true, p: [[4, 7], [12, 7]], arc: [0, 9], rim: [[4, 7], [12, 7], [8, 5]] }] }; // prettier-ignore
+  const t = latex({ id: 1, n: "s", at: "", open: 0, entries: [{ id: 1, no: null, v: 0, steps: [{ id: 1, k: "geo", fig }], state: 4, hints: [], past: [], next: [] }] }); // prettier-ignore
+  expect(t).toContain("\\path[fill=black!10] (4,7) -- (12,7) -- (8,5) -- cycle;");
 });

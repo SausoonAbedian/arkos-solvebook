@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useReducer, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { lay } from "../look/drawings.js";
 import { Brand, Btn, Entry as MenuEntry, Head, Icon, Item, Menu, Plate, Sign, Socket, Sq, useGo, type Page } from "../look/ui";
 import { STATUS, TOP, put, type Entry, type Step, type StepKind } from "../model";
 import { Picker } from "../pages/Bank";
@@ -10,8 +11,8 @@ import { KINDS, StepBox } from "./Steps";
 import { filled } from "./check";
 import { useWork } from "./Work";
 
-/** A name that can be changed right where it stands. pen: with the sign that says so. */
-function Title({ n, set, label, pen }: { n: string; set: (n: string) => void; label: string; pen?: boolean }) {
+/** A name that can be changed right where it stands. */
+function Title({ n, set, label }: { n: string; set: (n: string) => void; label: string }) {
   const [name, setName] = useState<string | null>(null);
   const keep = () => {
     if (name?.trim()) set(name.trim());
@@ -20,7 +21,6 @@ function Title({ n, set, label, pen }: { n: string; set: (n: string) => void; la
   return name == null ? (
     <button className="title" title="Rename" onClick={() => setName(n)}>
       <span className="ell">{n}</span>
-      {pen && <Icon k="pencil" />}
     </button>
   ) : (
     <input
@@ -49,6 +49,7 @@ const Layout = ({
   zoom,
   frame = "",
   won,
+  cls = "",
 }: {
   head: ReactNode;
   dock: ReactNode;
@@ -60,6 +61,7 @@ const Layout = ({
   zoom: number;
   frame?: string;
   won?: boolean;
+  cls?: string;
 }) => {
   const paper = useRef<HTMLDivElement>(null);
   // in a window of another size it is worked out again
@@ -72,6 +74,7 @@ const Layout = ({
   useLayoutEffect(() => {
     for (const n of paper.current!.querySelectorAll<HTMLElement>(".step .bd>:is(.geo,.chart,.chartrow,.arx,.math),.step .bd>div>.geo")) {
       n.style.zoom = "";
+      n.style.removeProperty("--gw");
       n.classList.remove("lines");
       const t = n.closest<HTMLElement>(".step")!,
         room = t.querySelector<HTMLElement>(".bd")!.clientWidth,
@@ -80,14 +83,21 @@ const Layout = ({
       // a formula stays large enough to be read; what is then still too long goes on in the next line
       const least = n.classList.contains("math") ? 0.6 : 0;
       n.style.zoom = String(Math.max(least, k));
+      // the squares keep lines of one pixel, however small the figure is shown
+      n.style.setProperty("--gw", `${1 / Math.max(least, k)}px`);
       n.classList.toggle("lines", k < least);
     }
   });
+  // the pages of the notebook lie elsewhere when a figure is open
+  useLayoutEffect(() => {
+    lay();
+    return () => void requestAnimationFrame(lay);
+  }, [cls]);
   return (
     <>
       {head}
       <main id="view">
-        <div className={`sheetp ${list ? "" : "nolist"} ${won ? "won" : ""}`}>
+        <div className={`sheetp ${list ? "" : "nolist"} ${won ? "won" : ""} ${cls}`}>
           {dock}
           {list && (
             <aside className="probs">
@@ -124,6 +134,15 @@ const Layout = ({
     </>
   );
 };
+
+/** A step in its editor: its tools, a paper that is all its own, and at the right what is chosen or what one needs to read. */
+const Drawing = ({ w, head }: { w: ReturnType<typeof useWork>; head: ReactNode }) =>
+  w.editor && (
+    <Layout key="drawing" cls="drawing" head={head} dock={w.dock} zoom={w.editor.zoom} plate={w.editor.back} top={w.editor.top} side={w.editor.side}>
+      {w.editor.paper}
+      {w.aids}
+    </Layout>
+  );
 
 export function SheetPage({ id, save }: { id: number; save?: boolean }) {
   useDb();
@@ -349,6 +368,7 @@ function Solving({
   const w = useWork({
     steps: e.steps,
     locked: over,
+    given: ver?.steps,
     save: (l, live) =>
       touch(() => {
         // shortcut: the history keeps the last 200 states as they were; with large figures, only what changed should be kept
@@ -370,6 +390,7 @@ function Solving({
     // while a person judges the steps, none of them is open for the tools
     if (ai.mode == "me") w.leave();
   }, [ai.mode]);
+  if (w.editor) return <Drawing w={w} head={head} />;
   const newer = p && !p.gone && !over && e.v < p.vers.length - 1;
   return (
     <Layout
@@ -539,6 +560,7 @@ export function ProblemEditor({ no, from, own = TOP }: Extract<Page, { p: "edit"
         </form>
       </Layout>
     );
+  if (w.editor) return <Drawing w={w} head={<Head on="bank" />} />;
   return (
     <Layout
       head={<Head on="bank" />}
@@ -547,7 +569,7 @@ export function ProblemEditor({ no, from, own = TOP }: Extract<Page, { p: "edit"
       plate={
         <span className="naming">
           {back}
-          <Title n={t} label="Name of the problem" set={(n) => keep(n, steps)} pen />
+          <Title n={t} label="Name of the problem" set={(n) => keep(n, steps)} />
         </span>
       }
       top={

@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Btn, Icon, Sq } from "../look/ui";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Btn, Icon, Plate, Sq } from "../look/ui";
 import { Formula, Words } from "../math/Formula";
 import { ahead, back, end, held, inFormula, insert, left, lineEnd, right, type Cursor, type Piece, type Row } from "../math/row";
 import type { Chart, Step, StepKind } from "../model";
@@ -9,9 +9,11 @@ import { Q, isNumber, newAri, played, solve, start, width, type Ari, type Op, ty
 import { ChartView } from "./ChartView";
 import { letters, newChart } from "./chart";
 import { Dock, type Bench } from "./Dock";
-import { GeoEditor } from "./GeoEditor";
-import { center, depth, enlarged, moved, turn, type P } from "./geo";
-import { KINDS, StepBox, newBody } from "./Steps";
+import { GeoEditor, type GeoMenu } from "./GeoEditor";
+import { GeoPanel } from "./GeoPanel";
+import { center, enlarged, turn, type Fig, type Inst, type P } from "./geo";
+import { NONE, aimed, erase, fit, markOf, place as placeShapes, ready, still, work, type Pick } from "./parts";
+import { Beside, KINDS, StepBox, newBody } from "./Steps";
 import { filled } from "./check";
 import { Aids } from "./Aids";
 
@@ -36,6 +38,7 @@ export function useWork({
   locked,
   next,
   all,
+  given,
 }: {
   steps: Step[];
   /** Keeps the steps as they are now. With live it belongs to the change before, so that one undo takes back both. */
@@ -46,6 +49,8 @@ export function useWork({
   next?: string;
   /** Every toolbox is there from the start, and a tool that doesn't fit the open step begins one of its own. */
   all?: boolean;
+  /** The problem, to read it while one works on a step. */
+  given?: Step[];
 }) {
   // prettier-ignore
   const [active, setActive] = useState<number | null>(null),
@@ -54,9 +59,13 @@ export function useWork({
     [spot, setSpot] = useState<Spot | null>(null),
     [small, setSmall] = useState(false),
     [tool, setTool] = useState("sel"),
-    [sel, setSel] = useState<number[]>([]),
+    [picked, pick] = useState<Pick>(NONE),
+    [hint, setHint] = useState<Pick | null>(null),
+    [menu, setMenu] = useState<GeoMenu | null>(null),
     [fly, setFly] = useState(""),
     [zoom, setZoom] = useState(1),
+    // a figure is zoomed by itself: the sheet around it stays as large as it was
+    [figZoom, setFigZoom] = useState(1),
     [aid, setAid] = useState<string[]>([]),
     [at, setAt] = useState<{ id: number; mid: boolean } | null>(null);
   const s = locked ? undefined : steps.find((x) => x.id == active);
@@ -64,6 +73,26 @@ export function useWork({
   useEffect(() => {
     if (active != null && !steps.some((x) => x.id == active)) setActive(null);
   }, [steps, active]);
+
+  /* ----- a figure is worked on in an editor of its own, with everything in it hanging on its points ----- */
+  const raw = s?.k == "geo" ? s.fig : null,
+    fig = useMemo(() => raw && ready(structuredClone(raw)), [raw]),
+    it = fig ? still(fig, picked) : NONE,
+    sel = aimed(it);
+  const geo = (f: (g: Fig) => void, live?: boolean | string) => {
+    if (!fig) return false;
+    const g = structuredClone(fig);
+    work(g, f);
+    // a figure from before that gets its points is not changed by that alone
+    return JSON.stringify(g) != JSON.stringify(fig) && change((x) => x.k == "geo" && (x.fig = g), live);
+  };
+  // back from the editor, the sheet is where one left it
+  const left0 = useRef(0),
+    drawing = !!s;
+  useLayoutEffect(() => {
+    if (!drawing) return;
+    return () => void requestAnimationFrame(() => document.querySelector(".paper")?.scrollTo(0, left0.current));
+  }, [drawing]);
 
   /** What was changed last, by its name: only what goes on with the same thing is taken back together with it. */
   const last = useRef("");
@@ -82,35 +111,40 @@ export function useWork({
   };
   const open = (x: Step) => {
     if (x.id == active) return;
+    if (!s) left0.current = document.querySelector(".paper")?.scrollTop ?? 0;
     // the keyboard now writes in the step, and a space doesn't press the button again that opened it
     (document.activeElement as HTMLElement | null)?.blur();
     last.current = "";
     setActive(x.id);
     fold();
     setTool("sel");
-    setSel([]);
+    pick(NONE);
     setAt(null);
     setWhich(0);
     setCursor(end(x.k == "alg" || x.k == "text" ? x.row : x.k == "chart" ? (x.chart.fs[0] ?? []) : []));
     setSpot(x.k == "ari" ? firstSpot(x.ari) : null);
   };
   // where the tools open in place, they cover nothing and stay as one left them
-  const fold = () => void (all || setFly(""));
+  const inPlace = all || drawing,
+    fold = () => void (inPlace || setFly(""));
   /** Out of the step one works on. One that is still empty goes. */
   const close = () => {
     if (s && !filled(s)) save(steps.filter((x) => x != s), true); // prettier-ignore
     last.current = "";
     setActive(null);
-    fold();
+    if (!all) setFly("");
     setTool("sel");
-    setSel([]);
+    pick(NONE);
+    setHint(null);
   };
   const add = (k: StepKind, after?: number, f?: (x: Step) => void) => {
     const x: Step = { ...newBody(k), id: newId() },
-      // in the designer a part that was begun and left empty makes room for the next one
-      l = steps.filter((y) => !all || filled(y) || y.id == after);
+      // one that was begun and left empty makes room for the next one
+      stays = (y: Step) => filled(y) || (!all && y != s),
+      to = after == null ? steps.length : steps.findIndex((y) => y.id == after) + 1,
+      l = steps.filter(stays);
     f?.(x);
-    l.splice(after == null ? l.length : l.findIndex((y) => y.id == after) + 1, 0, x);
+    l.splice(steps.slice(0, to).filter(stays).length, 0, x);
     save(l);
     open(x);
   };
@@ -184,7 +218,8 @@ export function useWork({
   const bench: Bench = {
     kind: s?.k ?? null,
     writes: !!row,
-    all,
+    all: inPlace,
+    alone: !!s,
     off: all && locked,
     add,
     tool,
@@ -199,13 +234,12 @@ export function useWork({
       }
       return s?.k == "geo" && tool == id;
     },
-    color: s?.k == "geo" && sel.length ? [...new Set(s.fig.items.filter((i) => sel.includes(i.id)).map((i) => i.c ?? 0))] : [],
     setTool: (t) => {
       if (s?.k != "geo") using("geo", () => {});
       setTool(t);
       fold();
       // only a mirror needs to know what was chosen before
-      if (t != "sel" && t != "t:refl") setSel([]);
+      if (t != "sel" && t != "t:refl") pick(NONE);
     },
     key,
     digit,
@@ -249,42 +283,33 @@ export function useWork({
       }
     },
     mark(what, v) {
-      if (s?.k != "geo") return;
-      change((x) => {
-        if (x.k != "geo") return;
-        const on = x.fig.items.filter((i) => sel.includes(i.id));
+      if (!fig || !sel.length) return;
+      if (what == "delete") {
+        geo((g) => erase(g, it.sel, it.part, it.out));
+        return pick(it.part.length ? { sel: it.sel, part: [] } : NONE);
+      }
+      // of an angle it is its mark that has a color
+      const own = it.part.length == 3 ? [markOf(fig, it.part, it.out)?.id] : sel;
+      geo((g) => {
+        const on = g.items.filter((i) => own.includes(i.id));
         if (what == "c") on.forEach((i) => (i.c = v));
-        if (what == "g") {
-          const apart = on.every((i) => i.g),
-            g = x.fig.next++;
-          on.forEach((i) => (i.g = apart ? undefined : g));
-        }
-        if (what == "delete") x.fig.items = x.fig.items.filter((i) => !sel.includes(i.id));
-      });
-    },
-    transform(what, a, b) {
-      if (s?.k != "geo" || !sel.length) return tell("Select something in the figure first.");
-      change((x) => {
-        if (x.k != "geo") return;
-        const on = x.fig.items.filter((i) => sel.includes(i.id)),
-          o: P = on.length > 1 ? (on.find((i) => i.t == "pt")?.p[0] ?? center(on)) : center(on);
-        for (const i of on) i.p = what == "trans" ? moved(i, [a, -b]) : i.p.map((p) => (what == "rot" ? turn(p, o, a) : enlarged(p, o, a)));
-        x.fig.h = Math.max(x.fig.h, Math.ceil(depth(x.fig)));
+        if (what == "w") on.forEach((i) => (i.w = v));
+        if (what == "dash" || what == "shade") on.forEach((i) => (i[what] = v ? true : undefined));
       });
     },
     place(k) {
-      using("geo", (x) => {
-        if (x.k != "geo") return;
-        const f = x.fig;
-        f.inst.push({
+      const lay = (f: Fig) => {
+        const i: Inst = {
           id: f.next++,
           k,
           x: ["prot", "prot360", "comp", "div"].includes(k) ? f.w / 2 : 1.5,
           y: k == "comp" || k == "div" ? f.h - 1 : f.h / 2 + 1,
           r: 0,
-          ...(k == "comp" || k == "div" ? { open: 3 } : {}),
-        });
-      });
+        };
+        f.inst.push(k == "comp" || k == "div" ? { ...i, open: 3 } : i);
+      };
+      if (fig) geo(lay);
+      else using("geo", (x) => x.k == "geo" && lay(x.fig));
       setTool("sel");
     },
     chart(what) {
@@ -304,8 +329,19 @@ export function useWork({
       });
     },
     aid: (k) => setAid(aid.includes(k) ? aid.filter((x) => x != k) : [...aid, k]),
-    zoom,
-    setZoom,
+    zoom: fig ? figZoom : zoom,
+    setZoom: fig ? setFigZoom : setZoom,
+  };
+
+  /** Turns, moves or enlarges what is chosen in the figure. */
+  const transform = (what: string, a: number, b: number) => {
+    if (!fig || !sel.length) return tell("Select something in the figure first.");
+    geo((g) => {
+      const on = g.items.filter((i) => sel.includes(i.id)),
+        o: P = on.length > 1 ? (on.find((i) => i.t == "pt")?.p[0] ?? center(on)) : center(on);
+      placeShapes(g, sel, (p) => (what == "trans" ? [p[0] + a, p[1] - b] : what == "rot" ? turn(p, o, a) : enlarged(p, o, a)));
+      fit(g);
+    });
   };
 
   /* ----- the keyboard: words in texts, the arrows, and shortcuts. Formulas are made with the buttons ----- */
@@ -319,11 +355,13 @@ export function useWork({
     const ctrl = e.ctrlKey && !e.altKey;
     if (ctrl && e.key.toLowerCase() == "z") return (e.preventDefault(), e.shiftKey ? redo() : undo());
     if (ctrl && e.key.toLowerCase() == "y") return (e.preventDefault(), redo());
-    // first what is chosen is let go, then the step
-    if (e.key == "Escape") return (fly && !all) || at || tool != "sel" || sel.length ? (fold(), setAt(null), setTool("sel"), setSel([])) : close();
+    // first the menu closes, then what is chosen is let go, then the step
+    if (e.key == "Escape" && menu) return setMenu(null);
+    if (e.key == "Escape")
+      return (fly && !inPlace) || at || tool != "sel" || sel.length || it.area ? (fold(), setAt(null), setTool("sel"), pick(NONE)) : close();
     if (!s || ctrl) return;
     const done = () => e.preventDefault();
-    if (s.k == "geo" && (e.key == "Delete" || e.key == "Backspace") && sel.length) return (done(), bench.mark("delete"), setSel([]));
+    if (s.k == "geo" && (e.key == "Delete" || e.key == "Backspace") && sel.length) return (done(), bench.mark("delete"));
     if (s.k == "ari" && spot && e.key.startsWith("Arrow")) {
       const d = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[e.key]!;
       return (done(), setSpot({ r: Math.max(Q, Math.min(s.ari.rows.length - 1, spot.r + d[0])), c: Math.max(0, spot.c + d[1]) }));
@@ -351,29 +389,14 @@ export function useWork({
     e.preventDefault();
     write(insert(row, inFormula(row, cursor) ? { path: [], at: (cursor.path[0] as number) + 1 } : cursor, ...t));
   };
-  // a click beside the step one works on closes it, and one beside its figure lets go what is chosen there. A click, not only a press: one can still scroll and drag
-  const beside = useRef<(e: MouseEvent) => void>(() => {});
-  const pressed = useRef<EventTarget | null>(null);
-  beside.current = (e) => {
-    const t = e.target as Element;
-    if (!s || pressed.current != t || !t.isConnected) return;
-    if (t.matches(".step.on, .step.on .bd, .step.on .bd > div")) return (setTool("sel"), setSel([]));
-    if (!t.closest(".step, .addrow, .ins, .backp, .lying, .dock, .ai, .over, .menu, .toast, button, input, label")) close();
-  };
   useEffect(() => {
     const f = (e: KeyboardEvent) => keys.current(e),
-      p = (e: ClipboardEvent) => paste.current(e),
-      d = (e: PointerEvent) => void (pressed.current = e.target),
-      c = (e: MouseEvent) => beside.current(e);
+      p = (e: ClipboardEvent) => paste.current(e);
     addEventListener("keydown", f);
     addEventListener("paste", p);
-    addEventListener("pointerdown", d, true);
-    addEventListener("click", c);
     return () => {
       removeEventListener("keydown", f);
       removeEventListener("paste", p);
-      removeEventListener("pointerdown", d, true);
-      removeEventListener("click", c);
     };
   }, []);
 
@@ -382,6 +405,7 @@ export function useWork({
     after = steps.length - i - 1,
     span = after == 1 ? `step ${i + 2}` : `steps ${i + 2} to ${steps.length}`;
   const edit = { cursor, place };
+  /** A step while it is worked on. A figure has more than its paper, see below. */
   const body = (x: Step): ReactNode => {
     if (x.k == "alg")
       return (
@@ -408,16 +432,7 @@ export function useWork({
           <Words row={x.row} e={edit} />
         </div>
       );
-    if (x.k == "geo")
-      return (
-        <GeoEditor
-          fig={x.fig}
-          edit={(f, live) => change((y) => y.k == "geo" && f(y.fig), live)}
-          squares={x.sq}
-          maker={all}
-          {...{ tool, setTool, sel, setSel, zoom }}
-        />
-      );
+    if (x.k == "geo") return null;
     if (x.k == "ari") return <AriEditor a={x.ari} spot={spot} setSpot={setSpot} edit={ari} cross={small} />;
     return (
       <ChartEditor
@@ -428,6 +443,102 @@ export function useWork({
         edit={(f, live) => change((y) => y.k == "chart" && f(y.chart), live)}
       />
     );
+  };
+  const copy = (x: Step) => {
+    const c = { ...structuredClone(x), id: newId(), mark: undefined };
+    save(steps.toSpliced(steps.indexOf(x) + 1, 0, c));
+  };
+  // what one needs to see while one works: the problem, and on a sheet the steps before this one
+  const nth = s ? steps.indexOf(s) : 0,
+    rest = all ? steps.filter((x) => x != s && filled(x)) : steps.slice(0, nth).filter(filled),
+    restName = all ? "The rest of the problem" : "Before this step",
+    read = (!!given?.length || rest.length > 0) && (
+      <>
+        {given?.map((x) => (
+          <Beside key={x.id} s={x} />
+        ))}
+        {!!given?.length && rest.length > 0 && <hr />}
+        {rest.map((x) => (
+          <Beside key={x.id} s={x} n={steps.indexOf(x) + 1} />
+        ))}
+      </>
+    );
+  /** The step one works on, on a page of its own. */
+  const editor = s && {
+    // a figure is zoomed alone: the paper around it, with its red line, stays as it is
+    zoom: fig ? 1 : zoom,
+    paper: fig ? (
+      <GeoEditor
+        fig={fig}
+        edit={geo}
+        at={it}
+        pick={pick}
+        menu={setMenu}
+        hint={hint}
+        tool={tool}
+        setTool={setTool}
+        squares={s.sq}
+        snaps={fig.snap ?? s.sq}
+        zoom={figZoom}
+      />
+    ) : (
+      <>
+        <StepBox n={nth + 1} s={s} on>
+          {body(s)}
+        </StepBox>
+        <AddRow t={next} add={(k) => add(k, s.id)} />
+      </>
+    ),
+    side: fig ? (
+      <GeoPanel
+        fig={fig}
+        edit={geo}
+        at={it}
+        pick={(k) => (setTool("sel"), pick(k))}
+        setHint={setHint}
+        maker={all}
+        squares={!!s.sq}
+        setSquares={(on) => change((x) => (x.sq = on || undefined))}
+        zoom={figZoom}
+        setZoom={setFigZoom}
+        about={read}
+        aboutName={restName}
+        mark={bench.mark}
+        transform={transform}
+        setTool={setTool}
+        menu={menu}
+        setMenu={setMenu}
+      />
+    ) : (
+      read && (
+        <>
+          <Plate>{restName}</Plate>
+          <div className="aib">{read}</div>
+        </>
+      )
+    ),
+    back: (
+      <Btn c="quiet bk" i="chevron-left" onClick={close}>
+        Back
+      </Btn>
+    ),
+    // everything is kept by itself, so a figure needs only the way back
+    top: !fig && (
+      <span className="eacts">
+        <Sq
+          c={`quiet ${s.sq ? "on" : ""}`}
+          i="sq"
+          t="Squares behind it"
+          aria-pressed={!!s.sq}
+          onClick={() => change((x) => (x.sq = !x.sq || undefined))}
+        />
+        <Sq c="quiet" i="sheets" t={`Copy this ${all ? "part" : "step"}`} onClick={() => copy(s)} />
+        <Sq c="quiet" i="bin" t={`Delete this ${all ? "part" : "step"}`} onClick={() => (save(steps.filter((x) => x != s)), setActive(null))} />
+        <Btn c="go" i="check" onClick={close}>
+          Done
+        </Btn>
+      </span>
+    ),
   };
   const aids = aid.length > 0 && <Aids l={aid} close={(k) => setAid(aid.filter((x) => x != k))} />;
   const list = (
@@ -448,77 +559,41 @@ export function useWork({
               n={n + 1}
               s={x}
               fixed={locked}
-              on={x.id == s?.id}
               open={locked ? undefined : () => open(x)}
               cls={here ? "here" : later ? "later" : ""}
               end={
                 !locked && (
-                  <button
-                    className="backb"
-                    title="Go back to this step"
-                    aria-label={`Go back to step ${n + 1}`}
-                    onPointerDown={(e) => e.stopPropagation()}
-                    onClick={() => (setActive(null), setAt({ id: x.id, mid: false }))}
-                  >
-                    <Icon k="history" />
-                  </button>
+                  <>
+                    {(
+                      [
+                        ["sheets", "Copy", () => copy(x)],
+                        ["bin", "Delete", () => (save(steps.filter((y) => y != x)), x == s && setActive(null))],
+                      ] as const
+                    ).map(([i, t, f]) => (
+                      <button
+                        key={i}
+                        className={`backb act a-${i}`}
+                        title={`${t} this ${all ? "part" : "step"}`}
+                        aria-label={`${t} ${all ? "part" : "step"} ${n + 1}`}
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onClick={f}
+                      >
+                        <Icon k={i} />
+                      </button>
+                    ))}
+                    <button
+                      className="backb"
+                      title="Go back to this step"
+                      aria-label={`Go back to step ${n + 1}`}
+                      onPointerDown={(e) => e.stopPropagation()}
+                      onClick={() => (setActive(null), setAt({ id: x.id, mid: false }))}
+                    >
+                      <Icon k="history" />
+                    </button>
+                  </>
                 )
               }
-              acts={
-                x.id == s?.id && (
-                  <div className="acts">
-                    {x.k == "geo" && (
-                      <>
-                        <button
-                          title="Less space for the figure"
-                          aria-label="Less space for the figure"
-                          disabled={x.fig.h <= 5 || depth(x.fig) > x.fig.h - 2}
-                          onClick={() => change((y) => y.k == "geo" && (y.fig.h -= 2))}
-                        >
-                          <Icon k="less-space" />
-                        </button>
-                        <button
-                          title="More space for the figure"
-                          aria-label="More space for the figure"
-                          onClick={() => change((y) => y.k == "geo" && (y.fig.h += 2))}
-                        >
-                          <Icon k="more-space" />
-                        </button>
-                        <i />
-                      </>
-                    )}
-                    <button
-                      title="Squares behind this step"
-                      aria-label="Squares behind this step"
-                      aria-pressed={!!x.sq}
-                      onClick={() => change((y) => (y.sq = !y.sq))}
-                    >
-                      <Icon k="sq" />
-                    </button>
-                    <button
-                      title="Copy step"
-                      aria-label="Copy step"
-                      onClick={() => {
-                        const c = { ...structuredClone(x), id: newId(), mark: undefined };
-                        save(steps.toSpliced(n + 1, 0, c));
-                        open(c);
-                      }}
-                    >
-                      <Icon k="copy" />
-                    </button>
-                    <button title="Delete step" aria-label="Delete step" onClick={() => (save(steps.toSpliced(n, 1)), setActive(null))}>
-                      <Icon k="trash-2" />
-                    </button>
-                    <i />
-                    <button title="Done" aria-label="Done" onClick={close}>
-                      <Icon k="done" />
-                    </button>
-                  </div>
-                )
-              }
-            >
-              {x.id == s?.id ? body(x) : undefined}
-            </StepBox>
+            />
             {here && after > 0 && (
               <div className="backp">
                 <b>You are back at step {n + 1}</b>
@@ -550,7 +625,7 @@ export function useWork({
       {aids}
     </>
   );
-  return { dock: <Dock b={bench} fly={fly} setFly={setFly} />, list, aids, add, zoom, leave: close };
+  return { dock: <Dock b={bench} fly={fly} setFly={setFly} />, list, editor, aids, add, zoom, leave: close };
 }
 
 const firstSpot = (a: Ari): Spot | null => {

@@ -373,6 +373,18 @@ const WIDE = { l: 3, L: 4.4, d: 4, t: 2.4, g: 2.4 },
 /** An icon: the lines of the usual one, drawn over with the pencil. Used as a mask, so that it takes the color of the words beside it. Every icon gets its rule in the page the first time it is needed. */
 const own = document.head.appendChild(document.createElement("style")),
   known = new Set();
+/** A button with a sign is colored in by hand when one points at it, all of it, in the color of its sign; sign and words are then as light as the paper. The picture is made when one first points at a button of that color: all of them at once would take too long. */
+const fill = (b) => {
+  const i = b?.querySelector(".ico[data-i]");
+  // the bar at the top, with its tabs, stays as it is
+  if (!i || b.dataset.fill || b.disabled || b.closest("#head")) return;
+  const c = getComputedStyle(i).color.match(/\d+/g).map(Number),
+    n = b.textContent.length % 3;
+  // a white sign stands on a button that is filled already
+  b.dataset.fill = Math.min(...c) > 225 ? "no" : "yes";
+  b.style.setProperty("--fill", `url(${fillP(n, c.slice(0, 3))})`);
+};
+for (const on of ["pointerover", "focusin"]) addEventListener(on, (e) => fill(e.target.closest?.("button,summary")), true);
 const icon = (k, art) => {
   if (known.has(k)) return;
   known.add(k);
@@ -887,94 +899,84 @@ const nameP = () => {
     },
   );
 };
-/** A tab with its sign and its word. The open one is white paper with a stripe of its color, written on with the pencil. The others are made like the name: shaded with their color, and sign and word taken out again.
-     swap: one of these pointed at, a little lighter, with sign and word in a very dark shade of its color; light ones could not be read on it. */
+/** What a button is colored in with when one points at it: by hand, pressed hard so that it is full, with the pencil going there and back across it, over the edge here and not up to it there, so that no edge of it is straight. Its middle is stretched to the size of the button, its edges are not. n: which of three, so that buttons side by side are not colored in alike. */
+const fillP = (n, ink) => {
+  const W = 84,
+    H = 84;
+  return pic(
+    "fill" + n + ink,
+    W,
+    H,
+    (p) => {
+      // no two are colored in alike
+      for (let i = n * 7; i > 0; i--) p.rnd();
+      /** There and back between two edges that are nowhere straight. */
+      const scribble = (from, to, step, at, o) => {
+        let far = false;
+        for (let v = from; v < to;) {
+          const run = [];
+          for (let n = 0; n < 3 && v < to; n++, far = !far, v += step * (0.6 + p.rnd() * 0.9)) {
+            const end = far ? 74 + p.some(5) : 10 + p.some(5);
+            // the hand swings, so a way across is a little round
+            if (run.length) run.push(at((end + run.at(-1).u) / 2, v - step * 0.4 + p.some(1.6)));
+            run.push(Object.assign(at(end, v + p.some(1.2)), { u: end }));
+          }
+          if (run.length > 1) p.stroke(run, { ...o, ink, off: 0.5, flick: 0, full: 3 });
+          // the next one begins where this one ended
+          v -= step * 0.5;
+          far = !far;
+        }
+      };
+      scribble(10, 76, 2.3, (u, v) => [u, v + (u - 42) * -0.13], { w: 9, d: 1, tone: 0.92 });
+      scribble(14, 71, 3, (u, v) => [v + (u - 42) * 0.24, u], { w: 8, d: 1, tone: 0.8 });
+    },
+    {
+      // pressed that hard, the paper between the strokes gets its color too; this lies inside the strokes, so the edge stays theirs
+      under: (g) => {
+        g.filter = "blur(2.5px)";
+        g.globalAlpha = 0.8;
+        g.fillStyle = `rgb(${ink})`;
+        g.beginPath();
+        for (let i = 0; i < 28; i++) {
+          const t = (i / 28) * 2 * Math.PI,
+            r = 1 / Math.max(Math.abs(Math.cos(t)), Math.abs(Math.sin(t))),
+            x = 42 + 25 * r * Math.cos(t) + 2.6 * Math.sin(i * 12.9 + n),
+            y = 42 + 27 * r * Math.sin(t) + 2.6 * Math.sin(i * 7.3 + n);
+          g.lineTo(x, y + (x - 42) * -0.13);
+        }
+        g.fill();
+      },
+    },
+  );
+};
+/** A tab: no tab at all, only a sign and a word in its color. The open one is underlined, pressed hard; one that is pointed at (swap), lightly. */
 const tab = (w, h, name, on, t, swap) => {
   const x = 6,
     y = 6,
     X = x + w,
-    Y = y + h + (on ? 6 : 0),
-    W = w + 12,
-    H = h + 12,
-    r = 10,
+    Y = y + h,
     ink = INK[name],
-    arc = (cx, cy, a) =>
-      Array.from({ length: 5 }, (_, i) => {
-        const t = ((a - i * 22.5) * Math.PI) / 180;
-        return [cx + r * Math.cos(t), cy - r * Math.sin(t)];
-      }),
-    edge = [[x, Y], ...arc(x + r, y + r, 180), ...arc(X - r, y + r, 90), [X, Y]],
     dark = DEEP[name],
     m = y + h / 2,
     sign = drawn(t.sign, x + 13, m - 10, 20 / 24),
     text = written(t.word, x + 41, m + 6);
-  if (on)
-    return pic(
-      `tab${w}x${h}${name}`,
-      W,
-      H,
-      (p) => {
-        for (const o of [
-          { w: 2.2, d: 0.7, tone: 0.42, off: 0.7 },
-          { w: 2.3, d: 0.92, tone: 0.6, off: 0.25 },
-        ])
-          p.stroke(edge, { ink: INK.gray, ...o });
-        for (const [d, t] of [
-          [1.6, 0.55],
-          [3, 0.75],
-          [4.4, 0.5],
-        ])
-          p.line([x + r - 3, y + d], [X - r + 3, y + d + p.some(0.4)], { ink, w: 4, d: 0.95, tone: t, off: 0.6 });
-        for (const tone of [0.7, 0.6]) {
-          sign(p, { ink, w: 2.6, d: 1, tone });
-          text(p, { ink: INK.gray, w: 2.9, d: 1, tone });
-        }
-      },
-      {
-        under: (g) => {
-          g.beginPath();
-          g.roundRect(6, 6, w, h + 30, [10, 10, 0, 0]);
-          g.fillStyle = "#fff";
-          g.fill();
-        },
-      },
-    );
-  const fill = swap ? dark.map((v) => Math.round(v + (255 - v) * 0.27)) : dark,
-    deep = dark.map((v) => Math.round(v * 0.22));
-  return pic(
-    `${swap ? "swap" : "patch"}${w}x${h}${name}`,
-    W,
-    H,
-    (p) => {
-      p.hatch(edge, 66, 1.7, { ink: fill, w: 4.6, d: 0.95, tone: 0.62, flick: 0, off: 0.8, over: 1.5 });
-      p.hatch(edge, 60, 2.3, { ink: fill, w: 3.6, d: 1, tone: 0.78, flick: 0, off: 0.7, over: 2.2 });
-      p.hatch(edge, 38, 3, { ink: fill, w: 3, d: 0.9, tone: 0.5, flick: 0, off: 0.7 });
-    },
-    {
-      under: (g) => {
-        g.beginPath();
-        g.rect(0, 0, W, h + 6);
-        g.clip();
-        g.filter = "blur(1.500px)";
-        g.globalAlpha = 0.62;
-        g.fillStyle = `rgb(${fill})`;
-        g.beginPath();
-        for (const [a, b] of edge) g.lineTo(a, b + (b > h ? 4 : 1));
-        g.fill();
-      },
-      rub: swap
-        ? (g) => {
-            g.globalCompositeOperation = "source-over";
-            const p = pencil(W, H);
-            for (const tone of [0.8, 0.9]) {
-              sign(p, { ink: deep, w: 2.7, d: 1, tone });
-              text(p, { ink: deep, w: 3.6, d: 1, tone });
-            }
-            g.drawImage(p.all(), 0, 0, W, H);
-          }
-        : rubber(W, H, [sign, 2.8], [text, 3.8]),
-    },
-  );
+  return pic(`word${w}x${h}${name}${on}${swap}`, w + 12, h + 12, (p) => {
+    for (const tone of [0.75, 0.65]) {
+      sign(p, { ink: dark, w: 2.6, d: 1, tone });
+      text(p, { ink: dark, w: 3, d: 1, tone });
+    }
+    for (const [d, tone] of on
+      ? [
+          [0, 0.6],
+          [1.6, 0.8],
+          [3, 0.55],
+        ]
+      : swap
+        ? [[1.6, 0.45]]
+        : [])
+      // prettier-ignore
+      p.line([x + 8, Y - 3 + d], [X - 8, Y - 3 + d + p.some(0.5)], { ink, w: 4, d: 0.95, tone, off: 0.6 });
+  });
 };
 
 /* ----- the desk: a few formulas and figures, faint. Every one of them is true ----- */
@@ -1249,6 +1251,8 @@ function page(g, { x, y, w, end, line, hole = 25 }, H, all) {
       ])
         p.line([4.8, 1], [4.8, h + 60], { ink: INK.red, w: 2.3, d: 0.82, full: 20, ...o });
     });
+  // the small page beside an open step has none
+  if (hole == null) return;
   const O = 10.5;
   page.holes.push(...[0.13, 0.38, 0.63, 0.88].map((v) => [x + hole, Math.round(y + v * ((end || H) - y)), O]));
   for (const [cx, cy] of page.holes.slice(-4))
@@ -1279,6 +1283,7 @@ const PAPERS = [
   // the tools of the designer: the back of a smaller page, so its holes and its margin line are at the right
   [".sheetp.nolist .dock", (r) => ({ ...r, line: r.w - 44, hole: r.w - 22 }), 1],
   [".sheetp.nolist .work", half, 1],
+  [".drawing .ai", (r) => ({ ...r, hole: null }), 1],
   [".onep", (r) => r, 1],
   [".sheetp:not(.nolist) .probs .op>.in", (r) => ({ ...r, end: r.y + r.h, hole: r.w - 22 })],
   [".sheetp:not(.nolist) .work .op>.in", (r) => half({ ...r, end: r.y + r.h })],

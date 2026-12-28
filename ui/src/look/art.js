@@ -14,8 +14,10 @@ const OWN = {
     '<rect x="3.500" y="3.500" width="10" height="10" rx=".6"/><rect x="16" y="3.500" width="4.500" height="10" rx=".6"/><rect x="3.500" y="16" width="4.500" height="4.500" rx=".6"/><rect x="10.500" y="16" width="4.500" height="4.500" rx=".6"/>',
 };
 const tidy = (s) => s.replace(/(\.\d)00\b/g, "$1").replace(/(\.\d\d)0\b/g, "$1");
-export const iconArt = (k) => (OWN[k] ? tidy(OWN[k]) : LU[k] || "");
-export const known = (k) => k in OWN || k in LU;
+/* signs that only the pencil draws in their own way; without it they are the usual ones */
+const SAME = { sheets: "copy", bin: "trash-2" };
+export const iconArt = (k) => (OWN[k] ? tidy(OWN[k]) : LU[SAME[k] ?? k] || "");
+export const known = (k) => k in OWN || k in LU || k in SAME;
 export const Aart =
   '<polygon fill="url(#ga)" points="158.99,169 168.02,178 137,272 125,272"/><polygon fill="url(#ga)" points="241.01,169 231.98,178 263,272 275,272"/><polygon fill="url(#ga)" points="175.2,232 174.04,235.5 225.96,235.5 224.8,232"/><polygon fill="url(#gh)" points="200,97 224.01,117.5 237.38,158 225.34,170 264.28,288 247.28,288 200,144.73 152.72,288 135.72,288 174.66,170 162.62,158 175.99,117.5"/><polygon fill="url(#gh)" points="181.14,214 176.85,227 223.15,227 218.86,214"/><polygon fill="url(#gh)" points="200,92 177.8,112 191,72 209,72 222.2,112"/>';
 export const DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>

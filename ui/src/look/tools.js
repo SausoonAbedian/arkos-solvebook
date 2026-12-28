@@ -187,6 +187,16 @@ export const tools = {
   ],
   done: [["L", "M7 26L18.500 37.500L41 11"]],
   copy: [["t", "M13 34H4.500V4.500H32V13"], ...flat("M16 16H43.500V43.500H16z")],
+  /* copy and delete on a step: only lines. Without the pencil they are the usual signs */
+  sheets: [
+    ["l", "M15 33H6V5H26L32 11V14"],
+    ["L", "M17 15H35L43 23V44H17z"],
+    ["l", "M35 15V23H43"],
+  ],
+  bin: [
+    ["L", "M6 12H42M11 12L13.500 43H34.500L37 12"],
+    ["l", "M18 12V6H30V12M20 19L20.800 36M28 19L27.200 36"],
+  ],
   sq: [...flat("M5 5H43V43H5z"), ["t", "M17.700 5V43M30.300 5V43M5 17.700H43M5 30.300H43"]],
   "more-space": [
     ["t", "M6 4H42M6 44H42"],
@@ -196,7 +206,6 @@ export const tools = {
     ["t", "M6 24H42"],
     ["L", "M24 4V16M17 10L24 17L31 10M24 44V32M17 38L24 31L31 38"],
   ],
-  grp: [["g", "M3 3H45V45H3z"], ...flat(dot(18, 18, 8.5)), ...flat("M22 25H38V39H22z")],
 
   /* the toolboxes */
   "g-shapes": [...flat("M19 20H44V44H19z"), ...flat(dot(17, 17, 13))],

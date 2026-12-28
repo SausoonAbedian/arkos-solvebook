@@ -16,8 +16,10 @@ function Hero() {
     if (played || calmly) Sketch.still();
     else {
       c.add("opening");
+      // coming from another page, the bar fades away; when the app starts here, there is nothing yet that could
+      if (![...c].some((x) => x.startsWith("p-"))) c.add("fresh");
       const come = () => {
-        c.remove("opening");
+        c.remove("opening", "fresh");
         c.add("opened");
         setTimeout(() => c.remove("opened"), 1500);
       };
@@ -32,7 +34,7 @@ function Hero() {
     id = requestAnimationFrame(frame);
     return () => {
       cancelAnimationFrame(id);
-      c.remove("opening", "opened");
+      c.remove("opening", "opened", "fresh");
     };
   }, []);
   return <div ref={at} style={{ alignSelf: "stretch" }} />;
