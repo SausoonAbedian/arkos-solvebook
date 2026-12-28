@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Arkos Math: handwritten fonts</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@400;600&family=Tektur:wght@500;600&family=Playpen+Sans:wght@400&family=Mynerve&family=Shantell+Sans:wght@400&family=Patrick+Hand&display=block">
+<style>
+:root{--bg:#020604;--panel:#050d09;--line:#133d26;--mint:#7dffae;--hot:#d6ffe4;--text:#d9f6e4;--dim:#86b59b;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+body{background:radial-gradient(ellipse at 50% 0,#0a2416,var(--bg) 60%);color:var(--text);font:16px/1.5 Oxanium,sans-serif;padding:36px;min-width:1280px}
+header{display:flex;align-items:baseline;gap:20px;margin:0 4px 26px}
+h1{font:600 22px Tektur;letter-spacing:.12em;color:#fff}header p{color:var(--dim)}
+main{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.edge{--c:polygon(14px 0,calc(100% - 14px) 0,100% 14px,100% calc(100% - 14px),calc(100% - 14px) 100%,14px 100%,0 calc(100% - 14px),0 14px);clip-path:var(--c);padding:1px;background:linear-gradient(135deg,#3a8f62,#154a2d 22%,#103a24 70%,#2c7a50)}
+.card{clip-path:var(--c);background:var(--panel);height:100%;padding:22px 30px 28px}
+.top{display:flex;align-items:center;gap:16px;padding-bottom:14px;margin-bottom:20px;border-bottom:1px solid var(--line)}
+h2{font:500 17px Tektur;letter-spacing:.08em;color:#c4f6d8}
+.top span{margin-left:auto;font-size:14px;color:var(--dim)}
+.m{font-family:var(--f),"Missing";font-size:29px;line-height:1.25;color:var(--hot)}
+.digits{font-size:38px;letter-spacing:.14em;color:#fff;margin-bottom:20px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:22px}
+.e{display:inline-flex;align-items:center;gap:.28em;white-space:nowrap}
+.fr{display:inline-flex;flex-direction:column;align-items:center}
+.fr>*:first-child{padding:0 .3em .1em}.fr>*:last-child{padding:.1em .3em 0}
+.fr>svg{width:0;min-width:100%;height:4px;padding:0!important}
+.rt{display:inline-flex;align-items:stretch}.rt>svg{width:.75em;flex:none;overflow:visible}
+.rt>span{border-top:2.3px solid;border-radius:2px;padding:.12em .15em 0 .1em;margin-left:-1px}
+sup,sub{font-size:.62em;line-height:0}sup{vertical-align:.62em}sub{vertical-align:-.3em}
+.lim{display:inline-flex;flex-direction:column;justify-content:space-between;font-size:.58em;height:3.2em;line-height:1}
+.big{height:2em;width:.8em;overflow:visible}
+.mx{display:grid;grid-template-columns:auto auto;gap:.05em .8em;text-align:center}
+.br{width:.35em;height:2.5em;overflow:visible}
+path{fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.col{display:grid;grid-template-columns:repeat(3,.72em);text-align:center}
+.div{display:flex;line-height:1.3}.div .l{text-align:right}.div .l{padding-right:.35em}.div .r{border-left:2.3px solid}
+.div .r b{font-weight:400;display:block;padding:0 .4em;border-bottom:2.3px solid}.div .r i{font-style:normal;display:block;padding:0 .4em}
+.u{border-bottom:2.3px solid;padding-bottom:.04em}.a{visibility:hidden}
+</style></head><body>
+<header><h1>HANDWRITTEN MATH</h1><p>The same formulas in four fonts. Lines, roots and tall brackets are drawn by the app.</p></header>
+<main id="m"></main>
+<script>
+const F=[['Playpen Sans','Tidy school writing'],['Mynerve','Quick pen on paper'],['Shantell Sans','Round marker'],['Patrick Hand','Neat, narrow print']];
+const S=(c,v,d)=>`<svg class="${c}" viewBox="${v}" preserveAspectRatio="none"><path d="${d}"/></svg>`;
+const fr=(a,b)=>`<span class="fr"><span>${a}</span>${S('','0 0 100 4','M1 2.4Q40 1 99 2')}<span>${b}</span></span>`;
+const rt=a=>`<span class="rt">${S('','0 0 20 40','M1 24L6 21L12 38L20 1')}<span>${a}</span></span>`;
+const L=S('br','0 0 10 60','M9 1Q-6 30 9 59'),R=S('br','0 0 10 60','M1 1Q16 30 1 59');
+const body=`<div class="digits">0123456789</div>
+<div class="row"><span class="e">x = ${fr(`−b ± ${rt('b<sup>2</sup> − 4ac')}`,'2a')}</span><span class="e">${fr(1,2)} + ${fr(1,3)} = ${fr(5,6)}</span></div>
+<div class="row"><span class="e">${S('big','0 0 20 60','M19 5Q14-2 11 9L8 50Q6 62 1 55')}<span class="lim"><span>π</span><span>0</span></span>sin x dx = 2</span>
+<span class="e">A = ${L}<span class="mx"><span>1</span><span>−2</span><span>0</span><span>7</span></span>${R}</span></div>
+<div class="row"><span>α β γ θ λ μ π σ φ ω Δ Σ Ω</span><span>≤ ≥ ≠ ≈ ∞ ∠ √ ∫</span></div>
+<div class="row" style="margin:0"><div class="div"><div class="l"><div>156</div><div><span class="u">−12</span><span class="a">6</span></div><div>36</div><div><span class="u">−36</span></div><div>0</div></div><div class="r"><b>12</b><i>13</i></div></div>
+<span>7 × 8 = 56</span><span>∠AOB = 112.6°</span></div>`;
+m.innerHTML=F.map(([f,d])=>`<div class="edge"><section class="card"><div class="top"><h2>${f}</h2><span>${d}</span></div><div class="m" style="--f:'${f}'">${body}</div></section></div>`).join('');
+// which characters each font really has: the width must not depend on the fallback
+document.fonts.ready.then(async()=>{const x=document.createElement('canvas').getContext('2d'),T='0123456789+−×÷=±≤≥≠≈∞∠√∫∑∏∂∈∪∩→°αβγδεθλμπρσφωΔΣΩΠ',o={};
+for(const[f]of F){await document.fonts.load(`40px "${f}"`,T);o[f]=[...T].filter(c=>{const w=b=>(x.font=`40px "${f}",${b}`,x.measureText(c).width);return w('monospace')!==w('serif')||w('monospace')!==w('cursive')}).join('')}
+document.body.dataset.missing=JSON.stringify(o)});
+</script></body></html>

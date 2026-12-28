@@ -12,6 +12,7 @@ This is an early version. There is no installer yet. What comes next is in the [
 | `src/Solvebook.Core` | Storage and AI, a .NET library that knows nothing about Windows |
 | `src/Solvebook.App` | The Windows app: a thin window that shows the screens |
 | `tests` | Tests of the .NET part. Those of the screens are beside their code |
+| `docs` | The [plan](docs/math-app-tree.md) with every decision, and the design: open `docs/design/arkos-solvebook.html` in a browser |
 
 ## Run it
 

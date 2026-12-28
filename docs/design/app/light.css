@@ -1,0 +1,288 @@
+/* ===== the notebook: the light look of the whole app (user, 2026-12-25) =====
+   The same pages as the dark look, laid over its rules. One idea: a notebook of white pages with four holes. Its
+   index tabs give every part of the app a color, the A on Home is a pencil sketch, lists stand on ruled lines, and the colors of writing say who wrote it:
+   print is black, the learner's pen is blue, the AI is the processor's green, a mistake is hatched in pencil. Yellow is the highlighter: here you are.
+   Yellow and red never say how something went (user, 2026-12-26); only paper, tools and pictures have them. */
+.light{color-scheme:light;
+ --desk:#e8eeeb;--sheet:#fff;--up:#fff;--well:#fff;--bg:var(--sheet);--panel:var(--sheet);--raise:var(--up);
+ --line:#dfe6e2;--line2:#bdcac3;--line3:#8ea198;--faint:#a9b8b0;--green:#12924c;--mint:#0a7a3c;--hot:#0a7a3c;
+ --text:#2b3730;--dim:#4f5d55;--mute:#5c6a62;--red:#c5352b;--ink:#17211c;--pen:#2148c0;--act:#275cd0;--deep:#000;
+ --rule:#cfdff0;--grid:#dbe6f2;--margin:#f0a29b;--mark:#ffe88a;--sun:#e0a100;
+ --blue:#275cd0;--teal:#0a7172;--orange:#b04c08;--org:#e0701f;--violet:#7043d0;--rose:#b92a5f;--gold:#856000;
+ --sel:#eaf1fe;--selt:#1a48ad;--ring:#2b62dc24;--go:#e6f5ec;--gob:#a3d3b6;--got:#0a6a34;--wrong:repeating-linear-gradient(-45deg,#2b2e3429 0 1.5px,transparent 1.5px 8px);--orgb:#fdf1e7;
+ --soft:#f6f8f7;--veil:#1c3a2a12;--note:#fff5cc;--noteb:#e0d08f;
+ --g1:var(--blue);--gf:#2b62dc0d;--idim:#4f5d55;
+ --page:0 0 0 1px #1c3a2a12,0 1px 2px #1c3a2a14,0 10px 30px #1c3a2a14;--float:0 0 0 1px #1c3a2a14,0 14px 40px #1c3a2a33;
+ --grain:none;--paper-bg:var(--grain),var(--sheet)}
+.light body{background:var(--desk)}
+.light ::selection{background:#ffe07a;color:var(--ink)}
+.light :focus-visible{outline-color:var(--blue)}
+.light :is(.paper,.homep,.pagep,.scroll,.pgs,.pv,.selw .menu,.picker .plist){scrollbar-color:#c3cfc8 transparent}
+.light :is(#rain,.trim){display:none}
+
+/* the A on paper: the same two greens, dark enough for white. On the processor it stays as it is */
+.light :is(.brand,.aia,.crest,.fx) [fill="url(#gh)"]{fill:url(#ghp)}.light :is(.brand,.aia,.crest,.fx) [fill="url(#ga)"]{fill:url(#gap)}
+.light :is(.brand,.aia,.crest) svg{filter:none!important}
+
+/* ----- header: the index tabs of the binder ----- */
+.light .head{background:none;border:0}.light .head::after{display:none}
+.light .word{color:var(--ink)}.light .word b{color:var(--mint)}
+.light .doc{border-color:var(--line2);color:var(--ink)}.light .doc .led{display:none}
+.light .hr:has(.nav){align-self:flex-end}.light .nav{align-items:flex-end;gap:5px;margin-right:20px}
+.light .nav button{--t:var(--mint);height:38px;border-radius:10px 10px 0 0;background:color-mix(in srgb,var(--t) 15%,var(--sheet));color:color-mix(in srgb,var(--t) 78%,var(--deep));box-shadow:inset 0 -7px 6px -6px #1c3a2a2b}
+.light .nav [data-go=sheets]{--t:var(--blue)}.light .nav [data-go=bank]{--t:var(--orange)}.light .nav [data-go=progress]{--t:var(--violet)}.light .nav [data-go=settings]{--t:#5b6b64}
+.light .nav button:hover{background:color-mix(in srgb,var(--t) 25%,var(--sheet));color:color-mix(in srgb,var(--t) 78%,var(--deep))}
+.light .nav button[aria-current]{background:linear-gradient(var(--t) 3px,transparent 3px),var(--paper-bg);color:var(--ink);box-shadow:0 -2px 5px #1c3a2a14}.light .nav button[aria-current] .ico{color:var(--t)}
+.light .nav button[aria-current]::after{display:none}
+
+/* ----- buttons, chips, fields, menus ----- */
+.light .btn{background:var(--up);border-color:var(--line2);color:var(--text)}.light .btn:hover:not(:disabled){background:var(--up);border-color:var(--line3);color:var(--ink)}
+.light .btn.go{background:var(--go);border-color:var(--gob);color:var(--got)}.light .btn.go:hover:not(:disabled){background:#d7eee0;border-color:#7fbf98;color:#07562a}
+.light .btn.pri{background:#12863f;border-color:#12863f;color:#fff;box-shadow:0 1px 2px #1c3a2a33}.light .btn.pri:hover:not(:disabled){background:#0d7435;border-color:#0d7435;color:#fff}
+.light .btn.quiet{background:none;border-color:transparent;color:var(--dim)}.light .btn.quiet:hover:not(:disabled){background:var(--veil);color:var(--ink)}
+.light .link:hover{background:var(--go)}
+.light .chip.on{background:var(--go);border-color:var(--gob);color:var(--got)}
+.light .field{background:var(--well);border-color:var(--line2);color:var(--ink)}.light .field:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px var(--ring)}.light .field input{color:var(--ink)}
+.light .field.bad{border-color:var(--ink)}.light .field .x:hover{background:var(--veil);color:var(--ink)}
+.light .seg{background:#1c3a2a0d;border-color:transparent}.light .ptop .seg{background:#1c3a2a0d}.light .seg button:hover{color:var(--ink)}
+.light .seg button[aria-pressed=true]{background:var(--up);color:var(--ink);box-shadow:0 1px 3px #1c3a2a33}
+.light .menu{background:var(--up);border-color:transparent;box-shadow:var(--float)}.light .menu button:is(:hover,:focus-visible){background:var(--sel);color:var(--ink)}
+.light .toast{background:var(--up);border-color:transparent;box-shadow:var(--float)}
+.light #tip{background:var(--up);border-color:transparent;box-shadow:var(--float)}.light #tip b{color:var(--ink)}
+
+/* ----- paper: every frame becomes a page, or nothing ----- */
+.light :is(.socket,.socket>.st,.socket .op,.socket .op>.in){clip-path:none;background:none;padding:0}
+.light .socket .op>.in{background:var(--paper-bg);border-radius:14px;box-shadow:var(--page)}
+.light .socket.slim .op>.in{background:none;box-shadow:none}.light .probs .socket.slim .op>.in{background:var(--paper-bg);box-shadow:var(--page)}
+.light .fr{padding:0;clip-path:none;background:none}.light .fr>.in{clip-path:none;border-radius:14px;background:var(--paper-bg);box-shadow:var(--page)}
+.light :is(.sh,.sheetw,.panel,.fly,.dl){filter:none}
+.light .panel .in{background:none!important}
+.light .ph{background:none;border:0}.light .rule{visibility:hidden}
+.light .plate{letter-spacing:.01em;text-transform:none;font-size:17px;color:var(--ink)}.light .plate::first-letter{text-transform:uppercase}
+/* a page that fills the window. Its margin line is part of the paper; the ruled lines are the lines between the entries of a list, from edge to edge */
+.light{--paper:1280px}.light #view:has(>:is(.homep,.pagep,.onep)){width:min(var(--paper),100% - 48px);justify-self:center}.light .head:has(.nav){padding-right:max(24px,50% - var(--paper)/2)}
+.light :is(.homep,.pagep){overflow-x:hidden;border-radius:14px 14px 0 0;box-shadow:var(--page);background:linear-gradient(90deg,transparent 74px,var(--margin) 74px,var(--margin) 75.5px,transparent 75.5px),var(--paper-bg)}
+/* what is written stands right of the margin line */
+.light :is(.wrapk,.sheets){width:auto;margin:0 40px 0 98px}.light .wrapp{padding-inline:98px 40px}.light .setp{margin:0}
+/* its four holes. The desk shows through them */
+.light{--hole:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Ccircle cx='10' cy='10' r='7.5' fill='%23dfe7e3'/%3E%3Cpath d='M2.9 9.500a7.1 7.1 0 0 1 14.2 0' fill='none' stroke='%2394a59c' stroke-width='1.5'/%3E%3Cpath d='M2.9 10.500a7.1 7.1 0 0 0 14.2 0' fill='none' stroke='%23c9d4ce' stroke-width='1.1'/%3E%3C/svg%3E")}
+.light #view:has(>:is(.homep,.pagep))::before,.light :is(.sheetp,.onep) .work::before,.light .sheetp:not(.nolist) .work::after{content:"";position:absolute;z-index:4;pointer-events:none;left:16px;top:0;bottom:0;width:20px;background:var(--hole) 0 13%,var(--hole) 0 38%,var(--hole) 0 63%,var(--hole) 0 88%;background-repeat:no-repeat}
+
+/* ----- home ----- */
+/* the A, sketched with a pencil and measured, with formulas around it. No processor, no circuits, no line of words (user, 2026-12-25) */
+.light #hero{--sk:calc(.9387*var(--hs) + .0613)}
+/* the opening: the A is drawn where it stays, and nothing moves up (user, 2026-12-26). Only the first start still waits until its panel is gone */
+.light .opening #hero{translate:none}.light :is(.opening:not(.p-start),.rising,.opened) #hero{transition:none}
+.skw{position:absolute;left:50%;top:0;width:1180px;height:522px;margin-left:-550px;transform:scale(var(--sk));transform-origin:550px 0}.skw canvas{width:100%;height:100%;display:block}
+
+.light .tiles{margin-top:34px}.light .small .tiles{margin-top:22px}
+.light :is(.recent,.sheets,.wrapk)::before{display:none}
+.light .mysheet+:is(.mysheet,.toall)::before,.light .rows>.mysheet:last-child::after{content:"";position:absolute;left:-100vw;right:-100vw;height:1px;background:var(--rule)}
+.light .rows>.mysheet:last-child::after{bottom:0}
+.light .mysheet b{color:var(--ink)}.light .mysheet mark{color:var(--ink);background:var(--mark);box-shadow:0 0 0 2px var(--mark);border-radius:1px}
+.light .mysheet:is(:hover,:focus-within,.open){background:#f1f6fe}.light .mysheet:is(:hover,:focus-within,.open) b{color:var(--ink);text-shadow:none}.light .mysheet:is(:hover,:focus-within) time{color:var(--dim)}
+.light :is(.mysheet,.crumbs) input{background:var(--well);border-color:var(--blue);color:var(--ink)}.light .mysheet .more:hover,.light .mysheet.open>.more{background:var(--veil);color:var(--ink)}
+.light .mysheet [stroke="#17442b"]{stroke:#d5e2ee}.light .mysheet [stroke="#49dd92"]{stroke:var(--blue)}.light .mysheet [fill="#1f8f52"]{fill:#12924c}
+.light .toall{color:var(--blue)}.light .toall:is(:hover,:focus-visible){color:var(--selt);text-shadow:none}
+.light :is(.sheets,.plist) h2{color:var(--dim);letter-spacing:.01em;text-transform:none;font-size:16px}.light :is(.sheets,.plist) h2::after{display:none}
+.light .none b{color:var(--ink)}
+/* the signs, cut from colored paper: each in the color of the tab it leads to */
+.light .bt rect,.light .bt .pool{display:none}.light .bt+.bt::before,.light .way+.way::before{background:linear-gradient(180deg,transparent,var(--line2),transparent)}
+.light .bt .t1{fill:var(--ink)}.light .bt.main .t1{filter:none}.light .bt .t2{fill:var(--dim)}
+.light .sg,.light button:is(:hover,:focus-visible) .sg{--s:var(--blue);filter:none}.light button:active .sg{translate:0 2px}
+.light :is([data-go=bank],[data-go=sheet-pick],[data-go=bank-file],[data-go=bank-pages],.phd) .sg{--s:var(--org)}.light [data-go=progress] .sg{--s:var(--violet)}.light :is([data-go=bank-ai],[data-go=cur-ai]) .sg{--s:#12924c}.light .way:nth-child(3) .sg{--s:var(--org)}
+.light .sg [fill="url(#signH)"]{fill:var(--s)}.light .sg [fill="url(#signA)"]{fill:color-mix(in srgb,var(--s) 45%,var(--sheet))}.light .sg .cut{fill:var(--sheet)}.light .sg [fill="#1f6b42"]{fill:#d9cff3}.light .sg [fill="#0b2416"]{fill:#ece6fa;stroke:#c3b3ec}
+/* first start: the A is only begun, and the panel stands under it */
+.light .keyp{margin-top:14px}.light .small .keyp{margin-top:4px}.light .keyp .in{background:var(--sheet)}.light .keyp h1{color:var(--ink)}.light .say-bad{color:var(--ink)}.light .how{background:#f4f7f5;border-color:transparent}
+
+/* ----- the sheet: tools and the AI lie on the desk, the binder is open between them: the problems at the left, the page at the right ----- */
+.light .dock{background:none;border:0;padding:8px 6px 14px 14px}
+.light .grp h4{font-size:14px;letter-spacing:0;text-transform:none;color:var(--dim)}
+.light .dock .g3:has(.key,.instb){background:var(--sheet);border-radius:12px;box-shadow:var(--page);padding:4px;gap:2px}
+.light .dock .g3:has(.key):has(+.g3){border-radius:12px 12px 0 0}.light .dock .g3+.g3:has(.key){border-radius:0 0 12px 12px;margin-top:1px!important}
+.light .key{background:none;border-color:transparent;box-shadow:none;color:var(--ink)}.light .dock .g3+.g3 .key{color:var(--blue)}
+.light .key:hover,.light .key.on{background:var(--sel);border-color:transparent;color:var(--selt)}
+.light .tool{color:var(--dim)}.light .tool:hover{background:var(--veil);color:var(--ink)}.light .tool.on{background:#dbe6fc;border-color:transparent;color:var(--blue)}
+/* every group of tools has its own color: at its button, and on the panel it opens */
+.light [data-fly],.light [data-for]{--t:var(--blue)}
+.light :is([data-fly=nums],[data-for=nums]){--t:var(--ink)}.light [data-for=nums] .fgrid~.fgrid .key{color:var(--blue)}
+.light :is([data-fly=construct],[data-fly=rel],[data-fly=helps],[data-for=construct],[data-for=rel],[data-for=helps]){--t:var(--teal)}
+.light :is([data-fly=marks],[data-fly=trig],[data-fly=stats],[data-for=marks],[data-for=trig],[data-for=stats]){--t:var(--orange)}
+.light :is([data-fly=transform],[data-fly=abc],[data-for=transform],[data-for=abc]){--t:var(--violet)}
+.light :is([data-fly=calc],[data-for=calc]){--t:var(--rose)}.light :is([data-fly=greek],[data-for=greek]){--t:var(--mint)}.light :is([data-fly=matrix],[data-fly=aids],[data-for=matrix],[data-for=aids]){--t:var(--gold)}
+.light .grow{border-color:transparent;background:none;color:var(--text);padding-left:4px}.light .grow+.grow{margin-top:2px}
+.light .grow>:first-child{width:28px;height:28px;border-radius:8px;display:grid!important;place-items:center;align-content:center;background:color-mix(in srgb,var(--t,var(--blue)) 13%,var(--up));color:var(--t,var(--blue));padding:0!important;align-self:center!important}.light .grow>svg:first-child{padding:4px!important}
+.light .grow>.ico:last-child{color:var(--faint)}.light .grow:hover{background:var(--up);border-color:transparent;color:var(--ink)}.light .grow[aria-expanded=true]{background:var(--up);border-color:transparent;color:var(--ink);box-shadow:var(--page)}
+.light .instb{background:none;border-color:transparent;box-shadow:none;height:44px;color:var(--t)}.light .instb:hover{color:var(--t);border-color:transparent;background:var(--veil)}.light .instb::after{display:none}
+.light .instb:nth-child(1){--t:#96690a;--b:#fff1c4}.light .instb:nth-child(2){--t:#2563b8;--b:#e2eefc}.light .instb:nth-child(3){--t:#37594a;--b:#e2ece7}.light .instb.on{background:var(--b);border-color:transparent;color:var(--t)}
+.light .allin{border-color:transparent;background:none;color:var(--text)}.light .allin:hover{color:var(--ink);background:var(--up)}.light .allin[aria-expanded=true]{background:var(--up);color:var(--ink);border-color:transparent;box-shadow:var(--page)}
+.light :is(.small .dock,.dock.tight){padding:6px 5px 6px 9px}.light :is(.small,.tight) .g3:has(.key,.instb){padding:2px;gap:0}.light :is(.small,.tight) .instb{height:36px}
+.light .aidb{color:var(--dim)}.light .aidb:hover,.light .aidb[aria-expanded=true]{color:var(--ink);background:var(--up)}
+.light .zoom{background:none;border-color:transparent}.light .zoom b{color:var(--text)}.light .zoom button:hover{background:var(--up);color:var(--ink)}
+/* panels that open beside the tools */
+.light .fly .fr>.in{background:var(--up);box-shadow:var(--float)}.light .fly .plate{color:var(--t)}.light .fly h6{color:var(--dim)}
+.light .ftool .ico{color:var(--t)}.light .ftool:hover{background:color-mix(in srgb,var(--t) 9%,var(--up));border-color:transparent;color:var(--ink)}.light .ftool.on{background:color-mix(in srgb,var(--t) 13%,var(--up));border-color:transparent;color:var(--ink)}
+.light .fly .key:hover,.light .fly .key.on{background:color-mix(in srgb,var(--t) 12%,var(--up));color:var(--t)}.light .bx{border-color:var(--t,var(--blue))}
+.light .mpick i{background:var(--well);border-color:var(--line2)}.light .mpick .on{background:#f3d88a;border-color:#d99a00}/* each color of a figure has a partner that shows on white */
+.light .swatches button{border-color:var(--up)}.light .swatches button:nth-child(1){background:var(--blue)!important}.light .swatches button:nth-child(2){background:var(--ink)!important}.light .swatches button:nth-child(3){background:#0f9aa0!important}.light .swatches button:nth-child(4){background:var(--org)!important}.light .swatches button:nth-child(5){background:var(--rose)!important}.light .swatches button:nth-child(6){background:var(--violet)!important}.light .swatches .on{outline-color:var(--ink)}
+
+/* the open binder: the page starts right beside the list, and the rings hold both */
+.light .work{justify-content:flex-start}.light .sheetp .work{padding-block:6px 18px}.light .sheetp .sheetw{margin-left:20px}
+.light .sheetp:not(.nolist) .work::before{left:-24px}.light .sheetp:not(.nolist) .work::after{left:24px}
+/* a page with a panel beside its work is one page of paper, so that its tab joins it. The editor of a problem has the tools beside it */
+.light :is(.nolist,.onep)::before{content:"";position:absolute;inset:0;border-radius:14px 14px 0 0;background:var(--paper-bg);box-shadow:var(--page)}.light .nolist{width:min(var(--paper) + 206px,100%);margin:0 auto}.light .nolist::before{inset:0 24px 0 182px}.light .small .nolist::before{left:172px}
+.light .nolist .sheetw{margin-left:34px}.light .small .nolist .sheetw{width:calc(100% - 46px)}.light .onep{grid-template-columns:minmax(0,1fr) 336px}.light .onep .sheetw{width:calc(100% - 18px)}.light .nolist .work::before{left:50px}
+.light :is(.nolist,.onep) .work{padding-block:0}.light :is(.nolist,.onep) .work .op>.in{background:none;box-shadow:none}.light .onep .ai{padding:0 14px 0 0}.light .nolist .ai{padding:0 34px 0 0}.light :is(.nolist,.onep) .ai .sh{border-left:1px solid var(--line)}
+.light .onep .paper{padding-left:44px}.light .onep .work .ph{padding-left:38px}
+/* the designer is ruled like the bank, with the red line */
+.light .onep:has(.dlist) .paper{padding:18px 34px 0 90px}.light .onep:has(.dlist) .work .ph{padding-inline:90px 34px}.light .onep:has(.dlist) .sheetw{width:100%}.light .nolist .work .ph{padding-left:80px}
+.light .probs{padding:6px 0 18px 20px}.light .small .probs{padding-left:10px}.light .probs .aib{padding:12px 26px 12px 12px}.light .plw .pl{padding-right:24px;gap:9px}.light .small .probs .aib{padding:4px 24px 8px 6px}.light .small .probs .item{padding:0 8px;gap:8px;font-size:14px;white-space:nowrap}.light .ai{padding:6px 20px 18px 0}
+.light .sheetp:not(.nolist) :is(.work,.ai) .ph{display:none}
+.light .probs .ph{padding:0 20px}
+.light .pl{color:var(--dim)}.light .pl:hover{background:#f3f7f5}.light .pl[aria-current]{background:var(--sel);border-color:transparent}.light .pl[aria-current] b{color:var(--ink)}
+.light .plx:hover{background:#1c3a2a14;color:var(--ink)}
+/* on white the strongest green is the best one */
+.light .h0{background:#148a49}.light .h1{background:#67bf8b}.light .h2{background:#b4dcc4}.light .h3{background:var(--sheet);box-shadow:inset 0 0 0 1.5px var(--faint)}
+
+/* the page: numbers stand in its margin */
+.light .sheetp .paper{padding:26px 24px 44px 12px}
+.light .sc{position:relative;display:flow-root;min-height:100%}.light .sc::before{content:"";position:absolute;left:50px;top:-26px;bottom:-44px;width:1.5px;background:var(--margin)}
+.light .step{grid-template-columns:68px minmax(0,1fr) 62px;border-radius:0 12px 12px 0}.light .idx{padding-right:30px;font:500 15px var(--body);letter-spacing:0;color:var(--mute)}.light :is(.idx span,.cnt){display:none}
+.light .step:not(.can) .idx{visibility:hidden}
+.light :is(.cap,.addrow,.backp){margin-left:68px}.light hr.thin{margin-left:68px;border-top:1px solid var(--line)}.light .ins::before{left:68px}.light .ins button{left:26px}
+.light .cap .chip{border-color:transparent;padding:0;color:var(--mute)}.light .cap .chip.on{padding:0 10px;color:var(--got)}
+.light .txt{color:var(--ink)}.light .txt.ask{color:var(--mute)}.light .math{color:var(--ink)}.light .sc .txt{font-size:18px;max-width:740px}.light .sc .math:not(.sm,.kid){font-size:26px}
+/* who wrote it */
+.light #sol :is(.txt,.math,.ar,.moves,.kline,.answer .m){color:var(--pen)}.light #sol:has(.by) :is(.txt,.math){color:var(--mint)}
+.light .step.can:hover{background:linear-gradient(90deg,transparent 58px,#f7f9fc 58px)}
+.light .step:is(.on,.here){background:linear-gradient(90deg,transparent 58px,#f0f5fe 58px)}.light .step.on::before{display:none}.light .step.on .idx{color:var(--blue);font-weight:700}
+.light .step.bad{background:none;isolation:isolate}.light .step.bad::before{z-index:-1;inset:0 0 0 58px;width:auto;border-left:2px dashed var(--ink);border-radius:0 12px 12px 0;background:var(--wrong)}.light .step.bad .idx{color:var(--ink);font-weight:700}
+.light .ok{background:none;color:#1fa35c}.light .ok .ico{width:18px;height:18px}.light .ok.x{color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}.light .ok.x .ico{width:12px;height:12px}
+.light .backb{color:var(--faint)}.light .step:hover .backb{color:var(--dim)}.light .backb:is(:hover,:focus-visible){background:var(--veil);color:var(--ink)!important}
+.light .backp{background:var(--up);border-color:transparent;box-shadow:var(--float)}.light .backp>b{color:var(--ink)}
+.light .caret{background:var(--blue);box-shadow:none}
+.light .ins::before{background:linear-gradient(90deg,var(--blue),transparent)}.light .ins button{background:var(--act);border-color:#275cd0}
+.light .acts{background:var(--up);border-color:transparent;box-shadow:var(--page);top:-17px;right:16px}.light .acts button:hover,.light .acts button[aria-pressed=true]{background:var(--veil);color:var(--ink)}
+.light .addrow{border:0;padding:0}.light .addrow.mid{padding:8px 0}
+.light .addb{background:none;border-color:transparent;color:var(--text)}.light .small .addrow{gap:0;margin-right:0}.light .small .addb{padding:0 7px;gap:5px;font-size:13px}.light .addb:hover{background:#f1f5f3;border-color:transparent;color:var(--ink)}.light .addb .ico{color:var(--t)}
+.light [data-kind=geo]{--t:var(--blue)}.light [data-kind=alg]{--t:var(--violet)}.light [data-kind=ari]{--t:var(--orange)}.light [data-kind=chart]{--t:var(--teal)}.light [data-kind=text]{--t:var(--rose)}
+.light .by{border-color:var(--gob)}
+.light .slot{border-color:#8fb0ee;background:#f3f7ff}.light .slot.on{border-color:var(--sun);background:var(--mark);box-shadow:none}.light .slot.on::after{background:var(--ink)}
+
+/* ----- figures: straight shapes are blue, round ones orange, what matters is in ink ----- */
+.light :is(.paper,.figs) .geo>svg:not(.inst) :is([stroke="#7dffae"],[stroke="#0f9d45"]){stroke:var(--blue)}.light :is(.paper,.figs) .geo>svg:not(.inst) circle:is([stroke="#7dffae"],[stroke^="var(--g1"]){stroke:var(--org);fill:#e0701f12}
+.light :is(.paper,.figs) .geo>svg:not(.inst) [stroke="#fff"]{stroke:var(--ink)}.light :is(.paper,.figs) .geo>svg:not(.inst) [fill="#fff"]:not(rect,[stroke="#020604"]){fill:var(--ink)}
+.light :is(.paper,.figs) .geo [fill^="#22e06b"]{fill:var(--gf)}.light :is(.paper,.figs) .geo [fill="#9cc9b0"]{fill:var(--idim)}
+.light :is(.paper,.figs) .geo [stroke="#22e06b"]{stroke:#ffcf1a;stroke-opacity:.6}.light :is(.paper,.figs) .geo circle[fill="#22e06b"]{fill:#ffcf1a;fill-opacity:.4}.light :is(.paper,.figs) .geo circle[r=".34"]{stroke:var(--org);fill:none}
+.light :is(.paper,.figs) .geo.squares::before,.light .empty.squares{background-image:linear-gradient(var(--rule) 1px,transparent 1px),linear-gradient(90deg,var(--rule) 1px,transparent 1px)}
+/* instruments as they are in a pencil case: a yellow ruler, a clear blue protractor, green set squares, a blue pencil, a compass of steel */
+.light .inst{filter:drop-shadow(0 2px 3px #1c3a2a4d)}.light .inst:has([fill="url(#glass)"],[fill="url(#glassL)"]){filter:none}
+.light :is(.inst,.bed svg){--it:#2b6cb8;--in:#17508f;--is:#35659b}.light :is(.inst,.bed svg):has(path[fill="url(#steel)"]){--it:#6b5000;--in:#3d2d00;--is:#5c4708}.light :is(.inst,.bed svg):has(:is([fill="url(#glassL)"],[fill="#0d2418"])){--it:#0b7a74;--in:#07615c}
+.light :is(.inst,.bed) [fill="#06120c"]{fill:#fff;fill-opacity:.35}.light :is(.inst,.bed) [fill="url(#glass)"]{fill:#4c9cf0;fill-opacity:.15}.light :is(.inst,.bed) [fill="url(#glassL)"]{fill:#16b3a4;fill-opacity:.2}
+.light :is(.inst,.bed) path[fill="url(#steel)"]{fill:url(#rulp)}
+.light :is(.inst,.bed) :is([stroke="#d6ffe4"],path[stroke="#b6ffd0"]){stroke:var(--it)}.light :is(.inst,.bed) [fill="#eafff2"]{fill:var(--in)}.light :is(.inst,.bed) [fill="#8fbca3"]{fill:var(--is)}
+.light :is(.inst,.bed) circle[fill="#020604"]{fill:var(--sheet)}.light :is(.inst,.bed) :is(text,g)[fill="#7dffae"]{fill:var(--in)}
+.light :is(.inst,.bed) [fill="#0d2418"]{fill:#d5f2ed}.light :is(.inst,.bed) [stroke="#2f7a4d"]{stroke:#9adbd1}
+.light :is(.inst,.bed) path[fill="#7dffae"]{fill:var(--pen)}.light :is(.inst,.bed) [fill="#1f8f52"]{fill:#2b62dc}.light :is(.inst,.bed) [fill="#49dd92"]{fill:#7ba0f0}.light :is(.inst,.bed) [fill="#14653a"]{fill:#1c469f}
+.light :is(.inst,.bed) [fill="#d6ffe4"]:not([fill-opacity]){fill:#f6bcc8}.light :is(.inst,.bed) [fill="#8fd3ac"]{fill:#e88fa2}
+.light .inst circle[fill="#12402a"]{fill:var(--up);stroke:var(--blue)}.light .inst .turn path{stroke:var(--blue)}.light .inst .turn:hover circle{fill:var(--act)}.light .inst .turn:hover path{stroke:#fff}
+.light .trace-p{background:#e4edf799;border-color:#9db6d0}.light .trace-p::after{background:linear-gradient(225deg,transparent 50%,#b9cbe0 50%)}.light .trace-p [stroke="#d6ffe4"]{stroke:var(--orange)}
+.light .casebox{background:#eef3f0;box-shadow:none}.light .bed{background:none;box-shadow:none;color:var(--dim)}.light .bed:hover{background:var(--up);box-shadow:var(--page);color:var(--ink)}.light .bed:hover svg{filter:none}.light .bed [stroke="#7dffae"]{stroke:var(--orange)}
+.light .fly b[style]{color:var(--ink)!important}
+.light :is(.inst,.bed) [fill="url(#rod)"]{fill:url(#rodp)}.light :is(.inst,.bed) :is(rect,circle)[fill="url(#steel)"]{fill:url(#steelp)}.light :is(.inst,.bed) circle[fill="url(#hscrew)"]{fill:url(#screwp)}
+.light :is(.inst,.bed) [fill="#1b3528"]{fill:#59646e}.light :is(.inst,.bed) [fill="#e6fff0"]{fill:#eef2f5}.light :is(.inst,.bed) [stroke="#8fd3ac"]{stroke:#aab4bd}.light :is(.inst,.bed) :is([stroke="#0a1c12"],[stroke="#07120b"]){stroke:#4a545d}.light :is(.inst,.bed) [stroke="#5a9a76"]{stroke:#8d98a2}.light :is(.inst,.bed) circle[stroke="#b6ffd0"]{stroke:#7b8791}
+.light :is(.inst,.bed) rect[fill="url(#steel)"][stroke="#b6ffd0"]{fill:#275cd0;stroke:#1c469f}.light :is(.inst,.bed) [fill="url(#gh)"]{fill:#fff}.light :is(.inst,.bed) [fill="url(#ga)"]{fill:#b9cdf6}
+/* a screw in clear plastic is only its hole */
+.light :is(.inst,.bed) circle[r="0.09"]{fill:var(--sheet);stroke:var(--it)}.light :is(.inst,.bed) circle[r="0.09"]+path{display:none}
+/* small things that lie on a figure */
+.light :is(.bubble,.tell){background:var(--up);border-color:transparent;box-shadow:var(--float)}.light .bubble button:hover{background:var(--sel);color:var(--ink)}.light .bubble .hot{background:var(--act);color:#fff}.light .bubble .hot .ico{color:#fff}.light .bubble .hot:hover{background:#1f51c0;color:#fff}.light .tell b{color:var(--ink)}.light .tell .ico,.light .bubble .ico{color:var(--blue)}
+.light :is(.snapw,.meas){background:var(--mark);color:var(--ink);box-shadow:0 1px 3px #1c3a2a40}.light .meas button{color:var(--ink)}.light .meas button:hover{background:#ffd84d}.light .meas.kept{background:var(--up);color:var(--ink);border-color:var(--line2)}
+.light .sizein{background:var(--up);border-color:var(--blue);box-shadow:0 0 0 4px var(--ring);color:var(--ink)}
+.light .empty{border-color:var(--line2)}
+
+/* ----- charts, on the light blue squares of a notebook ----- */
+.light .chart :is([stroke="#0f3421"],[stroke="#0d2a1a"]){stroke:var(--grid)}.light .chart [stroke="#2fae69"]{stroke:#5f6e66}.light .chart [stroke="#7dffae"]{stroke:var(--blue)}.light .chart [fill="#7dffae"]{fill:var(--blue)}.light .chart [stroke="#d6ffe4"]{stroke:var(--orange)}
+.light .chart [fill="#8fbca3"]{fill:var(--dim)}.light .chart [fill="#c4f6d8"]{fill:var(--text)}.light .chart [fill="#fff"]{fill:var(--ink)}.light .chart circle[fill="#fff"]{fill:var(--orange)}.light .chart [stroke="#050d09"]{stroke:var(--sheet)}
+.light .chart [fill="#0a1a12"]{fill:var(--up);stroke:var(--line2)}.light .chart rect[fill="#d6ffe4"]{fill:var(--mark)}.light .chart [fill="#04140a"]{fill:#04140a}.light .chart [fill="#22e06b"]{fill:var(--org)}.light .chart [fill="url(#area)"]{fill:#2b62dc14}.light .chart [fill="#49dd92"]{fill:#2f9c96}.light .chart circle[fill="#020604"]{fill:var(--sheet);stroke:var(--orange)}
+.light :is(.vtab td,.vtab th){border-color:#c9d8e8}.light .vtab th{background:#f1f6fc;color:var(--dim)}.light #sol .vtab td{color:var(--pen)}.light .vtab td.on{box-shadow:inset 0 0 0 2px var(--blue)}
+.light input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--blue) var(--p,50%),#d5dfe9 var(--p,50%))}.light input[type=range]::-webkit-slider-thumb{background:var(--sheet);box-shadow:0 0 0 1.5px var(--blue),0 1px 4px #1c3a2a4d}
+
+/* ----- the AI: its words are a yellow note stuck beside the page ----- */
+.light .stat b{color:var(--ink)}.light .aia.on{filter:none}.light .aia.no [fill="url(#ga)"]{fill:#a9b8b0}.light .aia.no [fill="url(#gh)"]{fill:#c6d1cb}
+.light .item{border-color:transparent;background:none;color:var(--text)}.light .item:hover{background:var(--up);border-color:transparent;color:var(--ink)}.light .item .ico{color:var(--blue)}.light .item:has([data-l=x]),.light .item[data-go^=ai-hint] .ico{color:#c98a00}.light .item[data-go=ai-full] .ico,.light .item[data-go=ar-play] .ico{color:var(--violet)}.light .item[data-go=pick] .ico,.light .item[data-go=sheet-pick] .ico{color:var(--orange)}
+.light .item.hot{background:var(--up);border-color:transparent;box-shadow:var(--page)}
+.light .cardx{background:var(--note);border-color:transparent;border-radius:3px 3px 12px 3px;box-shadow:0 1px 2px #1c3a2a26,0 8px 18px #1c3a2a14}.light .cardx p{color:var(--ink)}.light .cardx .math{color:var(--mint)}.light .lab{letter-spacing:0;text-transform:none;font-size:13.5px;color:var(--dim)}.light .cardx .lab{color:#7a5c00}
+.light .foot{border-color:#1c3a2a1a}.light .lamps i{background:#e6d9a0}.light .lamps i.on{background:#d99a00;box-shadow:none}.light .pbar{background:#e6d9a0}.light .pbar i{background:#12924c;box-shadow:none}.light .cardx .btn{background:#fff;border-color:var(--noteb)}
+.light .cardx .btn.go{background:#12863f;border-color:#12863f;color:#fff}
+
+/* ----- arithmetic: one digit in each square, as in a squared notebook ----- */
+.light .ar .c{border-radius:4px}.light .ar .r:not(.sm) .c{box-shadow:0 0 0 1px var(--grid);margin:0;border-radius:0}
+.light .ar .c.b:not(.on){border:0;background:#fff;box-shadow:0 0 0 1px #b4c8e6}.light .ar .on{border:0;background:var(--mark);box-shadow:0 0 0 2px var(--sun)!important;z-index:1}.light .ar .on::after{background:var(--ink)}
+.light .ar .sm .c{box-shadow:none}.light .ar .sm,.light .ar .x b{color:var(--orange)}.light .ar .x::before{background:var(--orange)}
+.light .ar .new{color:var(--mint);text-shadow:none;background:#e3f5ea}.light .ar .hot{background:var(--mark);border-color:transparent}.light .ar .bad{color:var(--ink);border:0;background:var(--wrong) var(--up);box-shadow:none!important;outline:2px dashed var(--ink);z-index:1}
+.light .ar .sgn{color:var(--dim)}.light :is(.ar .l path,.cq path){stroke:var(--pen)}.light .cr{color:var(--pen);border-color:var(--pen)}.light .cr .ar+.ar{border-color:var(--pen)}
+.light .ar span[style]{color:var(--orange)!important}
+.light .addrw{border:0;background:#f1f5f3;color:var(--text)}.light .addrw:hover{background:#e4ebe7}.light .addrw .ico{color:var(--blue)}
+.light .kline span{white-space:nowrap}.light .kline u{background:#fff3b8;box-shadow:inset 0 -3px 0 var(--sun)}
+.light .play{background:var(--note);border-color:transparent;border-radius:3px 3px 12px 3px;box-shadow:0 1px 2px #1c3a2a26,0 8px 18px #1c3a2a14;color:var(--ink)}.light .play .m{color:var(--mint)}.light .play .btn{background:#fff;border-color:var(--noteb)}.light .play .btn.go{background:#12863f;border-color:#12863f;color:#fff}
+.light .answer .m{color:var(--pen)}
+/* pictures that help. Ones green, tens blue, hundreds red, as children know them from their blocks */
+.light .help{background:var(--up);border-color:transparent;box-shadow:var(--page)}.light .help h5 button:hover{background:var(--veil);color:var(--ink)}.light .help h5 .ico{color:var(--teal)}
+.light .places :nth-last-child(1){color:var(--mint)}.light .places :nth-last-child(2){color:var(--blue)}.light .places :nth-last-child(3){color:var(--red)}.light .places :nth-last-child(4){color:var(--violet)}
+.light .help svg [fill="#f4fff8"],.light .help svg [fill="#fff"],.light .help svg[fill="#fff"]{fill:var(--ink)}.light .help svg:is([fill="#8fbca3"],[fill="#b9d8c4"]){fill:var(--dim)}
+.light .help rect[fill="#1f8f52"]{fill:#ea6a5f}.light .help rect[fill="#2fae69"]{fill:#5b8bee}.light .help rect[fill="#7dffae"]{fill:#a9c4fa}.light .help rect[fill="#49dd92"]{fill:#4cc07f}.light .help [stroke="#07120c"]{stroke:var(--up)}
+.light .help rect[stroke="#7dffae"]{stroke:#1c3a2a40}.light .help [stroke="#c9ffdb"]{stroke:#1c3a2a33}.light .help [stroke="#fff"]{stroke:var(--orange)}
+.light .help [stroke="#2fae69"]{stroke:#7d8f86}.light .help [fill="#6f9a83"]{fill:var(--mute)}.light .help path[stroke="#7dffae"]{stroke:var(--blue)}.light .help circle[fill="#49dd92"]{fill:#f08a3c}.light .help [stroke="#030806"]{stroke:var(--up)}.light .help [fill="#0c2016"]{fill:#f1f6fe;stroke:var(--rule)}.light .help path[fill="#fff"][stroke="#020604"]{fill:var(--up);stroke:var(--ink)}
+.light .tapn{background:var(--sel);box-shadow:inset 0 0 0 1px #a9c4fa;color:var(--selt)}.light .tapn.used{background:#f1f5f3;color:var(--mute);box-shadow:inset 0 0 0 1px var(--line)}
+.light .pickop .big{border-color:#8fb0ee;background:#f3f7fd;color:var(--ink)}.light .pickop .big.f{border-color:var(--line2);background:var(--up);color:var(--pen)}.light .pickop .big.on{border:2px solid var(--sun);background:var(--mark);box-shadow:none}
+.light .signs .key{background:var(--up);box-shadow:var(--page);color:var(--blue)}.light .signs .key:hover{background:var(--sel)}
+/* aids lying on the page */
+.light .lying{margin-left:68px}.light :is(.calcu,.times){filter:none}.light .calcu .fr>.in{background:#33413a;box-shadow:var(--float)}.light .cd{background:#dcebdd;box-shadow:none;color:#17211c}
+.light .ck button{background:#4a5a52;color:#fff;box-shadow:none}.light .ck .n{background:#f4f7f5;color:var(--ink)}.light .ck .e{background:#b04c08;color:#fff}
+.light .times .fr>.in{background:var(--up);box-shadow:var(--float)}.light .tt i{color:var(--text)}.light .tt .h{color:var(--violet)}.light .tt .l{background:#efe9fb;color:var(--ink)}.light .tt .x{background:#7043d0;color:#fff}
+/* the AI writes in green; solved work gets a quiet green page */
+.light .ink.now::after{background:var(--green);box-shadow:0 0 0 4px #12924c26}
+.light .done::before{inset:-8px 0 -4px 60px;border:0;background:#eef9f2}.light .step:is(.on,.here) .slot{background:#fff}.light .step.on .slot.on{background:var(--mark)}
+.light .blank{max-width:828px;padding-left:76px}.light .blank h2{color:var(--ink)}.light .bigb{background:var(--up);border-color:var(--line);padding-inline:10px;align-content:center}.light .kinds{gap:4px 0}.light .probs .aib>p{padding-left:8px}.light .bigb:hover{background:var(--up);border-color:#e0a679}.light .bigb.still2:hover{border-color:var(--line);background:var(--up)}.light .bigb b{color:var(--ink)}
+
+/* ----- the Problem bank and curriculums ----- */
+.light .ways{background:none}.light .way b{color:var(--ink)}.light .way small{color:var(--dim)}.light .bempty h2,.light .ptop h1{color:var(--ink)}
+.light .ptop>div:first-child{background:none}
+.light .btn.sel.go .ico{color:inherit}
+.light .crumbs :is(button,b),.light .pager button,.light .pager button:hover{color:var(--ink)}.light .pager button[aria-current]{background:var(--soft)}.light .gset>.ico{color:var(--orange)}
+.light .picker .mysheet::before,.light .picker .rows>.mysheet:last-child::after{left:0;right:0}
+.light .lvl i{background:#d5dfd9}.light .lvl i.on{background:var(--orange)}
+.light .tk{border-color:var(--faint);background:var(--well)}.light .tk .ico{color:#fff}.light .tk.on{background:var(--act);border-color:#275cd0;box-shadow:none}
+.light .fact{border-color:var(--line)}.light :is(.fact,.inc) b{color:var(--ink)}
+.light :is(.onep,.sheetp) .end2{background:linear-gradient(180deg,transparent,var(--sheet) 14px)}
+.light .area{background:var(--well);border-color:var(--line2);color:var(--ink)}.light .area:focus{border-color:var(--blue)}
+.light .vers::before{background:var(--line2)}.light .ver:hover{background:var(--veil)}.light .ver i{background:var(--sheet);border-color:var(--orange)}.light .ver b{color:var(--ink)}.light .ver[aria-pressed=true]{background:var(--up)}.light .ver[aria-pressed=true] i{background:var(--orange);box-shadow:0 0 0 4px #e0701f2e}
+.light .dropz{border-color:#e0a679;background:#fffaf5}.light .dropz:hover{border-color:var(--orange);background:#fff4ea}.light .dropz b{color:var(--ink)}
+.light .fkinds button{background:var(--up);border-color:var(--line)}.light .fkinds button:hover{background:var(--up);border-color:var(--line3)}.light .fkinds b{color:var(--ink)}.light .fkinds button:nth-child(1) .ico{color:var(--violet)}.light .fkinds button:nth-child(2) .ico{color:var(--red)}.light .fkinds button:nth-child(3) .ico{color:var(--teal)}
+.light :is(.photo,.sheet1,.found .src svg){box-shadow:0 1px 3px #1c3a2a33,0 10px 24px #1c3a2a26}
+.light :is(.gset,.crumbs button).in{box-shadow:inset 0 0 0 2px var(--orange)}.light .gset.pre{box-shadow:inset 0 2px var(--orange)}.light .gset.post{box-shadow:inset 0 -2px var(--orange)}
+
+.light .tr:hover{background:var(--soft)}.light .tr b,.light .tr.d0 b{color:var(--ink)}.light .pad{background:var(--sheet);border-color:var(--orange)}.light .d0 .pad{background:var(--orange);border-color:var(--orange);box-shadow:none}.light .tln,.light .tr>.tln:nth-last-of-type(2)::after{background:var(--line2)}
+.light .picker{background:var(--up);border-color:transparent;box-shadow:var(--float);margin-left:68px}.light .dlist .picker{margin-left:0}.light .phd b,.light .pft b{color:var(--ink)}.light .pft{border-color:var(--line)}
+.light .who{clip-path:none;border-radius:18px;background:var(--up);box-shadow:var(--page)}.light .who .ico{color:var(--blue);filter:none}
+.light .judge button{background:var(--up);border-color:transparent;box-shadow:var(--page);color:var(--ink)}.light .judge .y .ico{color:#12863f}.light .judge .y:hover{background:var(--go);border-color:var(--gob)}.light .judge .n:hover{background:var(--wrong) var(--up);border-color:var(--line3)}
+.light .marks2 button{background:var(--up);border-color:var(--gob);color:#12863f}.light .marks2 .n{border-color:var(--line2);color:var(--ink)}.light .marks2 button:hover,.light .marks2 .y.on{background:#12863f;border-color:#12863f;color:#fff}.light .marks2 .n:hover,.light .marks2 .n.on{background:var(--wrong) var(--up);border-color:var(--ink);color:var(--ink)}
+.light .newer{margin-left:68px;background:var(--orgb);border-color:transparent;color:var(--ink)}.light .newer .ico{color:var(--orange)}
+.light .ask{background:var(--well);border-color:var(--line2);box-shadow:none}.light .ask:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px var(--ring)}.light .ask textarea{color:var(--ink)}.light .askb b,.light .reads b{color:var(--ink)}.light .ideas .chip{background:var(--up);color:var(--text);border-color:var(--line2)}.light .ideas .chip:hover{border-color:var(--line3);color:var(--ink)}
+.light .pages{background:var(--soft);border-color:var(--line)}.light .pages .askb{background:var(--sheet);border-color:var(--line)}
+.light .pg svg:first-child{box-shadow:0 0 0 1px #1c3a2a1f,0 2px 6px #1c3a2a1f}.light .pg.on{color:var(--ink)}.light .pg.on svg:first-child{box-shadow:0 0 0 3px var(--blue)}.light .pg.on i{background:var(--act);border-color:var(--act)}
+.light .bit:not(:nth-child(3)){outline-color:var(--blue);background:#2b62dc12}.light .bit:nth-child(3){outline-color:var(--blue)}.light .beam{background:#12c25f;box-shadow:0 0 14px 4px #12c25f55}.light .fnd{fill:#2b62dc12;stroke:var(--blue)}.light .nowr{color:var(--ink)!important}
+.light .spin{border-color:#d5dfd9;border-top-color:var(--green)}
+.light .found{background:var(--up);border-color:var(--line)}.light .found.yes{background:#f3fbf6;border-color:var(--gob)}
+
+/* ----- progress, settings, saving ----- */
+.light .prog em{color:var(--ink)}.light .pn>.ico{color:var(--orange)}
+.light .panel:has(.helpk,.noprog) .ph{display:none}.light .panel .ph{padding:0}.light .panel .pb{padding-inline:0}
+.light .hbar{background:#e4ebe7;transform:none;border-radius:8px;height:12px}
+.light .mod{background:var(--up);border-color:var(--line)}.light .mod::before{display:none}.light .mod.live{background:var(--up);border-color:var(--gob)}.light .mt b{color:var(--ink)}.light .led{background:#1fa35c;box-shadow:none}.light .led.off{background:#c6d1cb}.light .led.bad{background:none;box-shadow:inset 0 0 0 1.5px var(--ink)}.light .grip:hover{background:var(--veil);color:var(--ink)}
+.light .lookb{background:var(--up);border-color:var(--line2)}.light .lookb:hover{border-color:var(--line3)}.light .lookb b{color:var(--ink)}.light .lookb[aria-pressed=true]{background:var(--sel);border-color:var(--blue)}.light .lookb svg{box-shadow:0 0 0 1px #1c3a2a1f}
+.light .mod.plus{background:none;border-color:var(--line2)}.light .mod.plus:hover{color:var(--ink);border-color:var(--line3)}
+.light .over{background:#22332b73}.light .dl .op>.in{box-shadow:0 30px 80px #0b1a1266}.light .dlo{border-color:var(--line)}.light .pvw{background:#eef2f0;border-radius:0 0 14px 0}.light .ppw{box-shadow:0 1px 3px #1c3a2a33,0 10px 26px #1c3a2a1f}
+.light :is(.k4,.op2,.szb,.fig){background:var(--up);border-color:var(--line2);color:var(--dim)}.light :is(.k4,.op2,.szb,.fig):hover{border-color:var(--line3);color:var(--ink)}.light :is(.k4,.op2,.szb,.fig)[aria-pressed=true]{background:var(--sel);border-color:var(--blue);color:var(--ink);box-shadow:none}
+.light .k4[aria-pressed=true] .ico{color:var(--blue)}.light :is(.op2,.szb)[aria-pressed=true] small{color:var(--dim)}.light .szb i{background:var(--sheet);border-color:var(--line3)}.light .szb[aria-pressed=true] i{border-color:var(--blue)}
+.light .code{color:var(--text)}.light .code b{color:var(--violet)}.light .filep .fx{filter:drop-shadow(0 8px 14px #1c3a2a26)}.light .fx path[fill="url(#hsteel)"]{fill:var(--up);stroke:var(--line2)}.light .fx [fill="#0f2418"]{fill:#eef3f0;stroke:var(--line2)}.light .fx [stroke="#2f7a4d"]{stroke:var(--line)}.light .filep b,.light .dlall li{color:var(--ink)}
