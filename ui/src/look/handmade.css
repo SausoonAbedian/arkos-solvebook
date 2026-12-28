@@ -192,27 +192,6 @@
   border-image: none;
   background: none;
 }
-.handmade .btn.go {
-  background: var(--pz-s-green);
-  border-image-source: var(--pz-f-green);
-  color: #0a5a2d;
-}
-.handmade .btn.go:hover:not(:disabled) {
-  background:
-    var(--pz-n-green) 50% / calc(100% + 14px) calc(100% + 14px) no-repeat,
-    var(--pz-s-green);
-  color: #07441f;
-}
-.handmade :is(.btn.pri, .cardx .btn.go, .play .btn.go) {
-  background: none;
-  border-image: var(--pz-p-green) 28 fill/14px/5px stretch;
-  color: #fff;
-}
-.handmade :is(.btn.pri, .cardx .btn.go, .play .btn.go):hover:not(:disabled) {
-  background: none;
-  color: #fff;
-  filter: brightness(0.86);
-}
 .handmade .chip {
   border-image-width: 12px;
   border-image-outset: 4px;
