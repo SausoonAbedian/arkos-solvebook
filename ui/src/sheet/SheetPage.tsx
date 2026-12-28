@@ -41,7 +41,6 @@ function Title({ n, set, label }: { n: string; set: (n: string) => void; label: 
 const Layout = ({
   head,
   dock,
-  list,
   plate,
   top,
   side,
@@ -53,7 +52,6 @@ const Layout = ({
 }: {
   head: ReactNode;
   dock: ReactNode;
-  list?: ReactNode;
   plate: ReactNode;
   top?: ReactNode;
   side?: ReactNode;
@@ -97,15 +95,8 @@ const Layout = ({
     <>
       {head}
       <main id="view">
-        <div className={`sheetp ${list ? "" : "nolist"} ${won ? "won" : ""} ${cls}`}>
+        <div className={`sheetp nolist ${won ? "won" : ""} ${cls}`}>
           {dock}
-          {list && (
-            <aside className="probs">
-              <div className="sh">
-                <Socket c="slim">{list}</Socket>
-              </div>
-            </aside>
-          )}
           <section className="work">
             <div className="sheetw">
               <Socket c={frame}>
@@ -195,10 +186,10 @@ export function SheetPage({ id, save }: { id: number; save?: boolean }) {
     </header>
   );
   const title = (x: Entry) => (x.no == null ? "My own steps" : (db.problems.get(x.no)?.t ?? "A problem"));
-  const list = (
-    <>
-      <Plate>Problems</Plate>
-      <div className="aib">
+  const list = {
+    hand: e && !picking ? `${s.entries.length > 1 ? `${at + 1}. ` : ""}${title(e)}` : "",
+    body: (
+      <>
         {s.entries.length ? (
           <div className="plines">
             {s.entries.map((x, i) => (
@@ -240,9 +231,9 @@ export function SheetPage({ id, save }: { id: number; save?: boolean }) {
             Add from the bank
           </Item>
         </div>
-      </div>
-    </>
-  );
+      </>
+    ),
+  };
   const picker = picking && (
     <Picker
       title="From the bank"
@@ -306,19 +297,20 @@ export function SheetPage({ id, save }: { id: number; save?: boolean }) {
     </>
   );
 }
+type List = { hand: string; body: ReactNode };
 /** The kind of step that was chosen for a new, empty sheet; the workbench takes it once. */
 let first: StepKind | null = null;
 const setFirst = (k: StepKind | null) => (first = k);
 
 /** The sheet while nothing is worked on: empty, or while problems are picked. */
-function Idle({ head, list, children }: { head: ReactNode; list: ReactNode; children: ReactNode }) {
-  const w = useWork({ steps: [], save: () => {}, undo: () => {}, redo: () => {} });
+function Idle({ head, list, children }: { head: ReactNode; list: List; children: ReactNode }) {
+  const w = useWork({ steps: [], save: () => {}, undo: () => {}, redo: () => {}, all: true, locked: true, above: list });
   return (
     <Layout
       head={head}
       dock={w.dock}
-      list={list}
-      plate="Sheet"
+      cls="solving"
+      plate=""
       zoom={w.zoom}
       side={
         <>
@@ -351,7 +343,7 @@ function Solving({
   next: () => void;
   similar: () => void;
   head: ReactNode;
-  list: ReactNode;
+  list: List;
   first: StepKind | null;
 }) {
   const p = e.no == null ? null : db.problems.get(e.no),
@@ -368,6 +360,8 @@ function Solving({
   const w = useWork({
     steps: e.steps,
     locked: over,
+    all: true,
+    above: list,
     given: ver?.steps,
     save: (l, live) =>
       touch(() => {
@@ -396,8 +390,8 @@ function Solving({
     <Layout
       head={head}
       dock={w.dock}
-      list={list}
-      plate="Sheet"
+      cls="solving"
+      plate=""
       zoom={w.zoom}
       won={e.state < 2}
       frame={ai.busy ? "busy" : e.state < 2 ? "won" : ""}
@@ -528,6 +522,7 @@ export function ProblemEditor({ no, from, own = TOP }: Extract<Page, { p: "edit"
     steps,
     next: "Next part",
     all: true,
+    maker: true,
     // it gets its name first
     locked: !t,
     save: (l, live) => {
