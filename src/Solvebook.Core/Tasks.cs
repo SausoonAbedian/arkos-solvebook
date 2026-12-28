@@ -39,7 +39,7 @@ public sealed record AiTask(string Instructions, JsonNode Shape)
             Look at what is already written, and don't repeat an earlier hint. Never give the result.
             """, Of("""{"say":{"type":"string"}}""")),
         ["solve"] = new(Common + """
-            Write the full solution, step by step. A step says one thing: one equation, one inequality or one sentence, never two equals signs.
+            Write the full solution, step by step. A step says one thing: one equation, one inequality or one sentence, never two equals signs; $\approx$ counts as one, so an exact value and its rounded value are two steps.
             kind: "formula" or "text". body: the step. why: one short sentence that explains it.
             """, Of($$"""{"steps":{{List("""{"kind":{"type":"string","enum":["formula","text"]},"body":{"type":"string"},"why":{"type":"string"}}""")}}}""")),
         ["problems"] = new(Common + """

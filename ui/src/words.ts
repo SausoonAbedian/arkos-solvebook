@@ -109,7 +109,7 @@ export function describe(s: Step): string {
   }
   if (s.k == "ari") return written(s.ari);
   const c = s.chart;
-  if (c.t == "fx") return `graph of ${c.fs.map(toTex).join(" and ")}${Object.entries(c.abc).map(([k, v]) => `, ${k} = ${v}`).join("")}`; // prettier-ignore
+  if (c.t == "fx") return `a drawn graph, with axes x and y, of ${c.fs.map(toTex).join(" and ")}${Object.entries(c.abc).map(([k, v]) => `, ${k} = ${v}`).join("")}`; // prettier-ignore
   return `${{ line: "line chart", bars: "bar chart", hist: "histogram", pie: "pie chart", box: "box plot", scat: "scatter plot", nline: "number line" }[c.t]} of ${c.t == "nline" ? c.pts.map((p) => show(p[0])).join(", ") : [c.head, ...c.cells].filter((r) => r.some(Boolean)).map((r) => r.join(" | ")).join("; ")}`; // prettier-ignore
 }
 export const tell = (steps: Step[]) => steps.map((s, i) => `${i + 1}. ${describe(s)}`).join("\n") || "(nothing yet)";

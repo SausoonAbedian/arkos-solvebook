@@ -1,5 +1,7 @@
 import { expect, test } from "vitest";
 import { soFar } from "./ask";
+import { fromTex } from "./math/tex";
+import { newChart } from "./sheet/chart";
 import { newFig } from "./sheet/geo";
 import { add, addPoint, anglesAt, hold, markAngle, note, setMarks, setSaysBetween, work } from "./sheet/parts";
 import { describe, heard, readProblems, situation } from "./words";
@@ -96,4 +98,8 @@ test("a figure is told with its letters, what lies on what, and the sizes that a
   // words that are written beside a line are told as words, whatever the drawing measures
   work(f, (g) => note(g, id("A"), id("C"), "7 cm"));
   expect(describe({ id: 1, k: "geo", fig: f })).toContain('"7 cm" is written beside AC');
+});
+test("a graph is told as one that is drawn, so that an AI doesn't ask for the drawing", () => {
+  const chart = { ...newChart("fx"), fs: [fromTex("y=2x+1")] };
+  expect(describe({ id: 1, k: "chart", chart })).toBe("a drawn graph, with axes x and y, of y=2x+1");
 });
