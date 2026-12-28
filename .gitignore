@@ -1,4 +1,4 @@
-# Notes, plan and design live in a private repository of their own
+# Keys and other secrets only; the plan and the design are public, in docs
 /private/
 /graphify-out/
 node_modules/

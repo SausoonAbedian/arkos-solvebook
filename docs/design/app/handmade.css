@@ -1,0 +1,140 @@
+/* ===== the light look, made by hand (user, 2026-12-26: first Home, then accepted for every page) =====
+   Laid over light.css. The pictures come from handmade.js as --pz-...: f- is an outline in a color, float one with a shadow, p- a dense patch, s- a light shade and d- a full
+   one of pencil lines, rule and margin the lines of the paper. grain and shade are masks: the paper that shows through what is written, and pencil lines for any color */
+.lies{position:fixed;top:0;left:50%;translate:-50% 0;pointer-events:none;display:none}.handmade .lies{display:block}
+.handmade{--hand:"Playpen Sans",Oxanium,"Noto Sans Armenian","Segoe UI",sans-serif;--body:var(--hand);--display:var(--hand);--dim:#4d555c;--mute:#5a636a;--text:#2b2e34;--ink:#23262b;font-synthesis:none}
+.handmade body{line-height:1.45}
+/* the papers are drawn on the canvases below */
+.handmade :is(.homep,.pagep){background:none!important;box-shadow:none!important}.handmade :is(#view,.sheetp .work,.onep .work)::before,.handmade .sheetp .work::after,.handmade :is(.nolist,.onep)::before{display:none!important}
+.handmade .sheetp:not(.nolist) :is(.probs,.work) .op>.in{background:none!important;box-shadow:none!important}
+.handmade .sc::before{left:46px;width:10px;background:var(--pz-margin) 0 0/10px 240px repeat-y}
+/* written with the pencil: the handwritten font, and the grain of the paper in it. A mask would cut off what stands out of its box, so it doesn't clip */
+.handmade :is(.mysheet b,.mysheet time,.mysheet span,.toall,.recent p,.tn,.legend,h2,h3,.ptop p,.txt,.math:not(:has(.slot.on)),.way b,.way small,.stat b,.stat>div>span,.pl b,.pl small,.grow .lb,.plate,.prog em,.pn>span){-webkit-mask-image:var(--pz-grain);mask-image:var(--pz-grain);mask-size:128px;mask-clip:no-clip}
+.handmade .bt svg,.handmade :is(.geo>svg:not(.inst),.chart svg,.vtab){-webkit-mask-image:var(--pz-grain);mask-image:var(--pz-grain);mask-size:128px;mask-clip:no-clip}
+.handmade .bt .t1{font:400 21px var(--hand);letter-spacing:0;fill:#23262b;stroke:#23262b;stroke-width:.55px}.handmade .bt .t2{font:400 14px var(--hand);fill:#4d555c;translate:0 4px}
+.handmade .mysheet b{font-weight:400;font-size:16.5px;color:#23262b}.handmade .mysheet time{font-size:14px;color:#4d555c}.handmade .toall{font-size:15px}
+/* the font has one weight: what is to be stronger is pressed harder */
+.handmade :is(h1,h2,.stat b,.way b,.plate,.mt b,.lookb b,.cardx .lab,.bigb b,.btn.pri,.blank h2,.keyp h1,.dlall h2,.found b,.legend b){-webkit-text-stroke:.4px;font-weight:400}
+.light.handmade h1.byhand{color:transparent;-webkit-text-stroke:0;white-space:nowrap;height:44px;margin:-4px 0 -4px -6px;background:var(--pic) 0 0/100% 44px no-repeat;-webkit-mask-image:none;mask-image:none}
+/* icons, drawn over with the pencil, in the color of the words beside them */
+.handmade svg.pz>*{display:none}.handmade svg.pz{background:currentColor!important;-webkit-mask:var(--m) center/112% no-repeat content-box;mask:var(--m) center/112% no-repeat content-box;border-radius:0!important}
+
+/* ----- the header ----- */
+.light.handmade .nav button{isolation:isolate;height:38px;background:none!important;box-shadow:none;border-radius:0;color:transparent!important;white-space:nowrap}.handmade .nav .ico{visibility:hidden}
+.handmade .nav button::before{content:"";position:absolute;inset:-6px;z-index:-1;background:var(--pic) 0 0/100% 100% no-repeat}
+.light.handmade .nav button:not([aria-current]){margin-inline:1px}
+/* pointed at, a tab has its colors swapped, at once and without moving (user, 2026-12-26) */
+.handmade .nav button:not([aria-current])::after{content:"";position:absolute;inset:-6px;z-index:-1;background:var(--pic2) 0 0/100% 100% no-repeat;opacity:0;pointer-events:none;display:block}
+.handmade .nav button:not([aria-current]):is(:hover,:focus-visible)::after{opacity:1}.handmade .nav button:not([aria-current]):is(:hover,:focus-visible)::before{opacity:0}
+.handmade .brand{gap:8px}.handmade .brand .crestp{margin:-2px -4px -2px -4px}.handmade :is(.crestp,.wordp){display:block}
+.handmade .doc{border:0;padding-left:4px}
+
+/* ----- buttons, fields, marks ----- */
+.handmade :is(.btn,.field,.area,.ask,.mod,.lookb,.k4,.op2,.szb,.fig,.fkinds button,.found,.chip,.bigb,.backp .btn){border:0 solid transparent;border-radius:8px;border-image:var(--pz-f-gray) 32/16px/5px round;box-shadow:none;transition:none}
+.handmade :is(.btn,.chip,.k4,.op2,.szb,.fig,.fkinds button,.lookb,.bigb):hover:not(:disabled){background:var(--pz-n-blue) 50%/calc(100% + 14px) calc(100% + 14px) no-repeat}.handmade :is(.bigb,.lookb):hover:not(:disabled){background-image:var(--pz-b-blue)}
+.handmade .btn.quiet{border-image:none;background:none}
+.handmade .btn.go{background:var(--pz-s-green);border-image-source:var(--pz-f-green);color:#0a5a2d}.handmade .btn.go:hover:not(:disabled){background:var(--pz-n-green) 50%/calc(100% + 14px) calc(100% + 14px) no-repeat,var(--pz-s-green);color:#07441f}
+.handmade :is(.btn.pri,.cardx .btn.go,.play .btn.go){background:none;border-image:var(--pz-p-green) 28 fill/14px/5px stretch;color:#fff}.handmade :is(.btn.pri,.cardx .btn.go,.play .btn.go):hover:not(:disabled){background:none;color:#fff;filter:brightness(.86)}
+.handmade .chip{border-image-width:12px;border-image-outset:4px}.handmade .chip.on{background:var(--pz-s-green);border-image-source:var(--pz-f-green)}
+.handmade :is(.field,.area,.ask):focus-within,.handmade .area:focus{border-image-source:var(--pz-f-blue);box-shadow:none}.handmade .field.bad{border-image-source:var(--pz-dash)}
+
+.handmade .seg{background:none;border:0;gap:4px;padding:0}.handmade .ptop .seg{background:none}.handmade .seg button{border-radius:7px;border:0 solid transparent}
+/* of several choices the chosen one is only shaded, without an outline, and stronger than one that is pointed at (user, 2026-12-26: "remove the border from the button. Only keep it pencil work") */
+.light.handmade .seg button[aria-pressed=true]{background:none;box-shadow:none;border-image:var(--pz-c-blue) 44 fill/22px/8px stretch;color:#143a94}
+.handmade :is(.tk,.pg i){border:0;border-image:none;border-radius:0;background:var(--pz-tick0) 0 0/100% 100%}.handmade :is(.tk.on,.pg.on i){background:var(--pz-tick1) 0 0/100% 100%}.handmade :is(.tk,.pg i) .ico{visibility:hidden}
+.handmade .bubble .hot,.handmade .bubble .hot:hover{background:none;border:0 solid transparent;border-image:var(--pz-p-blue) 28 fill/12px/3px stretch}.handmade .geo>svg:not(.inst) text,.handmade .chart svg text{font-family:var(--hand)}
+.handmade :is(.k4,.op2,.szb,.fig,.lookb)[aria-pressed=true]{background:var(--pz-s-blue);border-image-source:var(--pz-f-blue)}
+/* what lies above the page: a slip of paper with its shadow */
+.handmade :is(.menu,.toast,#tip,.picker,.bubble,.tell,.help,.acts,.backp,.dl .op>.in,.calcu .fr>.in,.times .fr>.in,.fly .fr>.in,.keyp .in,.sizein,.meas.kept,.who,.judge button){background:var(--sheet);border:0 solid transparent;border-radius:9px;box-shadow:none;border-image:var(--pz-float) 56/28px/14px round;clip-path:none}
+.handmade :is(.menu button,.bubble button,.acts button):is(:hover,:focus-visible,[aria-pressed=true]){background:none;--wash:var(--pz-t-blue)}.handmade .menu button:is(:hover,:focus-visible){--wash:var(--pz-m-blue)}
+.handmade :is(.fr,.fly .fr,.dl .op,.socket){overflow:visible;clip-path:none;background:none}
+.handmade .menu hr{border:0;height:5px;background:var(--pz-rule) 0 0/1280px 5px}
+
+/* the way to a group is written with the same pencil as the heading of the page: all of it black and of one size, with bigger arrows, shaded (user, 2026-12-26: "It's too clean", "make it black and the same size") */
+.handmade .crumbs input{font-size:18px;font-weight:400}.handmade .hered [data-i=ellipsis]{width:24px;height:24px}.light.handmade .hered .more{color:#4d555c}.light.handmade .hered:is(.open) .more,.light.handmade .hered .more:is(:hover,:focus-visible){color:#16233f;border-image:var(--pz-x-blue) 44 fill/20px/8px stretch}.handmade .hered .menu button{font-size:14px;-webkit-text-stroke:0}.handmade .hered .menu span{-webkit-mask-image:none;mask-image:none}.handmade .crumbs{gap:4px 1px}.handmade .crumbs :is(button,b){font-size:19px;font-weight:400;-webkit-text-stroke:.3px}.handmade .crumbs span{-webkit-mask-image:var(--pz-coarse);mask-image:var(--pz-coarse);mask-size:128px}.handmade .arrowp{display:block}.handmade .folderp{display:block;margin:-7px -5px -5px}
+/* a long menu ends inside its frame while it is scrolled */
+.handmade .gm{border-width:8px;padding:0}
+/* the numbers of the pages, written like the way to a group; the page one sees is shaded */
+.handmade .pager button{font-size:16.5px;font-weight:400;-webkit-text-stroke:.3px;border:0 solid transparent}.handmade .pager b{-webkit-mask-image:var(--pz-coarse);mask-image:var(--pz-coarse);mask-size:128px;mask-clip:no-clip}.light.handmade .pager button[aria-current]{background:none;border-image:var(--pz-c-blue) 44 fill/22px/8px stretch;color:#143a94}.handmade .pager .prev .arrowp{rotate:180deg}
+/* ----- lists: ruled lines, circles, and blue shading for what is pointed at ----- */
+.handmade .mysheet+:is(.mysheet,.toall)::before,.handmade .rows>.mysheet:last-child::after{height:5px;background:var(--pz-rule) 0 0/1280px 5px repeat-x}.handmade .mysheet+:is(.mysheet,.toall)::before{top:-3px}.handmade .rows>.mysheet:last-child::after{bottom:-2px}
+.handmade .mysheet:nth-child(2n)+:is(.mysheet,.toall)::before{background-position-x:-430px}.handmade .mysheet:nth-child(3n)+:is(.mysheet,.toall)::before{background-position-x:-860px}
+.handmade .mysheet>.ringp{display:block;margin:-3.5px} /* the circle is 19 px across, a little larger than the letters (user, 2026-12-26) */
+.handmade .mysheet:is(:hover,:focus-within,.open),.handmade :is(.tr,.pl,.item):hover{background:none}
+.handmade .mysheet:is(:hover,:focus-within,.open),.handmade :is(.tr,.pl,.item):hover{background:none;--wash:var(--pz-w-blue)}.handmade :is(.pl,.item):hover{--wash:var(--pz-m-blue)}
+.handmade .bt+.bt::before,.handmade .way+.way::before{left:-12px;top:4px;width:8px;height:110px;bottom:auto;background:var(--pz-between) 0 0/8px 110px no-repeat}.handmade .way+.way::before{left:-4px;top:-20px}
+/* one of the three ways to begin is shaded in its own color (user, 2026-12-26) */
+.handmade .bt{isolation:isolate}.handmade .bt::after{content:"";position:absolute;inset:-14px 58px -12px;z-index:-1;margin:-10px;background:var(--wash) 0 0/100% 100% no-repeat;opacity:0}.handmade .bt:is(:hover,:focus-visible)::after{opacity:1}.handmade .bt:nth-child(2)::after{inset-inline:36px} /* its words are longer; the others stay clear of the red margin line */
+
+/* ----- progress: bars shaded with the pencil. The four greens stay four, by how light their color is and not by how it is shaded ----- */
+.handmade .hbar{height:13px;background:none;overflow:visible;border:0 solid transparent;border-radius:6px;border-image:var(--pz-f-gray) 32/10px/5px round}
+.handmade :is(.hbar i,.legend i,.pst i){-webkit-mask-image:var(--pz-dense);mask-image:var(--pz-dense);mask-size:480px 96px}
+.handmade .hbar i:first-child{border-radius:6px 0 0 6px}.handmade .hbar i:last-child{border-radius:0 6px 6px 0}.handmade .hbar i:only-child{border-radius:6px}.handmade :is(.legend,.pst) i{width:14px;height:12px;border-radius:4px}
+.handmade :is(.legend,.pst) .h3{-webkit-mask-image:none;mask-image:none;background:none;box-shadow:none;border:0 solid transparent;border-image:var(--pz-f-gray) 32/8px/3px round}
+
+/* ----- the sheet: calm. Its figures and instruments stay exact, only their lines have the grain of the paper ----- */
+.handmade :is(.pl[aria-current],.tool.on,.item.hot,.ftool.on,.key.on,.fly .key.on,.grow[aria-expanded=true],.allin[aria-expanded=true]){background:none;box-shadow:none;border-color:transparent;--wash:var(--pz-m-blue)}.handmade :is(.tool.on,.ftool.on,.key.on,.fly .key.on){--wash:var(--pz-t-blue)}
+/* the step being worked on: a blue line beside it and hardly any color, so that nothing lies behind what is written */
+.handmade .step:is(.on,.here){background:var(--pz-bar) 56px 0/8px 240px repeat-y,linear-gradient(90deg,transparent 60px,#f5f9ff 60px)}.handmade .step.can:hover:not(.on,.bad){background:linear-gradient(90deg,transparent 60px,#f7f9f8 60px)}
+.handmade .step.on .acts{border-image-width:22px;border-image-outset:11px}
+.handmade :is(.tool,.key,.ftool,.allin,.aidb,.addb,.zoom button,.backb,.plx,.instb,.grip,.more):hover{background:none;--wash:var(--pz-t-gray)}.handmade :is(.allin,.aidb,.addb):hover{--wash:var(--pz-m-gray)}.handmade .key{border-radius:6px}
+.handmade .dock .g3:has(.key,.instb),.handmade .signs .key,.handmade .tapn{background:var(--sheet);box-shadow:none;border:0 solid transparent;border-radius:9px;border-image:var(--pz-f-gray) 32/14px/5px round}
+.handmade .dock .g3+.g3:has(.key){margin-top:8px!important}.handmade .dock .g3:has(.key):has(+.g3){border-radius:9px}
+.handmade .grow>:first-child{background:none}.handmade .grow>svg:first-child{padding:3px!important}.handmade .instb.on{background:var(--b)}
+.handmade :is(.cap,.addrow) .chip{border-image:none;background:none!important}
+.handmade :is(hr.thin,.foot,.fact,.pft,.dlo,.sub){border-color:transparent}.handmade hr.thin{height:5px;border:0;background:var(--pz-rule) -60px 0/1280px 5px}
+.handmade :is(.fact,.foot,.pft){background:var(--pz-rule) 0 100%/1280px 5px repeat-x}.handmade :is(.foot,.pft){background-position:0 0}
+.handmade :is(.nolist,.onep) .ai .sh{border-left:0;background:var(--pz-line) 0 0/8px 240px repeat-y;padding-left:6px}
+.handmade .done::before{background:#f2faf5;border:0 solid transparent;border-radius:9px;border-image:var(--pz-f-green) 32/16px/5px round}
+.handmade .aia img{width:73px;height:84px;margin:-3px 0}.small .handmade .aia img,.handmade .small .aia img{width:58px;height:67px}.handmade .k4 .crest img{width:24px;height:27px;margin:-2px 0}
+/* the AI's words: a yellow note, shaded with the yellow pencil */
+.handmade :is(.cardx,.play){background:var(--pz-s-gold),#fffbe8;box-shadow:none;border:0 solid transparent;border-radius:6px;border-image:var(--pz-f-gold) 32/16px/5px round}.handmade :is(.cardx,.play) .btn:not(.go){background:var(--sheet)}
+.handmade .lamps i{border-radius:2px;height:5px}.handmade .pbar{border-radius:3px;height:5px}
+/* what is chosen or begun by hand */
+.handmade :is(.mod.plus,.dropz,.empty){border:0 solid transparent;background:none;border-radius:8px;border-image:var(--pz-dash) 32/16px/5px round}.handmade button.dropz,.handmade .dropz.dropz{border-image-source:var(--pz-dash-orange)}.handmade .dropz:hover{background:var(--pz-s-orange)}
+.handmade .addrw{background:none}
+.handmade .mod.live{background:none;border-image-source:var(--pz-f-green)}.handmade .found.yes{background:#f4fbf7;border-image-source:var(--pz-f-green)}
+.handmade .judge .y:hover{background:var(--pz-s-green),var(--sheet)}.handmade .pages{background:none;border:0 solid transparent;border-image:var(--pz-f-gray) 32/16px/5px round}
+.handmade .newer{background:var(--pz-s-orange);border:0 solid transparent;border-image:var(--pz-f-orange) 32/16px/5px round}
+.handmade :is(.casebox,.pvw){background:#f3f6f4}.handmade .bed:hover{background:none;box-shadow:none}
+.handmade .slot{border:0 solid transparent;background:none;border-image:var(--pz-f-blue) 32/9px/3px round}
+.handmade .fly .key .slot,.handmade .key .bx{border-image:none}
+/* labels stand outside a figure's box: it gets room for them, so that the grain doesn't cut them off */
+.handmade .geo>svg:not(.inst){padding:40px;margin:-40px;box-sizing:content-box}
+.handmade .pickop .big{border:0 solid transparent;border-image:var(--pz-f-blue) 32/14px/5px round}.handmade .pickop .big.on{border-image-source:var(--pz-f-gold)}.handmade .aidb[aria-expanded=true]{background:none;--wash:var(--pz-m-blue)}
+/* what is printed or saved is not touched by any of this */
+.handmade .pp{--body:Oxanium,"Noto Sans Armenian","Segoe UI",system-ui,sans-serif;--display:Tektur,"Segoe UI",system-ui,sans-serif;font-family:var(--body);line-height:1.5}.handmade .pp :is(*,svg){-webkit-mask-image:none!important;mask-image:none!important;-webkit-text-stroke:0!important}.handmade .pp .geo>svg:not(.inst){padding:0;margin:0}
+.handmade .pp .geo>svg text[font-family=Oxanium]{font-family:Oxanium}
+.handmade .help svg text{font-family:var(--hand)}
+/* small round things: only their edge is made uneven */
+.handmade :is(.marks2 button,.ok.x,.swatches button,.ver i,.pad,.mpick i,.by,.led){filter:url(#hand)}
+.handmade .fx path:first-child{fill:#fff!important;stroke:#5c6661!important}.handmade .fx>svg{filter:url(#hand)}.handmade .keyp .how{background:none;border:0 solid transparent;border-image:var(--pz-f-gray) 32/16px/5px round}
+/* the yellow that says "here you are" is pencil too (user, 2026-12-26): letters that were searched for, the place that is written in, labels on a figure */
+.handmade .mysheet mark{background:none;box-shadow:none;border:0 solid transparent;border-radius:0;margin:0 -1px;padding:0 1px;border-image:var(--pz-mark) 20 fill/7px/3px 2px stretch}
+.light.handmade :is(.slot.on,.ar .on,.ar .hot,.pickop .big.on,.snapw,.meas:not(.kept),.kline u){background:#fffdf3;box-shadow:none!important;border:0 solid transparent;border-image:var(--pz-mark) 20 fill/8px/3px stretch}
+.light.handmade :is(.snapw,.kline u,.ar .hot){background:none}
+.handmade .ar .new{background:var(--pz-s-green)}
+/* the shading of what is pointed at or chosen, where there is no outline around it: --wash says which one. It reaches 10 px over the edge with its loose ends */
+.handmade :is(.menu button,.bubble button:not(.hot),.acts button,.mysheet,.tr,.pl,.item,.tool,.ftool,.key,.allin,.aidb,.addb,.zoom button,.backb,.plx,.grip,.more):is(:hover,:focus-visible,:focus-within,.open,.on,.hot,[aria-current],[aria-pressed=true],[aria-expanded=true]),.handmade .grow[aria-expanded=true]{border:0 solid transparent;border-image:var(--wash,none) 44 fill/22px/10px stretch}
+.light.handmade .mysheet .more,.light.handmade .mysheet .more:hover,.light.handmade .mysheet.open .more{background:none}
+/* the same for what is only a word or a sign with no outline: other choices of a group, links, quiet buttons (user, 2026-12-26: "they are not following our style of the hovering") */
+.handmade :is(.btn.quiet,.seg button:not([aria-pressed=true]),.link,.addrw,.bed,.crumbs button,.pager button:not([aria-current])):is(:hover,:focus-visible):not(:disabled){background:none;--wash:var(--pz-n-blue);border:0 solid transparent;border-image:var(--wash) 44 fill/22px/8px stretch}.handmade .link:is(:hover,:focus-visible){--wash:var(--pz-n-green)}.handmade .btn.sq.quiet:is(:hover,:focus-visible){--wash:var(--pz-t-blue)}
+/* the three ways into the bank and into a curriculum: each in its own color, and the sign stands still, as on Home */
+.handmade .way{isolation:isolate;--wash:var(--pz-a-blue)}.handmade .way:nth-child(2){--wash:var(--pz-a-green)}.handmade .way:nth-child(3){--wash:var(--pz-a-orange)}.handmade .bigw .way{--wash:var(--pz-b-blue)}.handmade .bigw .way:nth-child(2){--wash:var(--pz-b-green)}.handmade .bigw .way:nth-child(3){--wash:var(--pz-b-orange)}
+.handmade .way::after{content:"";position:absolute;inset:-12px 14px;z-index:-1;background:var(--wash) 0 0/100% 100% no-repeat;opacity:0}.handmade .way:is(:hover,:focus-visible)::after{opacity:1}
+/* a curriculum that AI made, to be looked through: every name stands on a line across the whole paper, and how far it stands in says what it belongs to */
+.handmade .paper:has(.dlist,.tree){overflow-x:hidden}.handmade .tree .tr::after{content:"";display:block;position:absolute;left:-100vw;right:-100vw;bottom:-2px;width:auto;height:5px;background:var(--pz-rule) 0 0/1280px 5px repeat-x;pointer-events:none}.handmade .tree .tr:nth-child(2n)::after{background-position-x:-430px}
+.handmade :is(.tln,.pad){display:none}.handmade .tree .tr{padding-left:calc(var(--d)*26px + 8px)}.handmade .tree .tr b{-webkit-text-stroke:.35px}
+/* how much is solved of what one is in: a stronger bar on a dark line, across the whole paper */
+.handmade .sumup .hbar{height:17px}.handmade .sumup::after{content:"";position:absolute;left:-100vw;right:-100vw;bottom:-3px;height:5px;background:var(--pz-rule2) 0 0/1280px 5px repeat-x;pointer-events:none}.handmade .sumup+.rows{padding-top:4px}.handmade .gset>.pn b,.handmade .gset>b{-webkit-text-stroke:.35px}
+/* the numbers of the steps stand close to the margin line, clear of the holes */
+.light.handmade .idx{padding-right:23px}
+/* instead of a scroll bar, a line drawn with the pencil. It can be dragged like one. The class rolls comes from handmade.js */
+.light.handmade #root :is(*,.homep,.pagep,.paper,.scroll){scrollbar-width:auto;scrollbar-color:auto}.handmade #root ::-webkit-scrollbar{width:10px;height:10px;background:none}.handmade #root :is(.aib,.dlo)::-webkit-scrollbar{width:0;height:0}.handmade #root :is(::-webkit-scrollbar-track,::-webkit-scrollbar-corner){background:none}
+.handmade #root ::-webkit-scrollbar-thumb{background:none;border:0 solid transparent;min-height:48px}.handmade #root .rolls::-webkit-scrollbar-thumb{border-image:var(--pz-thumb) 36 0 fill/18px 0 stretch}
+.handmade .small .plx,.small.handmade .plx{right:12px}
+/* "All my sheets" is shaded only as far as the link itself reaches (user, 2026-12-26: the whole line "is too big"), and its arrow stands still */
+.handmade .toall{width:fit-content;margin:0 auto;padding:0 14px;isolation:isolate}.handmade .toall:is(:hover,:focus-visible)::after{content:"";position:absolute;inset:7px 0;z-index:-1;border:0 solid transparent;border-image:var(--pz-n-blue) 44 fill/22px/8px stretch}.light.handmade .toall .ico{translate:none}
+/* the three dots of a line: scribbled thick, and with a strong scribble behind them when pointed at or open (user, 2026-12-26: "more intensive pencil work") */
+.handmade [data-i=ellipsis]{width:24px;height:24px}.light.handmade .mysheet .more:has([data-i=ellipsis]){color:#4d555c}
+.light.handmade :is(.mysheet .more,.mod .btn.quiet):has([data-i=ellipsis]):is(:hover,:focus-visible,[aria-expanded=true]),.light.handmade .mysheet.open .more:has([data-i=ellipsis]){color:#16233f;background:none;border:0 solid transparent;border-image:var(--pz-x-blue) 44 fill/20px/8px stretch}

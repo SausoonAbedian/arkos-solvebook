@@ -1,0 +1,15 @@
+/* ===== the ways to begin: only light (see buttons.js) ===== */
+.bt{display:block;position:relative;width:100%;height:calc(124px*var(--ts,1));border-radius:0;outline-offset:4px}
+.bt+.bt::before{content:"";position:absolute;left:-8px;top:8px;width:1px;bottom:10px;background:linear-gradient(180deg,transparent,#7dffae80,transparent)}
+.bt svg{position:absolute;left:calc(50% - 159px*var(--ts,1));top:0;display:block;overflow:visible;pointer-events:none;transform:scale(var(--ts,1));transform-origin:0 0}
+.bt .t1{font:500 20px var(--display);fill:#f4fff8;letter-spacing:.01em}.bt .t2{font:400 14px var(--body);fill:#93c4a8}
+/* a sign glows by itself, and more when what it stands on is pointed at */
+.sign{display:block;flex:none;width:59px;height:59px;overflow:visible}
+.cut{fill:#0b2e1b}
+.sg{filter:drop-shadow(0 0 4px rgba(60,255,140,.45));transition:filter .25s,translate .2s}
+.bt .pool{opacity:0;transition:opacity .3s;will-change:opacity}
+.bt.main .pool{opacity:.75}.bt.main .t1{filter:drop-shadow(0 0 7px rgba(90,255,160,.75))}
+button:is(:hover,:focus-visible) .sg{filter:drop-shadow(0 0 8px rgba(110,255,170,.9))}
+.bt:is(:hover,:focus-visible) .pool{opacity:1}
+/* pressed: the sign dips and its light swells, at once; both ease back when it is let go */
+button:active .sg{translate:0 3.5px;filter:brightness(1.08) drop-shadow(0 0 13px rgba(125,255,180,1));transition-duration:.04s}
