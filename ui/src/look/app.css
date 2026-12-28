@@ -1012,8 +1012,15 @@ div:has(> .marks2) .end .ok {
   grid-template-columns: max(var(--tools) + 32px, 50% - var(--paper) / 2) minmax(0, var(--paper)) 340px minmax(0, 1fr);
   grid-template-areas: "dock work ai .";
 }
-.tray.plist .pl {
+/* however many problems there are, the tools below them stay in sight */
+.tray.plist .plines {
+  max-height: 30vh;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+}
+.light .tray.plist .plw .pl {
   width: 100%;
+  padding-right: 32px;
 }
 /* a solved problem has no use for the tools, but its sheet still has its other problems */
 .dock .grp[inert] {
