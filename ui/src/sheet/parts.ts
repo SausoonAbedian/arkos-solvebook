@@ -21,6 +21,7 @@ import {
   shape as drawn,
   straight,
   sweep,
+  tangents,
   trace,
   turn,
   crossing,
@@ -323,7 +324,7 @@ const pin = (...ids: number[]) => ids.forEach((i) => pins?.add(i));
 export const heldAt = (f: Fig, at: number[], dir = false) =>
   f.hold?.find((h) =>
     dir
-      ? (h.k == "perp" || h.k == "parl") && at.every((i) => h.at.slice(2).includes(i))
+      ? h.k != "len" && h.k != "ang" && at.every((i) => h.at.slice(2, 4).includes(i))
       : at.length == 2
         ? h.k == "len" && at.every((i) => h.at.includes(i))
         : h.k == "ang" && h.at[1] == at[1] && [at[0], at[2]].every((i) => i == h.at[0] || i == h.at[2]),
@@ -334,7 +335,7 @@ export function release(f: Fig, h: Hold) {
 }
 /** From now on it stays as it is. Of an angle the inner one is meant. */
 export function hold(f: Fig, h: Hold) {
-  const old = heldAt(f, h.k == "len" || h.k == "ang" ? h.at : h.at.slice(2), h.k != "len" && h.k != "ang");
+  const old = heldAt(f, h.k == "len" || h.k == "ang" ? h.at : h.at.slice(2, 4), h.k != "len" && h.k != "ang");
   if (old) release(f, old);
   f.hold = [...(f.hold ?? []), h];
 }
@@ -343,7 +344,13 @@ export const holdName = (f: Fig, h: Hold) =>
     ? `${letters(f, h.at)} = ${show(h.v!)} cm`
     : h.k == "ang"
       ? `∠${letters(f, h.at)} = ${show(h.v!)}°`
-      : `${letters(f, h.at.slice(2))} ${h.k == "perp" ? "⊥" : "∥"} ${letters(f, h.at.slice(0, 2))}`;
+      : h.k == "tang"
+        ? `${letters(f, h.at.slice(2))} touches the circle around ${letters(f, h.at.slice(0, 1))}`
+        : h.k == "bis"
+          ? `${letters(f, h.at.slice(2))} halves ∠${letters(f, [h.at[0], h.at[2], h.at[1]])}`
+          : `${letters(f, h.at.slice(2, 4))} ${h.k == "perp" ? "⊥" : "∥"} ${letters(f, h.at.slice(0, 2))}`;
+/** The name of a lock without its size: a learner is not told a size that was not asked for. */
+export const unsized = (name: string) => name.split(" = ")[0];
 /** The points that turn with one side of an angle: its end, or both ends of a line that goes on beyond the point. */
 const arm = (f: Fig, v: number, i: number) => {
   const l = lineWith(f, v, i);
@@ -353,7 +360,9 @@ const arm = (f: Fig, v: number, i: number) => {
 function keep(f: Fig, put: Set<number>, before: Hold[]): string | undefined {
   // a lock goes with the line it was on
   const there = (a: number, b: number) => !!get(f, a) && !!get(f, b) && !!lineWith(f, a, b);
-  f.hold = f.hold!.filter((h) => (h.k == "len" ? there(h.at[0], h.at[1]) : h.k == "ang" ? there(h.at[1], h.at[0]) && there(h.at[1], h.at[2]) : there(h.at[0], h.at[1]) && there(h.at[2], h.at[3]))); // prettier-ignore
+  f.hold = f.hold!.filter((h) => (h.k == "tang" ? get(f, h.v!)?.t == "circ" && get(f, h.at[2])?.on?.[0] == h.v && there(h.at[2], h.at[3]) : h.k == "len" ? there(h.at[0], h.at[1]) : h.k == "ang" ? there(h.at[1], h.at[0]) && there(h.at[1], h.at[2]) : h.k == "bis" ? [0, 1, 3].every((i) => there(h.at[2], h.at[i])) : there(h.at[0], h.at[1]) && there(h.at[2], h.at[3]))); // prettier-ignore
+  // a line that was drawn through a point that is gone only keeps its direction
+  for (const h of f.hold) if (h.at.length > 4 && !get(f, h.at[4])) h.at = h.at.slice(0, 4);
   if (!f.hold.length) return void delete f.hold;
   const can = (i: number) => free(f, i) && !put.has(i),
     to = (i: number, p: P) => void (get(f, i)!.p = [p]),
@@ -388,7 +397,43 @@ function keep(f: Fig, put: Set<number>, before: Hold[]): string | undefined {
         return off;
       };
     }
-    const [a, b, c, d] = h.at,
+    if (h.k == "tang") {
+      const [, , t, o] = h.at;
+      return () => {
+        const c = get(f, h.v!)!,
+          [m, T, O] = [c.p[0], spot(f, t), spot(f, o)],
+          r = dist(m, c.p[1]),
+          side = (q: P) => Math.sign((O[0] - m[0]) * (q[1] - m[1]) - (O[1] - m[1]) * (q[0] - m[0]));
+        // from on the circle or from inside it there is no such line
+        if (dist(m, O) < r + 0.05) return 1;
+        // of the two places it touches, the one on its side
+        const goal = tangents(m, r, O)
+            .map((x) => x[1])
+            .find((q) => side(q) == side(T)),
+          off = goal ? dist(T, goal) : 1;
+        if (goal && off > 1e-10) get(f, t)!.on = [c.id, along(c, goal)];
+        return off;
+      };
+    }
+    if (h.k == "bis") {
+      const [a, b, v, e] = h.at;
+      return () => {
+        const [A, B, V, E] = [a, b, v, e].map((i) => spot(f, i)),
+          one = (p: P) => [(p[0] - V[0]) / (dist(p, V) || 1e-9), (p[1] - V[1]) / (dist(p, V) || 1e-9)],
+          [m, n, now] = [one(A), one(B), one(E)],
+          sum = [m[0] + n[0], m[1] + n[1]],
+          l = Math.hypot(sum[0], sum[1]);
+        // of a straight angle no side is the inner one
+        if (l < 1e-9) return 0;
+        // the inner or the outer half: the one it is nearer to
+        const k = ((sum[0] * now[0] + sum[1] * now[1] < 0 ? -1 : 1) * dist(E, V)) / l,
+          goal: P = [V[0] + sum[0] * k, V[1] + sum[1] * k],
+          off = dist(E, goal);
+        if (off > 1e-10 && can(e)) to(e, goal);
+        return off;
+      };
+    }
+    const [a, b, c, d, via] = h.at,
       on = lineWith(f, a, b)!.s.id,
       // the foot of a perpendicular slides on the line it stands on
       slider = h.k == "perp" ? [c, d].find((i) => get(f, i)!.on?.[0] == on) : undefined;
@@ -402,6 +447,17 @@ function keep(f: Fig, put: Set<number>, before: Hold[]): string | undefined {
         t: P = dot < 0 ? [-way[0], -way[1]] : way,
         cross = w[0] * t[1] - w[1] * t[0],
         off = Math.abs(cross);
+      // through its point it goes on, with its ends as far from it and on the sides they were
+      if (via != null && can(c) && can(d)) {
+        const O = spot(f, via),
+          end = (Q: P): P => {
+            const far = (Q[0] - O[0]) * t[0] + (Q[1] - O[1]) * t[1];
+            return [O[0] + t[0] * far, O[1] + t[1] * far];
+          },
+          gap = Math.max(dist(C, end(C)), dist(D, end(D)));
+        if (gap > 1e-10) (to(c, end(C)), to(d, end(D)));
+        return gap;
+      }
       if (off < 1e-10) return off;
       if (slider != null) {
         const q = get(f, slider)!;
@@ -435,6 +491,17 @@ function keep(f: Fig, put: Set<number>, before: Hold[]): string | undefined {
   }
   if (moved) (settle(f), fit(f));
 }
+/** The lines from a place that touch a circle. From outside there are two, and they go on touching it. */
+export function tangentsFrom(f: Fig, id: number, p: P) {
+  const c = get(f, id);
+  if (c?.t != "circ") return;
+  for (const l of tangents(c.p[0], dist(c.p[0], c.p[1]), p)) {
+    const at = l.map((q) => (pointAt(f, q) ?? put(f, { t: "pt", p: [q], n: nextLetter(f), auto: true })).id);
+    put(f, { t: "seg", at, p: l });
+    for (const i of at) settleOn(f, get(f, i)!);
+    if (same(l[0], p) && c.at?.[0] != null) hold(f, { k: "tang", v: id, at: [c.at[0], c.at[0], at[1], at[0]] });
+  }
+}
 /** A line through a place that is perpendicular or parallel to the chosen line, and stays so. From a place beside the line a perpendicular goes to the line. */
 export function through(f: Fig, k: Pick, how: "perp" | "parl", p: P) {
   const s = !k.part.length && k.sel.length == 1 && get(f, k.sel[0]),
@@ -447,13 +514,15 @@ export function through(f: Fig, k: Pick, how: "perp" | "parl", p: P) {
     ft = foot(p, a, b, false),
     down = how == "perp" && dist(ft, p) > 0.2,
     l: P[] = down ? [p, ft] : [[p[0] - way[0] * far, p[1] - way[1] * far], [p[0] + way[0] * far, p[1] + way[1] * far]], // prettier-ignore
+    // a point that is there where one clicked: the line goes on through it
+    via = down ? undefined : pointAt(f, p),
     at = l.map((q) => {
       const old = pointAt(f, q) ?? put(f, { t: "pt", p: [q], n: nextLetter(f), auto: true });
       return old.id;
     });
   put(f, { t: "seg", at, p: l });
   for (const i of at) settleOn(f, get(f, i)!);
-  hold(f, { k: how, at: [...e, ...at] });
+  hold(f, { k: how, at: [...e, ...at, ...(via && !at.includes(via.id) ? [via.id] : [])] });
 }
 /** Everything has its place on the paper: what would lie outside takes the whole figure along. */
 export function fit(f: Fig) {
@@ -683,7 +752,10 @@ export const canJoin = (f: Fig, a: number, b: number) =>
 /** One point goes to another and is that one from now on; its letter goes. */
 function join(f: Fig, a: number, b: number) {
   for (const s of holders(f, a)) s.at = s.at!.map((i) => (i == a ? b : i));
-  if (f.hold) f.hold = f.hold.map((h) => ({ ...h, at: h.at.map((i) => (i == a ? b : i)) })).filter((h) => new Set(h.at).size == h.at.length);
+  if (f.hold)
+    f.hold = f.hold
+      .map((h) => ({ ...h, at: h.at.map((i) => (i == a ? b : i)) }))
+      .filter((h) => (h.k == "tang" ? h.at[2] != h.at[3] : new Set(h.at).size == h.at.length));
   const p = spot(f, b);
   for (const s of f.items) if (s.at?.includes(b) && ROUND.includes(s.t)) s.p = [p, ...moved(s, [p[0] - s.p[0][0], p[1] - s.p[0][1]]).slice(1)];
   const q = get(f, b)!;
@@ -1003,7 +1075,13 @@ export function bisect(f: Fig, [a, v, b]: Part, out = false) {
     h: P = [(spot(f, a)[0] - o[0]) / to(a) + (spot(f, b)[0] - o[0]) / to(b), (spot(f, a)[1] - o[1]) / to(a) + (spot(f, b)[1] - o[1]) / to(b)],
     k = ((out ? -1 : 1) * Math.hypot(...h)) / (4.5 / (f.u ?? 1));
   // of a straight angle no side is the inner one
-  if (Math.abs(k) > 1e-6) put(f, { t: "seg", p: [o, [o[0] + h[0] / k, o[1] + h[1] / k]], dash: true });
+  if (Math.abs(k) < 1e-6) return;
+  const end: P = [o[0] + h[0] / k, o[1] + h[1] / k],
+    q = pointAt(f, end) ?? put(f, { t: "pt", p: [end], n: nextLetter(f), auto: true });
+  put(f, { t: "seg", at: [v, q.id], p: [o, end], dash: true });
+  // the line stands before its point, as with every line that is drawn
+  if (f.items.at(-2) == q) f.items.splice(-2, 2, f.items.at(-1)!, q);
+  hold(f, { k: "bis", at: [a, b, v, q.id] });
 }
 /** The angles between two chosen lines that share a point: one where they end in it, four where they cross. */
 export function anglesBetween(f: Fig, k: Pick): Part[] {

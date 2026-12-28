@@ -37,8 +37,8 @@ export type Item = {
   /** What is written at it by itself, and stays true when it changes: of a line "name", "len" and "slope", of a point "xy", of the mark of an angle "deg". */
   say?: string[];
 };
-/** What stays as it is, whatever else is moved: the length between two points, the angle between the first and the last point at the middle one, or a line through the last two points that stays perpendicular or parallel to the one through the first two. */
-export type Hold = { k: "len" | "ang" | "perp" | "parl"; at: number[]; v?: number };
+/** What stays as it is, whatever else is moved: the length between two points, the angle between the first and the last point at the middle one, or a line through the third and fourth point that stays perpendicular or parallel to the one through the first two, and goes on through a fifth point if there is one. bis: the line from the third point to the fourth halves the angle there between the first two. tang: the line from the third point, on the circle with the id v around the first point, to the fourth touches that circle. */
+export type Hold = { k: "len" | "ang" | "perp" | "parl" | "bis" | "tang"; at: number[]; v?: number };
 export type Inst = { id: number; k: string; x: number; y: number; r: number; open?: number };
 export type Fig = {
   w: number;

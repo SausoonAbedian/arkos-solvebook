@@ -23,7 +23,6 @@ import {
   show,
   snap,
   straight,
-  tangents,
   turn,
   within,
   written,
@@ -55,6 +54,7 @@ import {
   pointsOn,
   rimOf,
   sameArea,
+  tangentsFrom,
   through,
   tied,
   type Area,
@@ -258,7 +258,7 @@ export function GeoEditor({
     if (tool == "c:tang") {
       const c = one && get(fig, one.id);
       if (c?.t != "circ") return void (s?.t == "circ" && pick({ sel: [s.id], part: [] }));
-      edit((g) => tangents(c.p[0], dist(c.p[0], c.p[1]), snapped).forEach((t) => put(g, { t: "seg", p: t })));
+      edit((g) => tangentsFrom(g, c.id, snapped));
       return setTool("sel");
     }
     // an angle is measured between two lines that are clicked one after the other
