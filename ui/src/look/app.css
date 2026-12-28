@@ -1004,8 +1004,9 @@ div:has(> .marks2) .end .ok {
 }
 /* a sheet has the same pages, with the AI at the right; its problems are the first group on the page of the tools */
 .light .sheetp.nolist.solving {
-  grid-template-columns: calc(var(--tools) + 32px) minmax(0, 1fr) 340px;
-  grid-template-areas: "dock work ai";
+  /* the paper is as wide as on every other page and stands where it stands there; in a narrow window it gives way */
+  grid-template-columns: max(var(--tools) + 32px, 50% - var(--paper) / 2) minmax(0, var(--paper)) 340px minmax(0, 1fr);
+  grid-template-areas: "dock work ai .";
 }
 .tray.plist .pl {
   width: 100%;
@@ -1048,7 +1049,7 @@ div:has(> .marks2) .end .ok {
 .solving .ai .aib .ico[data-i="a-full"] {
   color: var(--violet) !important;
 }
-.light.handmade:has(.drawing, .solving) #head {
+.light.handmade:has(.drawing) #head {
   padding-left: 30px;
 }
 :is(.drawing, .solving) .ai {
