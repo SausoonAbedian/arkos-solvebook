@@ -39,6 +39,10 @@ cd ui && npm test
 dotnet test --project tests/Solvebook.Tests
 ```
 
+## How it is made
+
+I design and direct Arkos Solvebook, and Claude, an AI by Anthropic, writes most of the code and draws the screens with me. I decide what the app does, how it should feel and what is good enough to stay. Every change goes through automatic tests, and [BEHAVIOUR.md](BEHAVIOUR.md) says openly what is tested and what is not.
+
 ## License
 
 The code is under the [GNU Affero General Public License 3.0](LICENSE). The Arkos name and logo are not part of it. The fonts Playpen Sans, Oxanium and Tektur are under the SIL Open Font License, with their texts in `ui/src/look/licenses`; most icons are from Lucide, under the ISC License.
