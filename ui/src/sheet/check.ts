@@ -28,7 +28,7 @@ export const filled = (s: Step) =>
   s.k == "text" || s.k == "alg"
     ? s.row.length > 0
     : s.k == "geo"
-      ? seen(s.fig).length + s.fig.inst.length > 0
+      ? seen(s.fig).length + s.fig.inst.length > 0 || !!s.fig.o
       : s.k == "ari"
         ? !!(s.ari.op || s.ari.help || s.ari.nums.some(Boolean))
         : ["fx", "nline"].includes(s.chart.t) || s.chart.cells.some((r) => r.some(Boolean));

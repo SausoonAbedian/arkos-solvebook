@@ -909,3 +909,8 @@
   border: 0 solid transparent;
   border-image: var(--pz-x-blue) 44 fill/20px/8px stretch;
 }
+
+/* the tabs of the app are words above the paper, and do not touch it */
+.handmade .head .nav {
+  translate: 0 -17px;
+}

@@ -2,19 +2,21 @@ import type { CSSProperties, ReactNode } from "react";
 import { ART, HAND, K, TYPED, n3, turner } from "../look/art.js";
 import {
   arcEnd,
+  arcOf,
   bowed,
-  extent,
+  dotted,
   lettersOf,
   markLines,
   lines,
   marksOn,
   middle,
   nameAt,
-  reach,
+  onPaper,
   seen,
   smooth,
   sweep,
   turn,
+  wordsAt,
   written,
   type Fig,
   type Inst,
@@ -32,7 +34,8 @@ export function outline(shape: Item): string {
   const s = bowed(shape),
     [o, a, b] = s.p;
   if (s.t == "seg" || s.t == "vec") return M(o, a);
-  if (s.t == "poly") return M(...s.p) + "z";
+  // the shade of an area with round sides goes along its rim
+  if (s.t == "poly") return M(...(s.rim ?? s.p)) + "z";
   if (s.t == "curve") return smooth(s.p);
   if (s.t == "ang") return M(a, o, b);
   if (s.t == "right") {
@@ -61,7 +64,7 @@ export function Shape({ s, all = [s] }: { s: Item; all?: Item[] }) {
   const color = COLORS[s.c ?? 0],
     round = ["circ", "arc", "sect", "ell"].includes(s.t) || !!s.bend,
     own = color || (round ? "var(--org,#c4560b)" : "#7dffae"),
-    [o, a, b] = s.p;
+    [o, a] = s.p;
   const text = (x: number, y: number, t: string, hand = true) => (
     <text
       x={n3(x)}
@@ -79,7 +82,7 @@ export function Shape({ s, all = [s] }: { s: Item; all?: Item[] }) {
     const [l] = written(s, all);
     return (
       <g>
-        <circle cx={o[0]} cy={o[1]} r=".09" fill={color || "var(--ink,#fff)"} />
+        {dotted(s, all) && <circle cx={o[0]} cy={o[1]} r=".09" fill={color || "var(--ink,#fff)"} />}
         {l && text(l.at[0], l.at[1] + 0.18, l.n)}
       </g>
     );
@@ -87,11 +90,12 @@ export function Shape({ s, all = [s] }: { s: Item; all?: Item[] }) {
   const vec = s.t == "vec" ? (Math.atan2(a[1] - o[1], a[0] - o[0]) * 180) / Math.PI : null;
   return (
     <g>
+      {/* of what is bare the lines are already there: only its shade is drawn */}
       <path
-        d={outline(s)}
+        d={s.bare && !s.shade ? "" : outline(s)}
         fill={s.shade ? color || (round ? "#e0701f" : "#2b62dc") : "none"}
         fillOpacity={s.shade ? 0.16 : undefined}
-        stroke={s.t == "right" ? "#fff" : own}
+        stroke={s.bare ? "none" : s.t == "right" ? "#fff" : own}
         strokeWidth={n3(0.055 * (s.w ?? 1))}
         strokeLinejoin="round"
         strokeLinecap="round"
@@ -107,14 +111,7 @@ export function Shape({ s, all = [s] }: { s: Item; all?: Item[] }) {
           strokeLinejoin="round"
         />
       )}
-      {s.t == "ang" && (
-        <path
-          d={outline({ ...s, t: "arc", p: [o, turn([o[0] + 0.9, o[1]], o, (Math.atan2(o[1] - a[1], a[0] - o[0]) * 180) / Math.PI), b] })}
-          fill="none"
-          stroke="#fff"
-          strokeWidth=".05"
-        />
-      )}
+      {s.t == "ang" && <path d={outline(arcOf(s))} fill="none" stroke="#fff" strokeWidth=".05" />}
       {(s.t == "circ" || s.t == "sect") && <circle cx={o[0]} cy={o[1]} r=".06" fill="var(--ink,#fff)" />}
       {(s.tick || s.arrow) &&
         lines(s).map(([p, q], i) => {
@@ -134,7 +131,8 @@ export function Shape({ s, all = [s] }: { s: Item; all?: Item[] }) {
             />
           ) : null;
         })}
-      {s.n && (s.t == "seg" || s.t == "vec") && !lettersOf(s).length && text(middle(s)[0] + 0.1, middle(s)[1] - 0.25, s.n)}
+      {s.n && (s.t == "seg" || s.t == "vec") && s.at && text(...wordsAt(s, all), s.n)}
+      {s.n && (s.t == "seg" || s.t == "vec") && !s.at && !lettersOf(s).length && text(middle(s)[0] + 0.1, middle(s)[1] - 0.25, s.n)}
       {s.n && s.t == "ang" && text(...nameAt(s), s.n)}
       {written(s, all).map((l) => (
         <g key={l.n + l.p}>
@@ -161,35 +159,76 @@ export function instrument(i: Inst): string {
   };
   return art[i.k]() + turner(...TURN[i.k]);
 }
-export function Instrument({ i, ...o }: { i: Inst } & React.SVGProps<SVGSVGElement>) {
+/** u: how large a square is; an instrument measures in squares. */
+export function Instrument({ i, u = 1, ...o }: { i: Inst; u?: number } & React.SVGProps<SVGSVGElement>) {
   return (
     <svg
       className="inst"
       viewBox="0 0 1 1"
-      style={{ left: n3(i.x * K), top: n3(i.y * K), transformOrigin: "0 0", rotate: `${i.r}deg` }}
+      style={{ width: n3(K * u), height: n3(K * u), left: n3(i.x * K), top: n3(i.y * K), transformOrigin: "0 0", rotate: `${i.r}deg` }}
       dangerouslySetInnerHTML={{ __html: instrument(i) }}
       {...o}
     />
   );
 }
 
-/** A figure, only as large as what is drawn on it. */
-export function Figure({ fig, children }: { fig: Fig; children?: ReactNode }) {
-  const items = seen(fig),
-    p = [...items.flatMap(extent), ...fig.inst.flatMap(reach)];
-  if (!p.length) return <p className="dim">An empty figure</p>;
-  const m = 0.8,
-    [x0, y0] = [0, 1].map((k) => Math.min(...p.map((q) => q[k])) - m),
-    [w, h] = [0, 1].map((k) => Math.max(...p.map((q) => q[k])) + m - [x0, y0][k]);
+/** Numbers along x and y, from zero to where the figure ends. */
+export function Axes({ o: [x, y], to: [r, t], u = 1 }: { o: P; to: P; u?: number }) {
+  const say = (u: number, v: number, w: string, big?: boolean) => (
+    <text key={w + u} x={n3(u)} y={n3(v)} fontFamily={typedFont} fontSize={big ? 0.42 : 0.32} fill="#9cc9b0" textAnchor="middle">
+      {w}
+    </text>
+  );
+  const upTo = (n: number) => Array.from({ length: Math.max(0, Math.ceil(n / u - 1e-6) - 1) }, (_, i) => i + 1),
+    // between small squares there is not room for every number, and none stands where the x or the y is
+    every = [1, 2, 5].find((n) => n * u > 0.55) ?? 10,
+    said = (n: number) => upTo(n).filter((i) => i % every == 0 && i * u < n - 0.45);
   return (
-    <div className="geo" style={{ width: n3(w * K), height: n3(h * K), "--x": `${n3(-x0 * K)}px`, "--y": `${n3(-y0 * K)}px` } as CSSProperties}>
-      <svg viewBox={`${n3(x0)} ${n3(y0)} ${n3(w)} ${n3(h)}`} width={n3(w * K)} height={n3(h * K)}>
+    <g pointerEvents="none">
+      <path
+        d={`M${x} ${y}H${r}M${r - 0.2} ${y - 0.12}L${r} ${y}L${r - 0.2} ${y + 0.12}M${x} ${y}V${t}M${x - 0.12} ${t + 0.2}L${x} ${t}L${x + 0.12} ${t + 0.2}${upTo(
+          r - x,
+        )
+          .map((i) => `M${n3(x + i * u)} ${y - 0.07}v.14`)
+          .join("")}${upTo(y - t)
+          .map((i) => `M${x - 0.07} ${n3(y - i * u)}h.14`)
+          .join("")}`}
+        fill="none"
+        stroke="#fff"
+        strokeWidth=".04"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      {said(r - x).map((i) => say(x + i * u, y + 0.45, String(i)))}
+      {said(y - t).map((i) => say(x - 0.34, y - i * u + 0.11, String(i)))}
+      {say(x - 0.28, y + 0.4, "0")}
+      {say(r - 0.1, y + 0.5, "x", true)}
+      {say(x - 0.4, t + 0.25, "y", true)}
+    </g>
+  );
+}
+/** Where the squares lie in a figure whose upper left is at x and y. With numbers they begin at zero: the numbers stand outside of them. */
+export const gridAt = (o: P | undefined, x: number, y: number, h: number): Record<string, string> =>
+  o
+    ? { "--x": "0px", "--y": "100%", "--gl": `${n3((o[0] - x) * K)}px`, "--gb": `${n3((y + h - o[1]) * K)}px` }
+    : { "--x": `${n3(-x * K)}px`, "--y": `${n3(-y * K)}px` };
+/** A figure as it lies on its paper: all of its squares, the same as in the designer. Nothing of it is cut off, however little is drawn on it. */
+export function Figure({ fig, children }: { fig: Fig; children?: ReactNode }) {
+  const u = fig.u ?? 1,
+    f = onPaper(fig),
+    items = seen(f),
+    { w, h, o } = f;
+  if (!items.length && !f.inst.length && !o) return <p className="dim">An empty figure</p>;
+  return (
+    <div className="geo" style={{ width: n3(w * K), height: n3(h * K), "--u": u, ...gridAt(o, 0, 0, h) } as CSSProperties}>
+      <svg viewBox={`0 0 ${n3(w)} ${n3(h)}`} width={n3(w * K)} height={n3(h * K)}>
+        {o && <Axes o={o} to={[w - 0.3, 0.3]} u={u} />}
         {items.map((s) => (
           <Shape key={s.id} s={s} all={items} />
         ))}
       </svg>
-      {fig.inst.map((i) => (
-        <Instrument key={i.id} i={{ ...i, x: i.x - x0, y: i.y - y0 }} />
+      {f.inst.map((i) => (
+        <Instrument key={i.id} u={u} i={i} />
       ))}
       {children}
     </div>

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { Icon } from "../look/ui";
 import { Formula, Words } from "../math/Formula";
 import type { Body, Step, StepKind } from "../model";
@@ -17,7 +17,13 @@ export const KINDS: Record<StepKind, [string, string]> = {
   text: ["Text", "s-text"],
 };
 export const newBody = (k: StepKind): Body =>
-  k == "geo" ? { k, fig: newFig() } : k == "ari" ? { k, ari: newAri() } : k == "chart" ? { k, chart: newChart("fx") } : { k, row: [] };
+  k == "geo"
+    ? { k, fig: { ...newFig(), w: 48, h: 36, u: 0.5 } }
+    : k == "ari"
+      ? { k, ari: newAri() }
+      : k == "chart"
+        ? { k, chart: newChart("fx") }
+        : { k, row: [] };
 
 /** What a step says, only to look at. */
 export function StepBody({ s }: { s: Step }) {
@@ -52,6 +58,27 @@ export function StepBody({ s }: { s: Step }) {
     </div>
   );
 }
+/** A step to read beside the one that is worked on: as wide as there is room. */
+export function Beside({ s, n }: { s: Step; n?: number }) {
+  const at = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const x = at.current?.firstElementChild as HTMLElement | null;
+    if (!x) return;
+    x.style.zoom = "";
+    const k = Math.min(0.85, at.current!.clientWidth / Math.max(parseFloat(x.style.width) || 0, x.scrollWidth, 1));
+    x.style.zoom = String(k);
+    // the squares keep lines of one pixel, however small the figure is shown
+    x.style.setProperty("--gw", `${1 / k}px`);
+  });
+  return (
+    <div className="bes">
+      {n && <span>{n}</span>}
+      <div ref={at} className={s.sq ? "squares" : ""}>
+        <StepBody s={s} />
+      </div>
+    </div>
+  );
+}
 /** The frame of a step: its number, what it says, and the signs at its right. */
 export function StepBox({
   n,
@@ -60,7 +87,6 @@ export function StepBox({
   on,
   cls = "",
   end,
-  acts,
   children,
   open,
 }: {
@@ -70,7 +96,6 @@ export function StepBox({
   on?: boolean;
   cls?: string;
   end?: ReactNode;
-  acts?: ReactNode;
   children?: ReactNode;
   open?: () => void;
 }) {
@@ -90,7 +115,6 @@ export function StepBox({
           </span>
         )}
       </div>
-      {acts}
     </div>
   );
 }
