@@ -63,16 +63,26 @@ public abstract class Company(HttpClient http, string address)
     {
         var (path, body) = Question(model, task, text, pictures);
         if (heard is not null) path = Flowing(path, model, body);
-        var request = new HttpRequestMessage(HttpMethod.Post, address + path) { Content = JsonContent.Create(body) };
-        var answer = heard is null ? Answer(await Send(request, key, r => Json(r, stop), stop, pictures.Count > 0)) : await Send(request, key, r => Hear(r, heard, stop), stop, pictures.Count > 0);
+        // an answer that can't be read is asked for once more, but not where it was already seen while it came
+        for (var more = heard is null; ; more = false)
+        {
+            var request = new HttpRequestMessage(HttpMethod.Post, address + path) { Content = JsonContent.Create(body) };
+            var answer = heard is null ? Answer(await Send(request, key, r => Json(r, stop), stop, pictures.Count > 0)) : await Send(request, key, r => Hear(r, heard, stop), stop, pictures.Count > 0);
+            if (Fitting(answer, task) is { } good) return good;
+            if (!more) throw new AiException("The AI's answer could not be read.");
+        }
+    }
+
+    /// <summary>The answer, if it can be read and has the shape that was asked for: not every AI is held to it.</summary>
+    private static string? Fitting(string answer, AiTask task)
+    {
         try
         {
-            // not every AI is held to the shape
-            return JsonNode.Parse(answer) is JsonObject o && task.Shape["properties"]!.AsObject().All(p => o.ContainsKey(p.Key)) ? o.ToJsonString() : throw new AiException("The AI's answer could not be read.");
+            return JsonNode.Parse(answer) is JsonObject o && task.Shape["properties"]!.AsObject().All(p => o.ContainsKey(p.Key)) ? o.ToJsonString() : null;
         }
         catch (System.Text.Json.JsonException)
         {
-            throw new AiException("The AI's answer could not be read.");
+            return null;
         }
     }
 

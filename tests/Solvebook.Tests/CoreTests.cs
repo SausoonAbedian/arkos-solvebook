@@ -223,6 +223,24 @@ public sealed class CoreTests : IDisposable
     }
 
     [Fact]
+    public async Task An_answer_that_cannot_be_read_is_asked_for_once_more()
+    {
+        // what an AI that is held to no shape can send: a lone backslash of a formula breaks the whole answer
+        Queue<string> says = new(["""{"say":"Use $\angle AOB$."}""", """{"say":"Look at x."}"""]);
+        var web = new Web((r, _) => (HttpStatusCode.OK, r.Method == HttpMethod.Get ? Models : Said(says.Count > 1 ? says.Dequeue() : says.Peek())));
+        var list = List(web);
+        await list.Add("sk-ant-key-1", null, null, Now);
+        web.Sent.Clear();
+        Assert.Equal("Look at x.", (string?)JsonNode.Parse(await list.Ask("hint", "x", [], Now))!["say"]);
+        Assert.Equal(2, web.Sent.Count);
+        // once more, and not for ever: every answer is paid
+        says = new(["not json"]);
+        web.Sent.Clear();
+        await Assert.ThrowsAsync<AiException>(() => list.Ask("hint", "x", [], Now));
+        Assert.Equal(2, web.Sent.Count);
+    }
+
+    [Fact]
     public async Task An_AI_that_reads_no_pictures_is_named_as_a_reason()
     {
         var list = List(new Web((r, _) => r.Method == HttpMethod.Get ? (HttpStatusCode.OK, Models) : (HttpStatusCode.BadRequest, "{}")));
