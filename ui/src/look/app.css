@@ -1058,6 +1058,30 @@ div:has(> .marks2) .end .ok {
 .light.handmade:has(.drawing) #head {
   padding-left: 30px;
 }
+/* nothing stands between the last tab and the end of the header */
+.light #head .hr > .nav {
+  margin-right: -1px;
+}
+/* the tabs end where the paper at the far right ends, on every page */
+.light .head:has(.nav) {
+  padding-right: max(24px, 50% - var(--paper) / 2);
+}
+.light.handmade:has(.nolist) #head {
+  padding-right: calc(max(24px, 50% - var(--paper) / 2) + 12px);
+}
+.light.handmade:has(.solving) #head {
+  padding-right: max(14px, 100% - max(var(--tools) + 32px, 50% - var(--paper) / 2) - var(--paper) - 326px);
+}
+.light.handmade:has(.drawing) #head {
+  padding-right: 14px;
+}
+/* the main button of a page is the outlined one of every other button, only bolder: no green */
+.light.handmade .btn:is(.pri, .go) {
+  color: var(--text);
+}
+.light.handmade .btn:is(.pri, .go) > .ico {
+  color: var(--blue);
+}
 :is(.drawing, .solving) .ai {
   margin: 0 14px 0 16px;
   padding: 0 !important;

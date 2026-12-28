@@ -152,27 +152,6 @@
   border-color: var(--line3);
   color: var(--ink);
 }
-.light .btn.go {
-  background: var(--go);
-  border-color: var(--gob);
-  color: var(--got);
-}
-.light .btn.go:hover:not(:disabled) {
-  background: #d7eee0;
-  border-color: #7fbf98;
-  color: #07562a;
-}
-.light .btn.pri {
-  background: #12863f;
-  border-color: #12863f;
-  color: #fff;
-  box-shadow: 0 1px 2px #1c3a2a33;
-}
-.light .btn.pri:hover:not(:disabled) {
-  background: #0d7435;
-  border-color: #0d7435;
-  color: #fff;
-}
 .light .btn.quiet {
   background: none;
   border-color: transparent;
@@ -1511,11 +1490,6 @@
   background: #fff;
   border-color: var(--noteb);
 }
-.light .cardx .btn.go {
-  background: #12863f;
-  border-color: #12863f;
-  color: #fff;
-}
 .light .ar .c {
   border-radius: 4px;
 }
@@ -1614,11 +1588,6 @@
 .light .play .btn {
   background: #fff;
   border-color: var(--noteb);
-}
-.light .play .btn.go {
-  background: #12863f;
-  border-color: #12863f;
-  color: #fff;
 }
 .light .answer .m {
   color: var(--pen);
