@@ -21,7 +21,8 @@ Read each line. If it is not what you want, say so: your correction decides what
 | A failed save keeps your work and tries again | Tested |
 | Closing after a failed save asks you before anything is lost | Tested; the question was checked in the running app |
 | A full disk loses nothing already saved | **Not tested on a really full disk** |
-| One damaged sheet or problem inside a healthy database gives a clear message | **Not tested** (from the code, the screen would stay empty) |
+| One damaged sheet or problem inside a healthy database gives a clear message, is never deleted, and hides nothing else | Tested; the message was checked in the running app |
+| A sheet with something in it that can't be drawn says so, and every other page still works | Checked in the running app |
 
 ## Groups and progress
 
