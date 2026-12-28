@@ -274,7 +274,12 @@ export function Dock({
   });
   // what was opened in place is seen as a whole, as far as there is room
   useEffect(() => {
-    if (b.all) at.current!.querySelector(".tray")?.scrollIntoView({ block: "nearest" });
+    if (!b.all) return;
+    at.current!.querySelector(".tray")?.scrollIntoView({ block: "nearest" });
+    // in a long list of problems the open one is seen
+    const l = at.current!.querySelector<HTMLElement>(".plines"),
+      now = l?.querySelector<HTMLElement>("[aria-current]")?.parentElement;
+    if (l && now) l.scrollTop = now.offsetTop - l.offsetTop - (l.clientHeight - now.offsetHeight) / 2;
   }, [fly, kind, b.all]);
   const open = (k: string) => setFly(fly == k ? "" : k),
     tray = (g: string) =>
