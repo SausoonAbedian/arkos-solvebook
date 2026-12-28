@@ -228,9 +228,7 @@ export function useAi({ e, set, next, similar }: { e: Entry; set: (f: (e: Entry)
         </div>
         <div className="row">
           <Btn onClick={() => keep(true)}>Keep mine too</Btn>
-          <Btn onClick={() => keep(false)}>
-            Replace mine
-          </Btn>
+          <Btn onClick={() => keep(false)}>Replace mine</Btn>
         </div>
         <div className="foot">With the full solution shown, this problem counts as failed.</div>
       </>
@@ -261,9 +259,7 @@ export function useAi({ e, set, next, similar }: { e: Entry; set: (f: (e: Entry)
             {mode.open ? <Say t={mode.shorter} /> : <p>Do you want to look for it yourself first?</p>}
             {!mode.open && (
               <div className="row" style={{ marginTop: 12 }}>
-                <Btn onClick={() => setMode({ m: "before" })}>
-                  I will look
-                </Btn>
+                <Btn onClick={() => setMode({ m: "before" })}>I will look</Btn>
                 <Btn onClick={() => setMode({ ...mode, open: true })}>Show it</Btn>
               </div>
             )}
