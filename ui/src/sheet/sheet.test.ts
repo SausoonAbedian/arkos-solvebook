@@ -1,3 +1,5 @@
+import src from "./AiPanel.tsx?raw";
+import { tools } from "../look/tools.js";
 import { expect, test } from "vitest";
 import { check, played, read, result, solve, start, type Ari } from "./ari";
 import { angle, away, bent, bowed, dist, extent, isRect, loop, marked, marksOn, meet, middle, mirror, mirrored, nameAt, nearlyRect, nextLetter, newFig, reach, shape, sizes, snap, straighten, sweep, tangents, within, written, type Item, type Fig, type P } from "./geo"; // prettier-ignore
@@ -200,4 +202,11 @@ test("what is moved stays on the figure", () => {
   expect(within(f, [s], [-9, 1])).toEqual([-2, 1]);
   // what is larger than the figure moves freely
   expect(within(f, [{ id: 1, t: "seg", p: [[-3, 1], [20, 1]] }], [2, 0])).toEqual([2, 0]); // prettier-ignore
+});
+
+test("every button with words in the AI panel has a sign that is drawn, not a thin one", () => {
+  const thin = [...src.matchAll(/<(?:Btn|Item)\s+i="([^"]+)"/g)].map((m) => m[1]).filter((k) => !(k in tools));
+  expect(thin, `Thin signs are not seen in this panel. Use a sign drawn in look/tools.js, like "a-check", in place of: ${thin.join(", ")}`).toEqual(
+    [],
+  );
 });

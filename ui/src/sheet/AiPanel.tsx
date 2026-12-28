@@ -140,9 +140,8 @@ export function useAi({ e, set, next, similar }: { e: Entry; set: (f: (e: Entry)
     </Item>
   );
   const nextBtn = (
-    <Btn onClick={next}>
+    <Btn i="a-next" onClick={next}>
       Next problem
-      <Icon k="arrow-right" />
     </Btn>
   );
   const Say = ({ t }: { t: string }) => (
@@ -180,14 +179,14 @@ export function useAi({ e, set, next, similar }: { e: Entry; set: (f: (e: Entry)
         <div className="cardx" role="alert">
           <p>{mode.say}</p>
         </div>
-        <Btn i="refresh-cw" onClick={mode.again}>
+        <Btn i="a-again" onClick={mode.again}>
           Try again
         </Btn>
         <div className="list">
           <Item i="a-me" onClick={() => setMode({ m: "me" })}>
             Check it myself
           </Item>
-          <Item i="key-round" go="settings" onClick={() => go({ p: "settings" })}>
+          <Item i="a-key" go="settings" onClick={() => go({ p: "settings" })}>
             Look at the AI settings
           </Item>
         </div>
@@ -230,11 +229,11 @@ export function useAi({ e, set, next, similar }: { e: Entry; set: (f: (e: Entry)
     h = (
       <>
         <Stat t="The solution is shown">This problem counts as failed. On a new sheet you can try it again.</Stat>
-        <Btn i="layers" onClick={similar}>
+        <Btn i="a-other" onClick={similar}>
           Another problem
         </Btn>
         <div className="list">
-          <Item i="arrow-right" onClick={next}>
+          <Item i="a-next" onClick={next}>
             Next problem
           </Item>
         </div>
@@ -258,7 +257,7 @@ export function useAi({ e, set, next, similar }: { e: Entry; set: (f: (e: Entry)
             )}
           </div>
         )}
-        <Btn i="check" onClick={() => finish()}>
+        <Btn i="a-check" onClick={() => finish()}>
           Finish the problem
         </Btn>
       </>
@@ -285,7 +284,7 @@ export function useAi({ e, set, next, similar }: { e: Entry; set: (f: (e: Entry)
         <div className="list">
           {hintItem(true)}
           <Item
-            i="eye"
+            i="a-where"
             s="counts as failed"
             onClick={() => {
               set((x) => {
