@@ -349,6 +349,8 @@ export const holdName = (f: Fig, h: Hold) =>
         : h.k == "bis"
           ? `${letters(f, h.at.slice(2))} halves ∠${letters(f, [h.at[0], h.at[2], h.at[1]])}`
           : `${letters(f, h.at.slice(2, 4))} ${h.k == "perp" ? "⊥" : "∥"} ${letters(f, h.at.slice(0, 2))}`;
+/** What is said about a change that was refused: it stays said until a change is done, also when the pointer is only let go. */
+export const stuckNow = (was: string, no: string | undefined, changed: boolean) => no ?? (changed ? "" : was);
 /** The name of a lock without its size: a learner is not told a size that was not asked for. */
 export const unsized = (name: string) => name.split(" = ")[0];
 /** The points that turn with one side of an angle: its end, or both ends of a line that goes on beyond the point. */

@@ -141,7 +141,8 @@ function WordField({
       autoFocus={focus}
       onChange={(e) => ((typed.current = true), setT(e.target.value))}
       onBlur={done}
-      onKeyDown={(e) => e.key == "Enter" && done()}
+      // Esc leaves the field as it was: what was typed is not taken
+      onKeyDown={(e) => (e.key == "Enter" ? done() : e.key == "Escape" && ((typed.current = false), setT(v)))}
     />
   );
 }

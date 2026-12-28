@@ -68,6 +68,7 @@ import {
   heldAt,
   release,
   through,
+  stuckNow,
   tangentsFrom,
   unsized,
   type Pick,
@@ -767,4 +768,10 @@ test("tangents from a point stay tangents when the point is moved, and it can't 
   expect(right()).toEqual([90, 90]);
   expect(work(f, (g) => drag(g, out().id, [10.5, 10]))).toMatch(/touches the circle/);
   near(out().p[0], [16, 16]);
+});
+test("why something could not be done stays said until something is done", () => {
+  // refused: it is said. Nothing changed, as when the pointer is let go: it stays said. Something changed: it is gone
+  expect(stuckNow("", "AB = 3 cm", false)).toBe("AB = 3 cm");
+  expect(stuckNow("AB = 3 cm", undefined, false)).toBe("AB = 3 cm");
+  expect(stuckNow("AB = 3 cm", undefined, true)).toBe("");
 });
