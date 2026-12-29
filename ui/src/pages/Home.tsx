@@ -284,15 +284,27 @@ const copySheet = (s: Sheet) => {
 };
 const dropSheet = (id: number) => (data.sheets = data.sheets.filter((x) => x.id != id));
 
+/** How many lines are drawn at first, and how many more each time one comes near the end. */
+const SOME = 60;
 export function Sheets() {
   const db = useDb(),
     go = useGo(),
     [q, setQ] = useState(""),
     [menu, setMenu] = useState<number | null>(null),
+    // with thousands of sheets only those are drawn that one can have scrolled to
+    [most, setMost] = useState(SOME),
+    end = useRef<HTMLDivElement>(null),
     list = byDate(db.sheets).filter((s) => [s.n, q.trim() && firstWords(s)].some((t) => t.toLowerCase().includes(q.trim().toLowerCase()))),
     over = (s: Sheet) => s.entries.length > 0 && done(s) == s.entries.length,
+    working = list.filter((s) => !over(s)),
     create = () => go({ p: "sheet", id: newSheet().id });
-  const part = (t: string, l: Sheet[]) =>
+  useEffect(() => {
+    if (!end.current || most >= list.length) return;
+    const o = new IntersectionObserver((e) => e.some((x) => x.isIntersecting) && setMost(most + SOME), { rootMargin: "800px" });
+    o.observe(end.current);
+    return () => o.disconnect();
+  }, [most, list.length]);
+  const part = (t: string, l: Sheet[], show: number) =>
     l.length > 0 && (
       <>
         <h2>
@@ -300,7 +312,7 @@ export function Sheets() {
           <i>{l.length}</i>
         </h2>
         <div className="rows">
-          {l.map((s) => (
+          {l.slice(0, show).map((s) => (
             <SheetRow key={s.id} s={s} q={q.trim()} menu={menu == s.id} setMenu={(o) => setMenu(o ? s.id : null)} />
           ))}
         </div>
@@ -321,7 +333,7 @@ export function Sheets() {
                   <Btn c="quiet" i="plus" onClick={create}>
                     New sheet
                   </Btn>
-                  <Search q={q} set={setQ} hint="Find a sheet" />
+                  <Search q={q} set={(q) => (setQ(q), setMost(SOME))} hint="Find a sheet" />
                 </div>
               )}
             </div>
@@ -335,11 +347,9 @@ export function Sheets() {
                 </div>
               ) : list.length ? (
                 <>
-                  {part(
-                    "Working on",
-                    list.filter((s) => !over(s)),
-                  )}
-                  {part("Finished", list.filter(over))}
+                  {part("Working on", working, most)}
+                  {most > working.length && part("Finished", list.filter(over), most - working.length)}
+                  <div ref={end} />
                 </>
               ) : (
                 <div className="none">
