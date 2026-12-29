@@ -39,7 +39,7 @@ export function StepBody({ s }: { s: Step }) {
         <Words row={s.row} />
       </div>
     );
-  if (s.k == "geo") return <Figure fig={s.fig} />;
+  if (s.k == "geo") return <Figure fig={s.fig} whole={s.sq} />;
   if (s.k == "ari")
     return (
       <div className="arx">

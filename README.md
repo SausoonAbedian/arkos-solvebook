@@ -58,6 +58,14 @@ cd ui && npm test
 dotnet test --project tests/Solvebook.Tests
 ```
 
+The main path, clicked in the real Windows app, on a folder of its own:
+
+```
+npm --prefix ui run build
+dotnet build src/Solvebook.App
+node --test tests/main-path.mjs
+```
+
 ## How it is made
 
 I design and direct Arkos Solvebook, and Claude, an AI by Anthropic, writes most of the code and draws the screens with me. I decide what the app does, how it should feel and what is good enough to stay. Every change goes through automatic tests, and [BEHAVIOUR.md](BEHAVIOUR.md) says openly what is tested and what is not.

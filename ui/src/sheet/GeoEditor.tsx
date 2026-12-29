@@ -44,6 +44,7 @@ import {
   drop,
   framed,
   get,
+  inRoom,
   inside as within1,
   joined,
   lift,
@@ -102,8 +103,8 @@ export type GeoState = { tool: string; setTool: (t: string) => void; at: Pick; p
 export type GeoMenu = { x: number; y: number; p: P };
 /** The figure one works on, on a paper of its own. edit changes it as one thing that can be undone; with live it goes on with the change before. */
 export function GeoEditor({
-  fig,
-  edit,
+  fig: own,
+  edit: change,
   tool,
   setTool,
   at: now,
@@ -139,25 +140,32 @@ export function GeoEditor({
     [picks, setPicks] = useState<{ id: number; line?: [P, P]; p: P }[]>([]),
     [value, setValue] = useState<{ p: P; t: string } | null>(null),
     [held, setHeld] = useState<number | null>(null),
-    [size, setSize] = useState(1),
+    [room, setRoom] = useState<P>([0, 0]),
+    u = own.u ?? 1,
+    // at 100% the figure is as large as on the sheet, or smaller if the paper has no room for that; zoomed in, the paper scrolls
+    base = room[0] ? Math.min(1, Math.max(0.2, Math.min(room[0] / (own.w * u * K), room[1] / (own.h * u * K)))) : 1,
+    size = zoom * base,
+    // one can draw wherever there is paper, not only where the figure is so far; with numbers it ends where they end
+    [wide1, high1] = own.o ? [own.w, own.h] : [0, 1].map((k) => Math.max([own.w, own.h][k], Math.floor(room[k] / (base * u * K)))),
+    fig = useMemo(() => ({ ...own, w: wide1, h: high1 }), [own, wide1, high1]),
+    edit: typeof change = (f, live) => change((g) => inRoom(g, [wide1, high1], f), live),
     sel = aimed(now),
     between = anglesBetween(fig, now),
     // the figure is counted in squares; on the paper everything has its size in centimeters
-    u = fig.u ?? 1,
     page = useMemo(() => onPaper(fig), [fig]),
     lay1 = (p: P): P => [p[0] * u, p[1] * u],
     count = (p: P) => p.map((v) => (Math.abs(v / u - Math.round(v / u)) < 1e-9 ? Math.round(v / u) : v / u)) as P;
-  // at 100% the figure is as large as on the sheet, or smaller if the paper has no room for that; zoomed in, the paper scrolls
   useLayoutEffect(() => {
-    const room = svg.current!.closest<HTMLElement>(".paper"),
+    const paper = svg.current!.closest<HTMLElement>(".paper"),
       wide = svg.current!.closest<HTMLElement>(".geoed");
-    if (!room || !wide) return;
-    const fit = () => setSize(zoom * Math.min(1, Math.max(0.2, Math.min(wide.clientWidth / (page.w * K), (room.clientHeight - 64) / (page.h * K)))));
+    if (!paper || !wide) return;
+    const fit = () =>
+      setRoom((was) => (was[0] == wide.clientWidth && was[1] == paper.clientHeight - 64 ? was : [wide.clientWidth, paper.clientHeight - 64]));
     fit();
     const o = new ResizeObserver(fit);
-    o.observe(room);
+    o.observe(paper);
     return () => o.disconnect();
-  }, [page.w, page.h, zoom]);
+  }, []);
   useEffect(() => {
     setPicks([]);
     setValue(null);

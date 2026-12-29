@@ -1,7 +1,7 @@
 import src from "./AiPanel.tsx?raw";
 import { tools } from "../look/tools.js";
 import { expect, test } from "vitest";
-import { check, played, read, result, solve, start, type Ari } from "./ari";
+import { borrowed, check, played, read, result, solve, start, sure, typed, type Ari, type Op } from "./ari";
 import { angle, away, bent, bowed, dist, extent, isRect, loop, marked, marksOn, meet, middle, mirror, mirrored, nameAt, nearlyRect, nextLetter, newFig, reach, shape, sizes, snap, straighten, sweep, tangents, within, written, type Item, type Fig, type P } from "./geo"; // prettier-ignore
 import { add, makeShape, ready, work } from "./parts";
 
@@ -209,4 +209,125 @@ test("every button with words in the AI panel has a sign that is drawn, not a th
   expect(thin, `Thin signs are not seen in this panel. Use a sign drawn in look/tools.js, like "a-check", in place of: ${thin.join(", ")}`).toEqual(
     [],
   );
+});
+
+/** A calculation with what a learner has written under it: a text for each row, as it stands from the right, and "line". */
+const wrote = (op: Op, nums: string[], ...rows: string[]): Ari => {
+  const a = start(op, nums),
+    n = a.rows[0].c.length;
+  for (const t of rows) a.rows.push(t == "line" ? { t: "l", c: [] } : { t: "d", c: [...t.padStart(n)].map((x) => x.trim()) });
+  return a;
+};
+test("right work is never called wrong, however far it is", () => {
+  // every right solution, after every move
+  for (const op of ["+", "−", "×", "÷"] as const)
+    for (const nums of [
+      ["47", "38"],
+      ["1000", "999"],
+      ["52", "17"],
+      ["12", "34"],
+      ["120", "305"],
+      ["999", "99"],
+      ["156", "12"],
+      ["7", "3"],
+      ["100", "4"],
+    ]) {
+      const s = solve(op, nums);
+      for (let k = 0; s && k <= s.moves.length; k++) expect([op, ...nums, k, check(played(s, k)).state]).not.toContain("wrong");
+    }
+  // the rows of a multiplication, before there is a sum
+  expect(check(wrote("×", ["12", "34"], "48")).state).toBe("sofar");
+  expect(check(wrote("×", ["12", "34"], "48", "36 ")).state).toBe("sofar");
+  expect(check(wrote("×", ["12", "34"], "48", "360")).state).toBe("sofar");
+  expect(check(wrote("×", ["12", "34"], "48", "36 ", "line", "408")).state).toBe("right");
+  expect(check(wrote("×", ["12", "34"], "48", "36 ", "line", "418")).state).toBe("wrong");
+  // decimals that end in zeros, from the right
+  for (const [op, a, b, w] of [
+    ["+", "1.5", "1.5", "3.0"],
+    ["+", "0.75", "0.25", "1.00"],
+    ["−", "5.5", "2.5", "3.0"],
+    ["×", "1.5", "2", "3.0"],
+    ["×", "2.5", "4", "10.0"],
+    ["×", "2.5", "4", "10"],
+    ["+", "2.35", "1.15", "3.50"],
+  ] as const)
+    for (let k = 1; k <= w.length; k++) expect([op, a, b, w.slice(-k), check(wrote(op, [a, b], w.slice(-k))).state]).not.toContain("wrong");
+  expect(check(wrote("+", ["1.5", "1.5"], "4.0")).state).toBe("wrong");
+  expect(check(wrote("×", ["1.5", "2"], "4.0")).state).toBe("wrong");
+});
+test("the app knows which rows of a calculation it can't judge", () => {
+  expect(sure(wrote("×", ["12", "34"], "48", "36 ", "line", "408"))).toBe(true);
+  expect(sure(wrote("×", ["12", "34"], "36 ", "48", "line", "408"))).toBe(true);
+  expect(sure(wrote("×", ["12", "34"], "49", "36 ", "line", "408"))).toBe(false);
+  expect(sure(wrote("+", ["12", "34"], "46"))).toBe(true);
+  const s = solve("÷", ["156", "12"])!;
+  for (let k = 0; k <= s.moves.length; k++) expect(sure(played(s, k))).toBe(true);
+  const bad = played(s, 9);
+  bad.rows[1].c = ["", "1", "3", "", ""];
+  expect(sure(bad)).toBe(false);
+});
+test("the buttons write the numbers of a calculation, and a crossed out digit can get a ten", () => {
+  expect(["1", "2", ".", "5", "."].reduce(typed, "")).toBe("12.5");
+  expect(typed("", ".")).toBe("0.");
+  expect(typed("4", "+")).toBe("4");
+  expect(borrowed("2", "1")).toBe("2/1");
+  expect(borrowed("2/1", "2")).toBe("2/12");
+  expect(borrowed("5/4", "3")).toBe("5/3");
+});
+test("what a second reviewer found in the checking of calculations", () => {
+  const is = (state: string, known: boolean | null, op: Op, nums: string[], ...rows: string[]) => {
+    const a = wrote(op, nums, ...rows);
+    expect([op, ...nums, ...rows, check(a).state, known == null ? null : sure(a)]).toEqual([op, ...nums, ...rows, state, known]);
+  };
+  // a result below zero, with its sign
+  is("right", true, "−", ["3", "5"], "−2");
+  is("sofar", null, "−", ["3", "5"], "2");
+  is("right", true, "−", ["12", "30"], "−18");
+  is("wrong", null, "+", ["47", "38"], "−85");
+  // signs and points where none belong
+  is("wrong", null, "+", ["47", "38"], "8+5");
+  is("wrong", null, "+", ["1.5", "1.0"], "2.5.");
+  // other ways to calculate are not wrong, but not known either
+  is("sofar", false, "×", ["23", "4"], "12", "80");
+  is("sofar", false, "+", ["47", "38"], "15", "70");
+  is("sofar", false, "×", ["12", "34"], "8", "40", "60", "300");
+  is("right", false, "+", ["47", "38"], "16", "70", "line", "85");
+  is("right", false, "×", ["23", "4"], "13", "80", "line", "92");
+  // rows in the wrong place, twice, or missing
+  is("right", false, "×", ["12", "34"], "48", "36", "line", "408");
+  is("right", false, "×", ["12", "34"], "48", "48", "line", "408");
+  is("right", false, "×", ["12", "34"], "48", "line", "408");
+  is("sofar", false, "×", ["12", "34"], "48", "48");
+  is("sofar", false, "×", ["12", "34"], "48", "36");
+  is("sofar", false, "×", ["12", "34"], "6");
+  is("sofar", false, "×", ["12", "34"], "480");
+  is("sofar", false, "×", ["12", "10"], "1200");
+  // a zero in the number: its row can be there or not
+  is("right", true, "×", ["12", "304"], "48", "36  ", "line", "3648");
+  is("right", true, "×", ["12", "304"], "48", "00 ", "36  ", "line", "3648");
+  is("right", true, "×", ["1.2", "3.4"], "48", "36 ", "line", "4.08");
+  is("right", true, "×", ["12", "34"], "408");
+  // a zero at the end that is dropped or not yet a point
+  for (const w of ["0", ".0", "5.0", "25.0", "25.00", "25"]) expect([w, check(wrote("×", ["10", "2.50"], w)).state]).not.toContain("wrong");
+  is("sofar", true, "×", ["1.5", "5"], "75");
+  // a line or an empty row under a finished result
+  is("right", true, "+", ["47", "38"], "85", "line");
+  is("right", true, "+", ["47", "38"], "85", " ");
+  is("sofar", true, "×", ["12", "34"], "48", "36 ", "line");
+  const div = (a: string, b: string, q: string, ...rows: string[]): Ari => ({
+    op: "÷",
+    nums: [a, b],
+    q: [...q],
+    rows: [a, ...rows].map((r) => ({ t: "d", c: [...r] })),
+  });
+  for (const q of ["0", "01", "013", "1", "13"]) expect([q, check(div("156", "12", q)).state]).not.toContain("wrong");
+  expect(check(div("156", "12", "02"))).toEqual({ state: "wrong", at: { r: -1, c: 1 } });
+  expect(check(div("1", "7", "0.(9")).state).toBe("wrong");
+  expect(check(div("1", "6", "0.1(6")).state).toBe("sofar");
+  expect(sure(div("7", "2", "3", "6", "0"))).toBe(false);
+  expect(sure(div("7", "2", "3", "6", "1"))).toBe(true);
+  // 612 ÷ 6: the zero in the middle has rows of its own, or none
+  expect(sure(div("612", "6", "102", "6", "01", "0", "12", "12", "0"))).toBe(true);
+  expect(sure(div("612", "6", "102", "6", "012", "12", "0"))).toBe(true);
+  expect(sure(div("612", "6", "102", "6", "012", "13", "0"))).toBe(false);
 });

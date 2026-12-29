@@ -520,6 +520,32 @@ export function within(f: Pick<Fig, "w" | "h">, l: Item[], by: P): P {
     return lo > hi ? d : Math.min(hi, Math.max(lo, d));
   }) as P;
 }
+/** A finished figure without the empty paper around it, cut along its squares. With numbers at its axes or an instrument on it, it stays whole. */
+export function cropped(f: Fig): Fig {
+  if (f.o || f.inst.length || !seen(f).length) return f;
+  const u = f.u ?? 1,
+    items = seen(onPaper(f)),
+    words = items.flatMap((s): { n: string; at: P }[] => {
+      if (s.t == "lab" || !s.n) return s.n ? [{ n: s.n, at: s.p[0] }] : written(s, items);
+      if (s.t == "ang") return [{ n: s.n, at: nameAt(s) }];
+      if (s.t != "seg" && s.t != "vec") return written(s, items);
+      return [...written(s, items), { n: s.n, at: s.at ? wordsAt(s, items) : middle(s) }];
+    }),
+    // room for the lines themselves, their marks, and the words: no letter is wider than 0.3 cm
+    all = [
+      ...items.flatMap(extent).flatMap(([x, y]) => [[x - 0.35, y - 0.35], [x + 0.35, y + 0.35]] as P[]), // prettier-ignore
+      ...words.flatMap(({ n, at: [x, y] }) => [[x - 0.15 * n.length - 0.2, y - 0.5], [x + 0.15 * n.length + 0.2, y + 0.4]] as P[]), // prettier-ignore
+    ],
+    [l, t] = [0, 1].map((k) => Math.floor(Math.min(...all.map((p) => p[k])) / u)),
+    [r, b] = [0, 1].map((k) => Math.ceil(Math.max(...all.map((p) => p[k])) / u)),
+    by: P = [-l, -t];
+  return {
+    ...f,
+    w: r - l,
+    h: b - t,
+    items: f.items.map((s) => ({ ...s, p: moved(s, by), ...(s.rim ? { rim: s.rim.map((p) => plus(p, by)) } : {}) })),
+  };
+}
 /** A figure as it lies on the paper, in centimeters: its squares can be smaller or larger than one, but letters and lines stay as they are. */
 export function onPaper(fig: Fig): Fig {
   const f = said(fig),

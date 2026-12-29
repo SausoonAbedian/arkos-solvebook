@@ -2,12 +2,13 @@
 
 Read each line. If it is not what you want, say so: your correction decides what is correct.
 
-"Tested" means an automatic test checks the logic. It does not mean the screen was clicked: there are no automatic screen tests. A test covers the examples in it, not every case.
+"Tested" means an automatic test checks the logic. It does not mean the screen was clicked: only the main path has an automatic test with real clicks. A test covers the examples in it, not every case.
 
 ## Your work is safe
 
 | You expect | Status |
 |---|---|
+| A problem you make and solve is there again after closing the app and opening it | Tested in the real Windows app, with real clicks and keys |
 | Work is saved when you pause, and also if you never pause | Tested |
 | A save that fails leaves the earlier work as it was | Tested |
 | One visit to a problem makes one new version | Tested |
@@ -36,7 +37,8 @@ Read each line. If it is not what you want, say so: your correction decides what
 | You expect | Status |
 |---|---|
 | One file installs the app, without questions and without an administrator, and opens it | Checked with the real installer on one PC |
-| It works on a PC that never had the app, and on Windows 10 | **Not tested** |
+| It works on a PC that never had the app | The app itself: tested on GitHub's PC. The installer there: **not tested** |
+| It works on Windows 10 | **Not tested** |
 | Where WebView2 is missing, the installer fetches it | **Not tested** |
 | A newer version is only said in a line on Home; nothing changes before you click | Checked in the installed app |
 | Updating keeps everything, also what you did a moment before | Checked in the installed app |
@@ -67,6 +69,9 @@ Read each line. If it is not what you want, say so: your correction decides what
 | Offering a check never reveals whether you are right | Tested |
 | The calculator goes on from a result and counts in degrees | Tested |
 | Written arithmetic gives the full solution and finds a wrong digit | Tested |
+| Right work is never called wrong while you are still writing it, also with several digits or decimals | Tested |
+| A row the app doesn't know is not called right: it says that it can't check it | Tested |
+| You can go back to a step, go on from there or add one in between | Checked in the running app |
 | 0.5 is accepted where the answer is 1/2 | **I found no test for this** |
 
 ## Geometry and charts
@@ -75,15 +80,18 @@ Read each line. If it is not what you want, say so: your correction decides what
 |---|---|
 | Lines stay straight and points joined, however you change a figure | Tested |
 | Typed lengths and angles stay, as do perpendiculars and parallels | Tested |
+| You can draw wherever there is paper, in every window size | Tested, and checked in the running app |
+| A finished figure is as large as what is drawn on it, and none of its words are cut off | Tested, and checked in the running app |
 | Crossing shapes make areas you can choose and shade | Tested |
 | Angles, marks, letters and measures stay true when things move | Tested |
 | Charts accept a comma or a minus sign as written, and skip what is no number | Tested |
 | Roots of a curve are found, and jumps are not counted as roots | Tested |
-| Each chart type looks right on screen | **Not tested** |
+| Each chart type looks right on screen | Looked at once, all nine |
+| Trying another kind of chart keeps the equation and the table | Tested |
 
 ## AI and keys
 
-The tests use a pretend AI, not a real one.
+The tests use a pretend AI, not a real one. A real one was tried once, on 2026-12-29: DeepSeek (deepseek-flash). Other AIs were not.
 
 | You expect | Status |
 |---|---|
@@ -93,8 +101,8 @@ The tests use a pretend AI, not a real one.
 | A rejected or unknown key is not kept | Tested |
 | If one AI fails, the next takes over; one turned off is never asked | Tested |
 | A half or broken answer is never used | Tested |
-| An AI's hint does not give the solution away | **Not tested** |
-| An AI's judgement of your work is correct | **Cannot be tested with a pretend AI** |
+| An AI's hint does not give the solution away | Tried with a real AI: 6 of 6 hints did not |
+| An AI's judgement of your work is correct | Tried with a real AI: 24 of 24, with 10 right, 10 wrong and 4 unfinished solutions. It can still be wrong |
 
 ## Files in and out
 
@@ -109,6 +117,6 @@ The tests use a pretend AI, not a real one.
 
 | You expect | Status |
 |---|---|
-| Every button does what its name says | **Not tested** |
-| No page breaks in a narrow window or with very long text | **Not tested** |
-| Nothing shows an error while you use the app | **Not tested** |
+| Every button does what its name says | Tried by hand and script on every page; no automatic test |
+| No page breaks in a narrow window or with very long text | Checked in the running app from 800 by 600 to 1920 by 1080 |
+| Nothing shows an error while you use the app | About 8,000 random clicks, drags and keys gave none |

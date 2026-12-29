@@ -232,7 +232,6 @@
   background: #15653a;
   color: #fff !important;
 }
-.step:not(:has(~ .step)) .backb,
 .done .backb,
 .step:has(.marks2) .backb,
 .later .backb,
@@ -257,6 +256,13 @@
 }
 .step > .end > .backb.a-bin {
   color: var(--red, #d93a3a) !important;
+}
+/* the sign that goes back to the step keeps its place beside them */
+.step:has(.backb:not(.act)) > .end > .backb.a-sheets {
+  right: 82px;
+}
+.step:has(.backb:not(.act)) > .end > .backb.a-bin {
+  right: 38px;
 }
 .step:hover > .end > .backb.act,
 .step > .end > .backb.act:focus-visible {

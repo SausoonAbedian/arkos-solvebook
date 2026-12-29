@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { fromTex } from "../math/tex";
 import type { Step } from "../model";
-import { newAri } from "./ari";
+import { newAri, start } from "./ari";
 import { canCheckHere, checkHere, filled } from "./check";
 import { newFig } from "./geo";
 
@@ -36,4 +36,21 @@ test("only what was begun and left empty counts as empty", () => {
   expect(filled({ id: 1, k: "geo", fig: { ...newFig(), items: [{ id: 1, t: "pt", p: [[1, 1]] }] } })).toBe(true);
   // numbers without a sign between them are work too
   expect(filled({ id: 1, k: "ari", ari: { ...newAri(), nums: ["12", ""] } })).toBe(true);
+});
+
+test("a row the app can't judge is never called right", () => {
+  const a = start("×", ["12", "34"]),
+    row = (t: string) => ({ t: "d" as const, c: [...t.padStart(a.rows[0].c.length)].map((x) => x.trim()) }),
+    of = (first: string) =>
+      checkHere({ no: null, steps: [{ id: 1, k: "ari", ari: { ...a, rows: [...a.rows, row(first), row("36 "), { t: "l", c: [] }, row("408")] } }] });
+  expect(of("48")).toMatchObject({ state: "right", say: "" });
+  expect(of("49")?.say).toContain("rows between");
+});
+test("unfinished work with a row the app can't judge is not called right so far", () => {
+  const a = start("×", ["12", "34"]),
+    row = { t: "d" as const, c: ["", "", "", "4", "9"] };
+  expect(checkHere({ no: null, steps: [{ id: 1, k: "ari", ari: { ...a, rows: [...a.rows, row] } }] })).toMatchObject({
+    state: "unfinished",
+    say: expect.stringContaining("can't be checked"),
+  });
 });

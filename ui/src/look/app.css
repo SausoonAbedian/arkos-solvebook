@@ -750,6 +750,16 @@ body:not(.small) .onep .ai .plate {
   gap: 8px;
   min-width: 0;
 }
+/* a long name ends in dots: what stands beside it stays in the window */
+.sheetp .ph > .plate {
+  min-width: 0;
+}
+.sheetp .ph > .plate > :is(.title, .naming) {
+  max-width: 100%;
+}
+.sheetp .ph > :not(.plate) {
+  flex-shrink: 0;
+}
 .title > .ico {
   flex: none;
   width: 19px;
