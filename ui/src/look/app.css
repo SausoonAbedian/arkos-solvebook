@@ -1605,3 +1605,27 @@ div:has(> .marks2) .end .ok {
 .onep .pages .pgs {
   max-height: 58vh;
 }
+/* the name of a sheet, and in light words what stands on it */
+.mysheet .named {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  min-width: 0;
+  pointer-events: none;
+}
+.mysheet .named b {
+  flex: 0 1 auto;
+  max-width: 100%;
+}
+.mysheet .named b:has(+ small) {
+  max-width: 65%;
+}
+.mysheet .named small {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 14px var(--hand, inherit);
+  color: var(--dim);
+}

@@ -7,6 +7,7 @@ import { Btn, Entry, H1, Head, Icon, Menu, Pie, Search, useGo } from "../look/ui
 import { when, type Sheet } from "../model";
 import { byDate, change, db as data, done, newId, newSheet, undoable, useDb } from "../store";
 import { getUpdate } from "../update";
+import { firstWords } from "../words";
 
 let played = false;
 /** The A of the crest, sketched with a pencil. When the app opens it draws itself, and then the rest of the page comes. */
@@ -204,6 +205,8 @@ function SheetRow({ s, q = "", menu, setMenu }: { s: Sheet; q?: string; menu?: b
   const go = useGo(),
     [name, setName] = useState<string | null>(null),
     [ok, all] = [done(s), s.entries.length],
+    // on Home a line only has its name
+    first = setMenu ? firstWords(s) : "",
     open = () => go({ p: "sheet", id: s.id });
   const keep = () => {
     const n = name?.trim();
@@ -212,7 +215,7 @@ function SheetRow({ s, q = "", menu, setMenu }: { s: Sheet; q?: string; menu?: b
   };
   return (
     <div className={`mysheet ${menu ? "open" : ""}`} data-id={s.id}>
-      <button className="hit" aria-label={`Open ${s.n}, ${ok} of ${all} solved`} onClick={open} />
+      <button className="hit" aria-label={`Open ${s.n}, ${first && `${first}, `}${ok} of ${all} solved`} onClick={open} />
       <Pie s={ok} t={all || 1} />
       {name != null ? (
         <input
@@ -225,9 +228,16 @@ function SheetRow({ s, q = "", menu, setMenu }: { s: Sheet; q?: string; menu?: b
           onKeyDown={(e) => (e.key == "Enter" ? keep() : e.key == "Escape" && setName(null))}
         />
       ) : (
-        <b title={s.n}>
-          <Marked t={s.n} q={q} />
-        </b>
+        <div className="named">
+          <b title={s.n}>
+            <Marked t={s.n} q={q} />
+          </b>
+          {first && (
+            <small title={first}>
+              <Marked t={first} q={q} />
+            </small>
+          )}
+        </div>
       )}
       {setMenu && <span>{all ? `${ok} of ${all} solved` : "Empty"}</span>}
       <time>{when(s.at)}</time>
@@ -279,7 +289,7 @@ export function Sheets() {
     go = useGo(),
     [q, setQ] = useState(""),
     [menu, setMenu] = useState<number | null>(null),
-    list = byDate(db.sheets).filter((s) => s.n.toLowerCase().includes(q.trim().toLowerCase())),
+    list = byDate(db.sheets).filter((s) => [s.n, q.trim() && firstWords(s)].some((t) => t.toLowerCase().includes(q.trim().toLowerCase()))),
     over = (s: Sheet) => s.entries.length > 0 && done(s) == s.entries.length,
     create = () => go({ p: "sheet", id: newSheet().id });
   const part = (t: string, l: Sheet[]) =>
@@ -333,7 +343,7 @@ export function Sheets() {
                 </>
               ) : (
                 <div className="none">
-                  <b>No sheet is called “{q}”</b>Try a shorter word.
+                  <b>No sheet has “{q}” in it</b>Try a shorter word.
                 </div>
               )}
             </div>

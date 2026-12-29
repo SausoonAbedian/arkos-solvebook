@@ -1,7 +1,8 @@
 import type { Row } from "./math/row";
 import { fromTex, textFromTex, textToTex, toTex } from "./math/tex";
-import type { Problem, Step } from "./model";
+import type { Problem, Sheet, Step } from "./model";
 import type { Ari } from "./sheet/ari";
+import { filled } from "./sheet/check";
 import { lineOf } from "./sheet/fractions";
 import { arcEnd, dist, marksOn, middle, newFig, seen, show, slope, steep, sweep, type Fig, type Inst, type Item, type P } from "./sheet/geo";
 import { allLines, ends, get, kindOf, nameOf } from "./sheet/parts";
@@ -179,3 +180,54 @@ export function readProblems(a: Partial<Answer>, now: Found[], half: boolean): F
 }
 
 export const versionOf = (no: number | null, v: number) => (no == null ? null : (db.problems.get(no)?.vers[v] ?? null));
+
+/* ----- a sheet at a glance ----- */
+const HIGH: Record<string, string> = { "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹", "−": "⁻" };
+/** A formula in one plain line, for the eye: x² − 5x + 6 = 0. */
+function glance(row: Row, inText = false): string {
+  const all = (r: Row) => glance(r),
+    // what is more than one number or letter needs brackets
+    one = (r: Row) => (r.length < 2 || r.every((p) => typeof p == "string" && /^[\d.]$/.test(p)) || (r.length < 4 && r.every((p) => typeof p == "string" && /^[\da-z]$/i.test(p))) ? all(r) : `(${all(r)})`), // prettier-ignore
+    t = row
+      .map((p, i): string => {
+        if (typeof p == "string") return p;
+        if (p.k == "m") return glance(p.a);
+        // 1 1/2, and not 11/2
+        if (p.k == "frac") return (typeof row[i - 1] == "string" && /\d/.test(row[i - 1] as string) ? " " : "") + `${one(p.a)}/${one(p.b)}`;
+        if (p.k == "root") return `√${one(p.a)}`;
+        if (p.k == "sup") return p.a.every((x) => typeof x == "string" && x in HIGH) ? p.a.map((x) => HIGH[x as string]).join("") : `^${one(p.a)}`;
+        if (p.k == "sub") return `_${one(p.a)}`;
+        if (p.k == "vec") return all(p.a);
+        if (p.k == "brk") return p.l + all(p.a) + p.r;
+        if (p.k == "big") return `${p.s} `;
+        return `(${p.rows.map((r) => r.map(all).join(" ")).join("; ")})`;
+      })
+      .join("");
+  return inText ? t : t.replace(/\s*([=≠≈<>≤≥+×÷])\s*/g, " $1 ").replace(/([^\s(=+×÷−])\s*−\s*/g, "$1 − ").trim(); // prettier-ignore
+}
+function stepAtAGlance(s: Step): string {
+  if (!filled(s)) return "";
+  if (s.k == "text" || s.k == "alg") return glance(s.row, s.k == "text");
+  if (s.k == "ari") return !s.ari.op ? "" : s.ari.fr ? glance(lineOf(s.ari.fr.slice(0, 1))) : s.ari.nums.join(` ${s.ari.op} `);
+  if (s.k == "geo") {
+    const l = seen(s.fig),
+      x = l.find((i) => i.t != "pt" && !i.bare) ?? l[0];
+    return !x ? "" : x.at || ["pt", "lab"].includes(x.t) ? nameOf(s.fig, x) : kindOf(x);
+  }
+  const c = s.chart;
+  return c.t == "fx" ? `Graph of y = ${c.fs.map((f) => glance(f[0] == "y" ? f.slice(2) : f)).join(", ")}` : CHART[c.t];
+}
+const CHART = { line: "Line chart", bars: "Bar chart", hist: "Histogram", pie: "Pie chart", box: "Box plot", scat: "Scatter plot", nline: "Number line", fx: "Graph" }; // prettier-ignore
+/** What stands on a sheet, in one line beside its name: one's first own steps, or the names of its problems. */
+export function firstWords(s: Sheet): string {
+  let t = "";
+  for (const e of s.entries) {
+    const title = e.no == null ? null : db.problems.get(e.no)?.t;
+    for (const x of e.no == null ? e.steps.slice(0, 12).map(stepAtAGlance) : [title == s.n ? "" : title]) {
+      const w = x?.replace(/\s+/g, " ").trim();
+      if (w) t += (t ? ", " : "") + w;
+      if (t.length > 120) return t.slice(0, 120) + "…";
+    }
+  }
+  return t;
+}
