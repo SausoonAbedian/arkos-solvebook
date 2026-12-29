@@ -213,6 +213,8 @@ export async function load() {
 }
 /** Is there something damaged in the file? It is in no backup, because it can't be read. */
 export const hurt = () => Object.keys({ ...left, ...aside }).length > 0;
+/** What AI made and one left before it was kept, by its task. It is in no file: it is there as long as the app is open. */
+export const unkept = new Map<string, unknown>();
 /** Everything as on the first day, also what is damaged. Only the AIs stay. */
 export const removeAll = () =>
   change(() => {
@@ -220,6 +222,7 @@ export const removeAll = () =>
     const was = left;
     writing = writing.then(() => void Object.assign(stored, was));
     [left, aside, trouble.load] = [{}, {}, ""];
+    unkept.clear();
     Object.assign(db, { sheets: [], problems: new Map() });
     Object.assign(db.curs, { l: [], kids: [school()] });
     Object.assign(db.groups, { l: [], kids: [] });

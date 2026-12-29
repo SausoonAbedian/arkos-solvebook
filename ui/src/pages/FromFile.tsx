@@ -1,10 +1,10 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ask, stopped } from "../ask";
 import { door, type Picture } from "../door";
 import { Btn, Icon, Sign, Stat, useGo } from "../look/ui";
 import { put } from "../model";
 import { StepBox } from "../sheet/Steps";
-import { answering, change, db, newProblem, tell, useDb } from "../store";
+import { answering, change, db, newProblem, tell, unkept, useDb } from "../store";
 import { card, endOf, type Card, type Found } from "../words";
 import { Back, Framed, Side } from "./Bank";
 import { Places } from "./Places";
@@ -20,6 +20,10 @@ function Cards({ first, src, back }: { first: Card[]; src: string; back: () => v
     [cur, setCur] = useState<number[]>([]),
     [own, setOwn] = useState<number[]>([]),
     n = l.filter((c) => c.no).length;
+  useEffect(() => {
+    if (l.some((c) => !c.no)) unkept.set("problems", { l, src });
+    else unkept.delete("problems");
+  }, [l, src]);
   const accept = (which: Card[]) =>
     change(() => {
       const no = new Map(which.map((c) => [c, newProblem({ t: c.t, d: c.d, src, steps: c.steps, end: endOf(c.end) }).no]));
@@ -160,13 +164,14 @@ export function FromFile() {
   const file = useRef<HTMLInputElement>(null),
     // the PDF whose pages are drawn now: one that was left stops
     now = useRef<Pdf | null>(null),
-    [name, setName] = useState(""),
+    was = unkept.get("problems") as { l: Card[]; src: string } | undefined,
+    [name, setName] = useState(was?.src ?? ""),
     [pdf, setPdf] = useState<Pdf | null>(null),
     [leaves, setLeaves] = useState<Leaf[]>([]),
     [on, setOn] = useState<number[]>([]),
     [busy, setBusy] = useState(""),
     [bad, setBad] = useState(""),
-    [found, setFound] = useState<Card[] | null>(null);
+    [found, setFound] = useState<Card[] | null>(was?.l ?? null);
   const read = async (text: string, pictures: Picture[]) => {
     setBusy("It looks for problems and draws their figures again.");
     setFound(await problems(text, pictures));
@@ -217,7 +222,7 @@ export function FromFile() {
       for (const n of [...on].sort((a, b) => a - b)) l.push({ type: "image/jpeg", data: (await drawPage(pdf!, n, 1800)).split(",")[1] });
       await read("Take over the problems on these pages, in their order.", l);
     });
-  if (found) return <Cards first={found} src={name} back={() => setFound(null)} />;
+  if (found) return <Cards first={found} src={name} back={() => (unkept.delete("problems"), setFound(null))} />;
   const paged = pdf && !(busy && !leaves.length);
   return (
     <Framed

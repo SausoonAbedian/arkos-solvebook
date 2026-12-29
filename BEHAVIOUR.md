@@ -17,6 +17,7 @@ Read each line. If it is not what you want, say so: your correction decides what
 | Opening a file adds its work and overwrites nothing | Tested |
 | Opening the same file twice adds it once, and it can be undone | Tested |
 | A backup brings back everything that was removed | Tested |
+| Removing all your data also removes what AI made and you have not kept | Tested |
 | A file that is not yours from this app is refused and adds nothing | Tested |
 | A damaged work database gives a clear message and is not overwritten | Tested; the message was checked in the running app |
 | A failed save keeps your work and tries again | Tested |
@@ -86,6 +87,7 @@ Read each line. If it is not what you want, say so: your correction decides what
 | Typed lengths and angles stay, as do perpendiculars and parallels | Tested |
 | You can draw wherever there is paper, in every window size | Tested, and checked in the running app |
 | A finished figure is as large as what is drawn on it, and none of its words are cut off | Tested, and checked in the running app |
+| What you mirror or move beyond the paper makes the figure larger and does not disappear | Tested |
 | Crossing shapes make areas you can choose and shade | Tested |
 | Angles, marks, letters and measures stay true when things move | Tested |
 | Charts accept a comma or a minus sign as written, and skip what is no number | Tested |
@@ -106,6 +108,7 @@ The tests use a pretend AI, not a real one. A real one was tried once, on 2026-1
 | Each company gets only its own key | Tested |
 | A rejected or unknown key is not kept | Tested |
 | If one AI fails, the next takes over; one turned off is never asked | Tested |
+| A conversation with AI, or problems found in a file, are there again when you come back to the page. Closing the app ends them | Checked in the running app |
 | A half or broken answer is never used | Tested |
 | An AI's hint does not give the solution away | Tried with a real AI: 6 of 6 hints did not |
 | An AI's judgement of your work is correct | Tried with a real AI: 24 of 24, with 10 right, 10 wrong and 4 unfinished solutions. It can still be wrong |

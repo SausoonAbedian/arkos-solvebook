@@ -1,7 +1,7 @@
 import { expect, test, vi } from "vitest";
 import { door } from "./door";
 import type { Step } from "./model";
-import { change, db, flush, forget, keepProblem, load, newEntry, newProblem, newSheet, removeAll, saveToClose, trouble } from "./store";
+import { change, db, flush, forget, keepProblem, load, newEntry, newProblem, newSheet, removeAll, unkept, saveToClose, trouble } from "./store";
 
 test("work is saved in a pause, and also when there is never one", async () => {
   vi.spyOn(door, "ais").mockResolvedValue([]);
@@ -256,4 +256,10 @@ test("removing everything while a save is still running leaves nothing behind", 
   go();
   await running;
   expect((await written()).del.sort()).toEqual(["sheet:2", "sheet:4"]);
+});
+
+test("who removes everything also removes what AI made and nobody has kept yet", () => {
+  unkept.set("making", { talk: [{ me: "Three problems" }] });
+  removeAll();
+  expect(unkept.size).toBe(0);
 });

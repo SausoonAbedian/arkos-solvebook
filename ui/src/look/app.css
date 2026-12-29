@@ -1629,3 +1629,6 @@ div:has(> .marks2) .end .ok {
   font: 14px var(--hand, inherit);
   color: var(--dim);
 }
+.chattop .anew {
+  margin-left: auto;
+}

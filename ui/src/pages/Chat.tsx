@@ -5,7 +5,7 @@ import { crestP } from "../look/drawings.js";
 import { Btn, Head, Icon, Pie, Sign, useGo, type Page } from "../look/ui";
 import { Words } from "../math/Formula";
 import { textFromTex } from "../math/tex";
-import { answering, needsAi } from "../store";
+import { answering, needsAi, unkept } from "../store";
 import { Back } from "./Bank";
 import { MOST, base64, shrink } from "./FromFile";
 
@@ -99,16 +99,20 @@ export const Tick = ({ t, on, set }: { t: string; on: boolean; set?: () => void 
   </span>
 );
 
+/** A conversation as it was left. */
+type Left<T> = { talk: Turn<T>[]; sel: number; files: Added[]; wish: string };
+
 /** Something is made and changed in one conversation. Every answer brings the whole of it again; the newest version is selected, the ones before stay to be read. */
 export function Chat<T, A extends { say: string }>({ of }: { of: Kind<T, A> }) {
   const go = useGo(),
     file = useRef<HTMLInputElement>(null),
     said = useRef<HTMLDivElement>(null),
-    [wish, setWish] = useState(""),
-    [files, setFiles] = useState<Added[]>([]),
+    was = unkept.get(of.task) as Left<T> | undefined,
+    [wish, setWish] = useState(was?.wish ?? ""),
+    [files, setFiles] = useState<Added[]>(was?.files ?? []),
     // the answer whose version is selected
-    [sel, setSel] = useState(-1),
-    [talk, setTalk] = useState<Turn<T>[]>([]),
+    [sel, setSel] = useState(was?.sel ?? -1),
+    [talk, setTalk] = useState<Turn<T>[]>(was?.talk ?? []),
     [live, setLive] = useState<{ who: string; thought: string; text: string } | null>(null),
     [secs, setSecs] = useState(0),
     // whether all of the thoughts are seen; an answer keeps it as it was while it came
@@ -127,13 +131,17 @@ export function Chat<T, A extends { say: string }>({ of }: { of: Kind<T, A> }) {
   const now = live && soFar<A>(live.text),
     coming = now && read(now, true);
   const setPaper = (p: Paper<T>) => setTalk(talk.map((t, i) => (i == sel ? { ...t, paper: p } : t)));
-  const here = useRef({ busy, open, on: true });
-  Object.assign(here.current, { busy, open });
+  const here = useRef({ busy, open, on: true, kept: false, all: { talk, sel, files, wish } });
+  Object.assign(here.current, { busy, open, all: { talk, sel, files, wish } });
   useEffect(() => {
     here.current.on = true;
     return () => {
+      const { busy, kept, all } = here.current;
       here.current.on = false;
-      if (here.current.busy) void door.stop();
+      if (busy) void door.stop();
+      const stop: Turn<T> = { say: "Stopped.", thought: "", secs: 0, open: false, bad: true };
+      if (kept || !(all.talk.length || all.files.length || all.wish.trim())) unkept.delete(of.task);
+      else unkept.set(of.task, { ...all, talk: busy ? [...all.talk, stop] : all.talk } satisfies Left<T>);
     };
   }, []);
   useEffect(() => {
@@ -234,6 +242,16 @@ export function Chat<T, A extends { say: string }>({ of }: { of: Kind<T, A> }) {
             <div className="chattop">
               <Back {...of.back} />
               <span className="plate">{of.title}</span>
+              {talk.length > 0 && !busy && (
+                <Btn
+                  c="quiet anew"
+                  i="refresh-cw"
+                  title="This conversation goes, and what was not kept with it"
+                  onClick={() => (setTalk([]), setSel(-1), setFiles([]), setWish(""), setBad(""))}
+                >
+                  Begin anew
+                </Btn>
+              )}
             </div>
             <div className="talk" ref={said} role="log" aria-label="The conversation">
               {!talk.length && (
@@ -272,7 +290,7 @@ export function Chat<T, A extends { say: string }>({ of }: { of: Kind<T, A> }) {
                     </p>
                     {t.same && <small>{of.same}</small>}
                     {i == sel && !busy && (
-                      <Btn c="quiet keepit" disabled={!kept.length} onClick={() => go(of.keep(paper))}>
+                      <Btn c="quiet keepit" disabled={!kept.length} onClick={() => ((here.current.kept = true), go(of.keep(paper)))}>
                         {of.keepIt(kept.length)}
                         <Pie s={1} t={1} />
                       </Btn>
