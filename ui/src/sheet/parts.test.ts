@@ -1,5 +1,23 @@
 import { expect, test } from "vitest";
-import { angle, cropped, dist, foot, lines, newFig, onPaper, said, same, seen, snap, straight, written, type Fig, type Item, type P } from "./geo";
+import {
+  angle,
+  cropped,
+  dist,
+  foot,
+  lines,
+  newFig,
+  onPaper,
+  said,
+  same,
+  seen,
+  snap,
+  straight,
+  wordsAt,
+  written,
+  type Fig,
+  type Item,
+  type P,
+} from "./geo";
 import {
   NONE,
   add,
@@ -804,6 +822,18 @@ test("a finished figure is as large as what is drawn on it, and nothing of it is
   // a long label has its room
   const l = cropped({ ...newFig(), items: [{ id: 1, t: "lab", p: [[12, 9]], n: "A label with quite a lot of words" }] });
   expect(l.w).toBeGreaterThan(6);
+  // words beside a slanted side stand outside of the shape
+  const w: Fig = { ...newFig(), w: 48, h: 36, u: 0.5 };
+  work(w, (g) => add(g, "tri", [15, 5], [31, 16]));
+  const [C, A] = [by(w, "C"), by(w, "A")];
+  work(w, (g) => ["name", "len", "slope"].forEach((x) => setSaysBetween(g, [C, A], x, true)));
+  const paper = onPaper(cropped(w)),
+    said1 = paper.items.find((x) => x.t == "seg")!,
+    [x] = wordsAt(said1, paper.items);
+  expect(said1.n!.length).toBeGreaterThan(15);
+  expect(x - said1.n!.length * 0.135).toBeGreaterThan(0);
+  // a line that an AI has named has no points of its own
+  expect(cropped({ ...newFig(), items: [{ id: 1, t: "seg", p: [[5, 1], [5, 4]], n: "a line with a long name" }] }).w).toBeGreaterThan(6); // prettier-ignore
   // with numbers at its axes, or an instrument on it, it stays whole
   const o: Fig = { ...f, o: [2, 34] },
     i: Fig = { ...f, inst: [{ id: 50, k: "ruler", x: 1, y: 1, r: 0 }] };

@@ -522,18 +522,23 @@ export function within(f: Pick<Fig, "w" | "h">, l: Item[], by: P): P {
 }
 /** A finished figure without the empty paper around it, cut along its squares. With numbers at its axes or an instrument on it, it stays whole. */
 export function cropped(f: Fig): Fig {
-  const items = seen(f);
-  if (f.o || f.inst.length || !items.length) return f;
+  if (f.o || f.inst.length || !seen(f).length) return f;
   const u = f.u ?? 1,
-    all = seen(said(f)).flatMap((s) => {
-      // words stand around their place, and take more room the longer they are
-      const half = s.t == "pt" ? 0 : (0.105 * (s.n?.length ?? 0) + (s.t == "lab" ? 0 : 0.6)) / u,
-        [x, y] = center([s]);
-      return [...extent(s), ...(s.n ? [[x - half, y] as P, [x + half, y] as P] : [])];
+    items = seen(onPaper(f)),
+    words = items.flatMap((s): { n: string; at: P }[] => {
+      if (s.t == "lab" || !s.n) return s.n ? [{ n: s.n, at: s.p[0] }] : written(s, items);
+      if (s.t == "ang") return [{ n: s.n, at: nameAt(s) }];
+      if (s.t != "seg" && s.t != "vec") return written(s, items);
+      return [...written(s, items), { n: s.n, at: s.at ? wordsAt(s, items) : middle(s) }];
     }),
-    [l, t] = [0, 1].map((k) => Math.floor(Math.min(...all.map((p) => p[k])) - 1 / u)),
-    [r, b] = [0, 1].map((k) => Math.ceil(Math.max(...all.map((p) => p[k])) + 1 / u));
-  const by: P = [-l, -t];
+    // room for the lines themselves, their marks, and the words: no letter is wider than 0.3 cm
+    all = [
+      ...items.flatMap(extent).flatMap(([x, y]) => [[x - 0.35, y - 0.35], [x + 0.35, y + 0.35]] as P[]), // prettier-ignore
+      ...words.flatMap(({ n, at: [x, y] }) => [[x - 0.15 * n.length - 0.2, y - 0.5], [x + 0.15 * n.length + 0.2, y + 0.4]] as P[]), // prettier-ignore
+    ],
+    [l, t] = [0, 1].map((k) => Math.floor(Math.min(...all.map((p) => p[k])) / u)),
+    [r, b] = [0, 1].map((k) => Math.ceil(Math.max(...all.map((p) => p[k])) / u)),
+    by: P = [-l, -t];
   return {
     ...f,
     w: r - l,

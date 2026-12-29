@@ -5,7 +5,7 @@ on:
   push:
     tags: ["v*"]
   pull_request:
-    paths: [".github/workflows/installer.yml", "pack.ps1", "global.json", "src/Solvebook.App/Solvebook.App.csproj", "ui/package-lock.json"]
+    paths: [".github/workflows/installer.yml", "pack.ps1", "global.json", "src/Solvebook.App/Solvebook.App.csproj", "ui/package-lock.json", "tests/main-path.mjs"]
 permissions:
   contents: read
 env:
@@ -32,6 +32,10 @@ jobs:
       # this PC is slower than one's own: a test with thousands of changes takes longer than the usual 5 seconds
       - run: npm --prefix ui test -- --testTimeout=60000
       - run: dotnet test --project tests/Solvebook.Tests
+      # the app that goes into the installer, clicked through
+      - run: node --test tests/main-path.mjs
+        env:
+          SOLVEBOOK_EXE: ${{ github.workspace }}\src\Solvebook.App\bin\pack\Arkos Solvebook.exe
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.ref_type == 'tag'
         with:
