@@ -71,6 +71,38 @@ test("a save that fails keeps the work, writes it later, and does not let the wi
   expect(JSON.parse(save.mock.calls[0][0].set.next)).toBe(db.next);
   await expect(saveToClose()).resolves.toBeUndefined();
 });
+test("what is typed while the last save before closing runs is saved too", async () => {
+  const free: (() => void)[] = [],
+    save = vi.spyOn(door, "save").mockImplementation(() => new Promise<void>((yes) => free.push(yes))),
+    go = async () => (await vi.waitFor(() => expect(free.length).toBeGreaterThan(0)), free.shift()!()),
+    last = () => JSON.parse(save.mock.calls.at(-1)![0].set.next);
+  save.mockClear();
+  change(() => db.next++);
+  let closed = false;
+  const closing = saveToClose().then(() => (closed = true));
+  await vi.waitFor(() => expect(free.length).toBe(1));
+  change(() => db.next++);
+  await go();
+  await vi.waitFor(() => expect(free.length).toBe(1));
+  expect(closed).toBe(false);
+  await go();
+  await closing;
+  expect(last()).toBe(db.next);
+  // one stays after all, types on, and closes again: the first try must not say that all is saved
+  closed = false;
+  change(() => db.next++);
+  void saveToClose().then(() => (closed = true));
+  await vi.waitFor(() => expect(free.length).toBe(1));
+  change(() => db.next++);
+  const again = saveToClose();
+  await go();
+  await vi.waitFor(() => expect(free.length).toBe(1));
+  expect(closed).toBe(false);
+  await go();
+  await again;
+  expect(last()).toBe(db.next);
+  save.mockReset().mockResolvedValue(undefined as never);
+});
 test("one damaged sheet or problem hides nothing else, is said, and is never deleted", async () => {
   const sheet = (id: number) => ({ id, n: "S" + id, at: "", entries: [{ ...newEntry(null), steps: words("a") }], open: 0 }),
     problem = (no: number) => ({ no, t: "P" + no, d: 2, src: "", vers: [{ at: "", steps: words("a"), end: [] }] }),

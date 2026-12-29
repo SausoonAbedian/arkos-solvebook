@@ -1444,3 +1444,15 @@ div:has(> .marks2) .end .ok {
 .opts .o.words [aria-pressed="true"] {
   border-color: var(--blue);
 }
+/* a newer version is there: one line on Home, above the last sheets */
+.newver {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin: 18px 0 -10px;
+  font-size: 14.5px;
+}
+.newver .toall {
+  margin: 0;
+}

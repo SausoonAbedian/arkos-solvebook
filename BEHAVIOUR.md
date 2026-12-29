@@ -20,6 +20,8 @@ Read each line. If it is not what you want, say so: your correction decides what
 | A damaged work database gives a clear message and is not overwritten | Tested; the message was checked in the running app |
 | A failed save keeps your work and tries again | Tested |
 | Closing after a failed save asks you before anything is lost | Tested; the question was checked in the running app |
+| What you type while the app saves for the last time is saved too | Tested |
+| Answering "No" when the app asks whether to close keeps it open, also once the save gets through | Checked in the installed app |
 | A full disk loses nothing already saved | **Not tested on a really full disk** |
 | One damaged sheet or problem inside a healthy database gives a clear message, is never deleted, and hides nothing else | Tested; the message was checked in the running app |
 | A sheet with something in it that can't be drawn says so, and every other page still works | Checked in the running app |
@@ -28,6 +30,21 @@ Read each line. If it is not what you want, say so: your correction decides what
 | While another program holds the work file, the app says that nothing can be saved, and saves as soon as it can | Tested, and checked in the running app |
 | A backup keeps your own solution also when the problem it belongs to is damaged; the damaged problem itself is not in it | Tested |
 | Removing everything also removes what is damaged, and says so first | Tested; the words were checked in the running app |
+
+## Installing and updating
+
+| You expect | Status |
+|---|---|
+| One file installs the app, without questions and without an administrator, and opens it | Checked with the real installer on one PC |
+| It works on a PC that never had the app, and on Windows 10 | **Not tested** |
+| Where WebView2 is missing, the installer fetches it | **Not tested** |
+| A newer version is only said in a line on Home; nothing changes before you click | Checked in the installed app |
+| Updating keeps everything, also what you did a moment before | Checked in the installed app |
+| While your work can't be saved, an update asks before it closes; "No" changes nothing | Checked in the installed app |
+| An update restarts the app only while you wait for it on Home; elsewhere it waits for your next click | Tested, and checked in the installed app |
+| A damaged update is refused, and the app stays as it is | Checked in the installed app |
+| Updates come from GitHub | **Not tested**: there is no release yet, a folder stood in for it |
+| Removing the app removes its folder and icons, and keeps your work | Checked with the real installer, also while the app was open |
 
 ## Groups and progress
 
