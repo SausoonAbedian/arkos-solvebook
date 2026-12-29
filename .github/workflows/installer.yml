@@ -33,8 +33,13 @@ jobs:
       - run: npm --prefix ui test -- --testTimeout=60000
       - run: dotnet test --project tests/Solvebook.Tests
       # the app that goes into the installer, clicked through
-      - run: node --test tests/main-path.mjs
+      # WebView2 takes no settings from the environment of an administrator, which everything here is; a policy names the port of the test instead
+      - run: |
+          $key = New-Item -Force HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments
+          $key | New-ItemProperty -Name 'Arkos Solvebook.exe' -Value '--remote-debugging-port=9333'
+          node --test tests/main-path.mjs
         env:
+          SOLVEBOOK_PORT: 9333
           SOLVEBOOK_EXE: ${{ github.workspace }}\src\Solvebook.App\bin\pack\Arkos Solvebook.exe
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.ref_type == 'tag'

@@ -37,7 +37,8 @@ Read each line. If it is not what you want, say so: your correction decides what
 | You expect | Status |
 |---|---|
 | One file installs the app, without questions and without an administrator, and opens it | Checked with the real installer on one PC |
-| It works on a PC that never had the app, and on Windows 10 | **Not tested** |
+| It works on a PC that never had the app | The app itself: tested on GitHub's PC. The installer there: **not tested** |
+| It works on Windows 10 | **Not tested** |
 | Where WebView2 is missing, the installer fetches it | **Not tested** |
 | A newer version is only said in a line on Home; nothing changes before you click | Checked in the installed app |
 | Updating keeps everything, also what you did a moment before | Checked in the installed app |

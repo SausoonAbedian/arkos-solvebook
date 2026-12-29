@@ -33,7 +33,8 @@ async function freePort() {
 }
 /** Opens the app on a folder of its own, never on the person's work. */
 async function open(folder) {
-  const port = await freePort(),
+  // as an administrator, as on GitHub, WebView2 doesn't take the port from here: there a policy of Windows names it
+  const port = Number(process.env.SOLVEBOOK_PORT) || (await freePort()),
     app = spawn(exe, [], {
       env: {
         ...process.env,
@@ -98,8 +99,10 @@ async function open(folder) {
             b = [...document.querySelectorAll(${JSON.stringify(part + " button")})].find((b) => b.offsetParent && !b.disabled && said(b).some((t) => t == ${JSON.stringify(name)} || t.startsWith(${JSON.stringify(name + ", ")})));
           if (!b) return null;
           b.scrollIntoView({ block: "nearest" });
+          // Home slides into place when the app opens: a click on what still moves, or is about to, misses it
+          if (document.getAnimations().some((a) => a.transitionProperty == "translate" && a.playState != "finished" && a.effect.target.contains(b))) return null;
           const r = b.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
-          // something lies over it, or it still moves
+          // nothing lies over it
           return b.contains(document.elementFromPoint(x, y)) ? { x, y } : null;
         })()`),
       );
@@ -122,7 +125,11 @@ async function open(folder) {
         await send("Input.dispatchKeyEvent", { type: "keyUp", key: text });
       }
     },
-    see: (t) => until(`the words “${t}”`, async () => (await text()).includes(t)),
+    /** Waits for these words. If they don't come, it says what is there instead. */
+    see: (t) =>
+      until(`the words “${t}”`, async () => (await text()).includes(t)).catch(async (e) => {
+        throw new Error(`${e.message}. The page says: ${await text()}`);
+      }),
     /** Closes the window as a person does, so that the app first saves what is not saved yet. */
     async close() {
       const gone = once(app, "exit");

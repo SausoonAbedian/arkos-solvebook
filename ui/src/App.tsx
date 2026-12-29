@@ -1,4 +1,4 @@
-import { Component, useEffect, useLayoutEffect, useState, type ReactNode } from "react";
+import { Component, useLayoutEffect, useState, type ReactNode } from "react";
 import { DEFS } from "./look/art.js";
 import { later, lay, setZoom } from "./look/drawings.js";
 import { Go, Head, Sq, Toast, type Page } from "./look/ui";
@@ -72,7 +72,8 @@ export function App({ first }: { first: Page }) {
   const [page, go] = useState<Page>(first),
     // not a change of the work: that would end the way back of the last one
     [read, setRead] = useState(false);
-  useEffect(() => {
+  // before the first picture: afterwards everything would jump to its place
+  useLayoutEffect(() => {
     const resized = () => {
       fit();
       later(lay);
