@@ -1,6 +1,6 @@
 import { plainlyTrue } from "../math/evaluate";
 import type { Entry, Step } from "../model";
-import { check } from "./ari";
+import { check, sure } from "./ari";
 import { seen } from "./geo";
 
 export type Verdict = { state: "right" | "unfinished" | "wrong"; wrong_step: number; say: string; shorter: string };
@@ -18,7 +18,10 @@ export function checkHere(e: Pick<Entry, "no" | "steps">): Verdict | null {
     wrong = v.indexOf("wrong");
   if (wrong >= 0) return { state: "wrong", wrong_step: wrong + 1, say: "", shorter: "" };
   if (!canCheckHere(e)) return null;
-  return { state: v.includes("sofar") ? "unfinished" : "right", wrong_step: 0, say: "", shorter: "" };
+  const open = v.includes("sofar"),
+    rows = "The rows between can't be checked here: look at them once more.",
+    say = e.steps.every((s) => s.k != "ari" || sure(s.ari)) ? "" : open ? rows : `The result is right. ${rows}`;
+  return { state: open ? "unfinished" : "right", wrong_step: 0, say, shorter: "" };
 }
 /** Can the app judge all of it without an AI? Whether a given problem is solved it can't say. The answer never depends on whether the work is right, because a button that follows it would give that away. */
 export const canCheckHere = (e: Pick<Entry, "no" | "steps">) =>

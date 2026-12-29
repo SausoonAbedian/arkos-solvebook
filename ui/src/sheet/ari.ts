@@ -42,18 +42,15 @@ const decimal = (v: bigint, p: number) => {
     s = String(neg ? -v : v).padStart(p + 1, "0");
   return (neg ? "−" : "") + (p ? (s.slice(0, -p) + "." + s.slice(-p)).replace(/\.?0+$/, "") : s);
 };
-/** The exact result of an addition, a subtraction or a multiplication. */
-export function result(op: Op, nums: string[]): string {
+/** The exact result of an addition, a subtraction or a multiplication, and how many decimals it is written with. */
+function exact(op: Op, nums: string[]): [bigint, number] {
   const l = nums.map(big);
-  if (op == "×")
-    return decimal(
-      l.reduce((v, [x]) => v * x, 1n),
-      l.reduce((p, [, q]) => p + q, 0),
-    );
+  if (op == "×") return [l.reduce((v, [x]) => v * x, 1n), l.reduce((p, [, q]) => p + q, 0)];
   const p = Math.max(...l.map((x) => x[1])),
     v = l.map(([x, q]) => x * 10n ** BigInt(p - q));
-  return decimal(op == "+" ? v.reduce((a, b) => a + b) : v.slice(1).reduce((a, b) => a - b, v[0]), p);
+  return [op == "+" ? v.reduce((a, b) => a + b) : v.slice(1).reduce((a, b) => a - b, v[0]), p];
 }
+export const result = (op: Op, nums: string[]): string => decimal(...exact(op, nums));
 const tidy = (s: string) => {
   const [a, b = ""] = s.split(".");
   const f = b.replace(/0+$/, "");
@@ -69,22 +66,42 @@ export function check(a: Ari): Verdict {
     r = a.rows.findLastIndex((x, i) => i > line && x.t == "d");
   if (r < 0 || !read(a.rows[r].c)) return { state: "sofar" };
   const c = a.rows[r].c,
-    want = result(a.op, a.nums),
-    got = read(c);
-  if (tidy(got) == want && !want.startsWith("−")) return { state: "right" };
-  if (a.rows.filter((x, i) => i > a.nums.length && x.t == "d").length > 1 || a.op != "×" || a.nums[1].length == 1) {
-    // from the right, digit by digit, against what should stand there
-    const last = c.findLastIndex((x) => x && x != "."),
-      expected = digits(want, c.length, 0),
-      shift = a.op == "×" ? 0 : Math.max(...a.nums.map(places)) - places(want);
-    for (let i = c.length - 1; i >= 0; i--) {
-      const should = expected[i + shift] ?? "0";
-      if (c[i] && c[i].split("/").at(-1) != should && !(i > last)) return { state: "wrong", at: { r, c: i } };
-    }
-    return { state: "sofar" };
+    want = result(a.op, a.nums);
+  if (tidy(read(c)) == want && !want.startsWith("−")) return { state: "right" };
+  // with several digits each has a row of its own first: only what stands below a second line, or is one row more, is the sum
+  if (a.op == "×") {
+    const first = a.rows.findIndex((x) => x.t == "l"),
+      own = a.nums[1].replace(".", "").length;
+    if (own > 1 && line == first && worked(a).length <= own) return { state: "sofar" };
   }
-  return { state: "sofar" };
+  // from the right, digit by digit, against what should stand there; 1.5 + 1.5 may be written as 3.0, and 2.5 × 4 as 10 too
+  const [v, p] = exact(a.op, a.nums),
+    all = String(v < 0n ? -v : v).padStart(p + 1, "0"),
+    last = c.findLastIndex((x) => x && x != "."),
+    off = [p ? `${all.slice(0, -p)}.${all.slice(-p)}` : all, ...(a.op == "×" ? [want] : [])].map((s) => {
+      const should = digits(s, c.length);
+      return c.findLastIndex((x, i) => x && i <= last && x.split("/").at(-1) != (should[i] || "0"));
+    });
+  return off.includes(-1) ? { state: "sofar" } : { state: "wrong", at: { r, c: off[0] } };
 }
+/** The rows a learner has written: below the first line, and in a division below the number. */
+const worked = (a: Ari) => a.rows.slice(a.op == "÷" ? 1 : a.rows.findIndex((x) => x.t == "l") + 1).filter((x) => x.t == "d" && read(x.c));
+/** Does the app know every row between the numbers and the result? There are more ways than one, so a row it doesn't know is not wrong, but it can't be called right either. */
+export function sure(a: Ari): boolean {
+  const rows = worked(a);
+  if (a.op == "+" || a.op == "−" || !a.op || !rows.length || (a.op == "×" && a.nums[1].length == 1)) return true;
+  const known = [a.nums, ...(a.op == "×" ? [[...a.nums].reverse()] : [])].flatMap((n) => {
+    const s = solve(a.op!, n);
+    return s ? worked(played(s, s.moves.length)).map((x) => read(x.c)) : [];
+  });
+  const plain = (s: string) => (a.op == "×" ? s.replace(/^0+|0+$/g, "") : s.replace(/^0+/, ""));
+  // one that is still being written counts: a multiplication from the right, a division from the left
+  return rows.every((x) => known.some((k) => (a.op == "×" ? plain(k).endsWith(plain(read(x.c))) : plain(k).startsWith(plain(read(x.c))))));
+}
+/** A number of a calculation, with one more sign behind it. */
+export const typed = (n: string, v: string) => (/^\d$/.test(v) ? n + v : v == "." && !n.includes(".") ? (n || "0") + v : n);
+/** What is written above a crossed out digit. A 1 there can become a ten, as when one borrows. */
+export const borrowed = (old: string, v: string) => (/\/1$/.test(old) ? old : old.split("/")[0] + "/") + v;
 function checkDivision(a: Ari): Verdict {
   const q = a.q.join("");
   if (!q || a.nums.some((s) => !isNumber(s))) return { state: "sofar" };

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { angle, dist, foot, lines, newFig, onPaper, said, same, seen, snap, straight, written, type Fig, type Item, type P } from "./geo";
+import { angle, cropped, dist, foot, lines, newFig, onPaper, said, same, seen, snap, straight, written, type Fig, type Item, type P } from "./geo";
 import {
   NONE,
   add,
@@ -65,6 +65,7 @@ import {
   type Area,
   work,
   hold,
+  inRoom,
   heldAt,
   release,
   through,
@@ -774,4 +775,38 @@ test("why something could not be done stays said until something is done", () =>
   expect(stuckNow("", "AB = 3 cm", false)).toBe("AB = 3 cm");
   expect(stuckNow("AB = 3 cm", undefined, false)).toBe("AB = 3 cm");
   expect(stuckNow("AB = 3 cm", undefined, true)).toBe("");
+});
+
+test("one can draw wherever there is paper, and the figure grows only as far as it is used", () => {
+  const f: Fig = { ...newFig(), w: 48, h: 36, u: 0.5 },
+    was = JSON.stringify(f);
+  inRoom(f, [70, 60], () => {});
+  expect(JSON.stringify(f)).toBe(was);
+  inRoom(f, [70, 60], (g) => {
+    expect([g.w, g.h]).toEqual([70, 60]);
+    add(g, "pt", [50.5, 55], [50.5, 55]);
+  });
+  expect([f.w, f.h]).toEqual([51, 55]);
+  // an instrument that lies there counts too
+  inRoom(f, [70, 60], (g) => void g.inst.push({ id: 99, k: "comp", x: 60, y: 58, r: 0 }));
+  expect([f.w, f.h]).toEqual([60, 58]);
+});
+test("a finished figure is as large as what is drawn on it, and nothing of it is cut off", () => {
+  const f: Fig = { ...newFig(), w: 48, h: 36, u: 0.5 };
+  work(f, (g) => add(g, "tri", [20, 10], [26, 16]));
+  const c = cropped(f),
+    p = c.items.flatMap((s) => s.p);
+  expect(c.w).toBeLessThan(14);
+  expect(c.h).toBeLessThan(14);
+  for (const [x, y] of p) expect(x > 0 && y > 0 && x < c.w && y < c.h).toBe(true);
+  // the squares stay where they are under the shapes
+  expect(c.items[0].p[0].map((v, k) => (f.items[0].p[0][k] - v) % 1)).toEqual([0, 0]);
+  // a long label has its room
+  const l = cropped({ ...newFig(), items: [{ id: 1, t: "lab", p: [[12, 9]], n: "A label with quite a lot of words" }] });
+  expect(l.w).toBeGreaterThan(6);
+  // with numbers at its axes, or an instrument on it, it stays whole
+  const o: Fig = { ...f, o: [2, 34] },
+    i: Fig = { ...f, inst: [{ id: 50, k: "ruler", x: 1, y: 1, r: 0 }] };
+  expect(cropped(o)).toBe(o);
+  expect(cropped(i)).toBe(i);
 });

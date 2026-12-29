@@ -520,6 +520,27 @@ export function within(f: Pick<Fig, "w" | "h">, l: Item[], by: P): P {
     return lo > hi ? d : Math.min(hi, Math.max(lo, d));
   }) as P;
 }
+/** A finished figure without the empty paper around it, cut along its squares. With numbers at its axes or an instrument on it, it stays whole. */
+export function cropped(f: Fig): Fig {
+  const items = seen(f);
+  if (f.o || f.inst.length || !items.length) return f;
+  const u = f.u ?? 1,
+    all = seen(said(f)).flatMap((s) => {
+      // words stand around their place, and take more room the longer they are
+      const half = s.t == "pt" ? 0 : (0.105 * (s.n?.length ?? 0) + (s.t == "lab" ? 0 : 0.6)) / u,
+        [x, y] = center([s]);
+      return [...extent(s), ...(s.n ? [[x - half, y] as P, [x + half, y] as P] : [])];
+    }),
+    [l, t] = [0, 1].map((k) => Math.floor(Math.min(...all.map((p) => p[k])) - 1 / u)),
+    [r, b] = [0, 1].map((k) => Math.ceil(Math.max(...all.map((p) => p[k])) + 1 / u));
+  const by: P = [-l, -t];
+  return {
+    ...f,
+    w: r - l,
+    h: b - t,
+    items: f.items.map((s) => ({ ...s, p: moved(s, by), ...(s.rim ? { rim: s.rim.map((p) => plus(p, by)) } : {}) })),
+  };
+}
 /** A figure as it lies on the paper, in centimeters: its squares can be smaller or larger than one, but letters and lines stay as they are. */
 export function onPaper(fig: Fig): Fig {
   const f = said(fig),

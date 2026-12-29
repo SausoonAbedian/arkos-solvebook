@@ -5,9 +5,9 @@ import { ahead, back, end, held, inFormula, insert, left, lineEnd, right, type C
 import type { Chart, Step, StepKind } from "../model";
 import { newId, tell } from "../store";
 import { AriView, Help, dotted } from "./AriView";
-import { Q, isNumber, newAri, played, solve, start, width, type Ari, type Op, type Spot } from "./ari";
+import { Q, borrowed, isNumber, newAri, played, solve, start, typed, width, type Ari, type Op, type Spot } from "./ari";
 import { ChartView } from "./ChartView";
-import { letters, newChart } from "./chart";
+import { letters, turned } from "./chart";
 import { Dock, type Bench } from "./Dock";
 import { GeoEditor, type GeoMenu } from "./GeoEditor";
 import { GeoPanel } from "./GeoPanel";
@@ -210,8 +210,19 @@ export function useWork({
 
   /* ----- written arithmetic ----- */
   const ari = (f: (a: Ari) => void, live?: string) => change((x) => x.k == "ari" && f(x.ari), live);
+  /** The number that is being typed: the one with the cursor, or that had it last. */
+  const number = useRef(0);
+  const numberAt = (a: Ari) => {
+    number.current = Number((document.activeElement as HTMLElement | null)?.dataset.number ?? number.current);
+    return Math.min(number.current, a.nums.length - 1);
+  };
   const digit = (v: string) => {
-    if (s?.k != "ari" || !s.ari.op || !spot) return;
+    if (s?.k != "ari") return;
+    if (!s.ari.op) {
+      const i = numberAt(s.ari);
+      return void ari((a) => (a.nums[i] = typed(a.nums[i], v)), "number" + i);
+    }
+    if (!spot) return;
     if (!/^[\d.()+−]$/.test(v)) return;
     if (spot.r == Q) {
       ari((a) => (a.q[spot.c] = v));
@@ -219,8 +230,10 @@ export function useWork({
     }
     if (v == "(" || v == ")") return;
     const line = s.ari.rows[spot.r],
-      old = line.c[spot.c];
-    ari((a) => (a.rows[spot.r].c[spot.c] = small && /\d/.test(old) ? `${old.split("/")[0]}/${v}` : v));
+      old = line.c[spot.c],
+      // only in the numbers above the line one borrows
+      ten = old.endsWith("/1") && spot.r < s.ari.rows.findIndex((x) => x.t == "l");
+    ari((a) => (a.rows[spot.r].c[spot.c] = /\d/.test(old) && /\d/.test(v) && (small || ten) ? borrowed(old, v) : v));
     setSmall(false);
     // on paper one goes from right to left in columns, and in a division from left to right
     const c = spot.c + (s.ari.op == "÷" ? 1 : -1);
@@ -232,6 +245,7 @@ export function useWork({
     all: inPlace,
     alone: !!s,
     off: all && locked,
+    asks: s?.k == "ari" && !s.ari.op,
     add,
     tool,
     on(group, id) {
@@ -257,7 +271,11 @@ export function useWork({
     move: (d) => row && place((d < 0 ? left : right)(row, cursor)),
     back() {
       if (s?.k == "ari") {
-        if (!spot || !s.ari.op) return;
+        if (!s.ari.op) {
+          const i = numberAt(s.ari);
+          return void ari((a) => (a.nums[i] = a.nums[i].slice(0, -1)), "number" + i);
+        }
+        if (!spot) return;
         if (spot.r == Q) {
           const c = s.ari.q[spot.c] ? spot.c : Math.max(0, spot.c - 1);
           ari((a) => a.q.splice(c, 1));
@@ -331,12 +349,7 @@ export function useWork({
         else if (what == "pts") {
           Object.assign(c, { t: "fx", fs: c.t == "fx" ? c.fs.filter((f) => f.length && String(f) != "x") : [] });
           c.abc = sliders(c);
-        } else
-          x.chart = {
-            ...newChart(what as Chart["t"]),
-            cells: c.cells,
-            head: c.t == "fx" || c.t == "nline" ? newChart(what as Chart["t"]).head : c.head,
-          };
+        } else x.chart = turned(c, what as Chart["t"]);
       });
     },
     aid: (k) => setAid(aid.includes(k) ? aid.filter((x) => x != k) : [...aid, k]),
@@ -595,15 +608,17 @@ export function useWork({
                         <Icon k={i} />
                       </button>
                     ))}
-                    <button
-                      className="backb"
-                      title="Go back to this step"
-                      aria-label={`Go back to step ${n + 1}`}
-                      onPointerDown={(e) => e.stopPropagation()}
-                      onClick={() => (setActive(null), setAt({ id: x.id, mid: false }))}
-                    >
-                      <Icon k="history" />
-                    </button>
+                    {n < steps.length - 1 && (
+                      <button
+                        className="backb"
+                        title="Go back to this step"
+                        aria-label={`Go back to step ${n + 1}`}
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onClick={() => (setActive(null), setAt({ id: x.id, mid: false }))}
+                      >
+                        <Icon k="history" />
+                      </button>
+                    )}
                   </>
                 )
               }
@@ -690,6 +705,7 @@ function AriEditor({
                 inputMode="decimal"
                 autoFocus={!i}
                 aria-label={`Number ${i + 1}`}
+                data-number={i}
                 value={n}
                 onChange={(e) => edit((x) => (x.nums[i] = e.target.value.replace(",", ".").trim()), "number" + i)}
               />
@@ -889,7 +905,7 @@ function ChartEditor({
             </Btn>
           )}
           <div className="sliders">
-            {Object.entries(c.abc).map(([k, v]) => (
+            {(c.t == "fx" ? Object.entries(c.abc) : []).map(([k, v]) => (
               <label key={k}>
                 <span className="m">
                   {k} = {String(v).replace("-", "−")}

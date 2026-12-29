@@ -11,6 +11,11 @@ export const newChart = (t: ChartKind): Chart => ({
   head: t == "fx" || t == "nline" ? ["x", "y"] : t == "line" || t == "scat" ? ["x", "y"] : ["", ""],
   cells: Array.from({ length: 5 }, () => ["", ""]),
 });
+/** The same chart as another kind: its table and its equations stay, for the way back. */
+export const turned = (c: Chart, t: ChartKind): Chart => {
+  const n = newChart(t);
+  return { ...n, cells: c.cells, head: c.t == "fx" || c.t == "nline" ? n.head : c.head, ...(c.fs.length && { fs: c.fs, abc: c.abc }) };
+};
 export const value = (f: Row, x: number, abc: Record<string, number>) => evaluate(f[0] == "y" && f[1] == "=" ? f.slice(2) : f, { ...abc, x });
 /** Letters in a function that are not x stand for sliders. */
 export const letters = (fs: Row[]): string[] => {

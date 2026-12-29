@@ -536,6 +536,16 @@ export function fit(f: Fig) {
   f.w = Math.max(f.w, Math.ceil(r + by[0] - 1e-6));
   f.h = Math.max(f.h, Math.ceil(b + by[1] - 1e-6) + (f.o ? edge(f) : 0));
 }
+/** Changes a figure on all the paper that is seen. It gets larger only as far as that room is used. */
+export function inRoom(f: Fig, [w, h]: P, change: (f: Fig) => void) {
+  const own = { w: f.w, h: f.h };
+  Object.assign(f, { w, h });
+  change(f);
+  Object.assign(f, own);
+  // only to the right and down, so that nothing moves away under the pointer
+  for (const [x, y] of [...f.items.flatMap(extent), ...f.inst.map((i): P => [i.x, i.y])])
+    ((f.w = Math.max(f.w, Math.min(w, Math.ceil(x - 1e-6)))), (f.h = Math.max(f.h, Math.min(h, Math.ceil(y - 1e-6)))));
+}
 function shift(f: Fig, by: P) {
   for (const s of f.items) s.p = moved(s, by);
   for (const i of f.inst) ((i.x += by[0]), (i.y += by[1]));

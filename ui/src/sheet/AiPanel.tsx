@@ -11,9 +11,10 @@ import { canCheckHere, checkHere, type Verdict } from "./check";
 import { StepBox } from "./Steps";
 
 type Mode =
-  | { m: "before" | "sofar" | "where" | "hint" | "shown" | "me" | "meno" }
+  | { m: "before" | "where" | "hint" | "shown" | "me" | "meno" }
   | { m: "busy"; t: string; s: string }
   | { m: "wrong"; at: number }
+  | { m: "sofar"; say: string }
   | { m: "right"; say: string; shorter: string; open?: boolean }
   | { m: "off"; say: string; again: () => void }
   | { m: "full"; steps: { s: Step; why: string }[]; n: number; run: boolean };
@@ -54,14 +55,21 @@ export function useAi({ e, set, next, similar }: { e: Entry; set: (f: (e: Entry)
       else setMode({ m: "off", say: (x as Error).message, again: () => void run(t, s, task, more, then) });
     }
   }
-  const judged = (v: Verdict) => {
+  /** own: the app itself has judged. What an AI says to unfinished work is not shown, because it could give something away. */
+  const judged = (v: Verdict, own = false) => {
     const bad = v.state == "wrong" ? Math.min(Math.max(1, v.wrong_step), e.steps.length) - 1 : -1;
-    set((x) => x.steps.forEach((s) => (s.mark = v.state == "wrong" ? undefined : "ok")));
-    setMode(v.state == "wrong" ? { m: "wrong", at: bad } : v.state == "unfinished" ? { m: "sofar" } : { m: "right", say: v.say, shorter: v.shorter });
+    set((x) => x.steps.forEach((s) => (s.mark = v.state == "wrong" || (own && v.say) ? undefined : "ok")));
+    setMode(
+      v.state == "wrong"
+        ? { m: "wrong", at: bad }
+        : v.state == "unfinished"
+          ? { m: "sofar", say: own ? v.say : "" }
+          : { m: "right", say: v.say, shorter: v.shorter },
+    );
   };
   const checkIt = () => {
     const v = checkHere(e);
-    if (v) return judged(v);
+    if (v) return judged(v, true);
     void run<Verdict>(
       "Checking…",
       `${answering()?.name} reads your ${e.steps.length == 1 ? "step" : `${e.steps.length} steps`}.`,
@@ -265,8 +273,8 @@ export function useAi({ e, set, next, similar }: { e: Entry; set: (f: (e: Entry)
   else if (mode.m == "sofar")
     h = (
       <>
-        <Stat c="on" t="Right so far">
-          Everything you wrote is right. It is not finished yet.
+        <Stat c={mode.say ? "" : "on"} t={mode.say ? "Not finished yet" : "Right so far"}>
+          {mode.say || "Everything you wrote is right. It is not finished yet."}
         </Stat>
         {checkBtn()}
         <div className="list">

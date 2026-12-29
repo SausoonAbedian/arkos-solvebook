@@ -15,6 +15,8 @@ export type Bench = {
   alone?: boolean;
   /** There is nothing to work on yet: the tools are seen, but none can be used. */
   off?: boolean;
+  /** A calculation still needs its numbers: only the digits are of use. */
+  asks?: boolean;
   add: (k: StepKind) => void;
   tool: string;
   setTool: (t: string) => void;
@@ -405,33 +407,34 @@ export function Dock({
                 </div>,
               )}
             </div>
-            {group("Signs", <div className="g3">{["+", "−", "(", ")"].map(key)}</div>)}
-            {group(
-              "Write",
-              <>
-                {(
-                  [
-                    ["row", <Icon k="plus" />, "Add a row"],
-                    ["line", <Icon k="minus" />, "Draw a line"],
+            {!b.asks && group("Signs", <div className="g3">{["+", "−", "(", ")"].map(key)}</div>)}
+            {!b.asks &&
+              group(
+                "Write",
+                <>
+                  {(
                     [
-                      "small",
-                      <span className="m" style={{ fontSize: 11 }}>
-                        1
-                      </span>,
-                      "Small digit",
-                    ],
-                    ["cross", <span className="m crossd">5</span>, "Cross out"],
-                  ] as const
-                ).map(([k, i, n]) =>
-                  // prettier-ignore
-                  <button key={k} className="grow" onClick={() => b.ari(k)}>
+                      ["row", <Icon k="plus" />, "Add a row"],
+                      ["line", <Icon k="minus" />, "Draw a line"],
+                      [
+                        "small",
+                        <span className="m" style={{ fontSize: 11 }}>
+                          1
+                        </span>,
+                        "Small digit",
+                      ],
+                      ["cross", <span className="m crossd">5</span>, "Cross out"],
+                    ] as const
+                  ).map(([k, i, n]) =>
+                    // prettier-ignore
+                    <button key={k} className="grow" onClick={() => b.ari(k)}>
                   {i}
                   <span className="lb">{n}</span>
                 </button>,
-                )}
-                {pictures}
-              </>,
-            )}
+                  )}
+                  {pictures}
+                </>,
+              )}
           </>
         )}
         {box("chart", "Charts", <div className="gtiles">{groups("chart")}</div>)}

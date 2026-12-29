@@ -4,7 +4,7 @@ import { door, type Picture } from "../door";
 import { Btn, Icon, Sign, Stat, useGo } from "../look/ui";
 import { put } from "../model";
 import { StepBox } from "../sheet/Steps";
-import { answering, change, db, newProblem, useDb } from "../store";
+import { answering, change, db, newProblem, tell, useDb } from "../store";
 import { card, endOf, type Card, type Found } from "../words";
 import { Back, Framed, Side } from "./Bank";
 import { Places } from "./Places";
@@ -153,11 +153,15 @@ async function drawPage(p: Pdf, n: number, wide: number): Promise<string> {
   await page.render({ canvas: c, canvasContext: c.getContext("2d"), viewport: v }).promise;
   return c.toDataURL("image/jpeg", 0.88);
 }
+/** The most letters of a text in one question. */
+const LONGEST = 120_000;
 /** The most pictures of one question. */
 export const MOST = 10;
 
 export function FromFile() {
   const file = useRef<HTMLInputElement>(null),
+    // the PDF whose pages are drawn now: one that was left stops
+    now = useRef<Pdf | null>(null),
     [name, setName] = useState(""),
     [pdf, setPdf] = useState<Pdf | null>(null),
     [leaves, setLeaves] = useState<Leaf[]>([]),
@@ -188,12 +192,14 @@ export function FromFile() {
         const p = await openPdf(await f.arrayBuffer()).catch(() => {
           throw new Error("This PDF can't be opened. Is it protected with a password?");
         });
+        now.current = p;
         setPdf(p);
         setOn(p.numPages == 1 ? [1] : []);
         setLeaves([]);
         // shortcut: at most 200 pages are shown; for whole books the pages should be drawn while one scrolls
         for (let n = 1; n <= Math.min(200, p.numPages); n++) {
           const url = await drawPage(p, n, 320);
+          if (now.current != p) return;
           setLeaves((l) => [...l, { url, n }]);
           setBusy("");
         }
@@ -202,7 +208,8 @@ export function FromFile() {
       else if (["docx", "txt", "md", "tex"].includes(kind)) {
         const text = kind == "docx" ? await door.wordText({ data: base64(await f.arrayBuffer()) }) : await f.text();
         if (!text.trim()) throw new Error("There is no text in this file.");
-        await read(`Take over the problems in this text:\n\n${text.slice(0, 120_000)}`, []);
+        await read(`Take over the problems in this text:\n\n${text.slice(0, LONGEST)}`, []);
+        if (text.length > LONGEST) tell(`This file is very long. Only its first ${Math.floor((LONGEST / text.length) * 100)}% were read.`);
       } else throw new Error("This kind of file can't be read. Pictures, PDF, Word, LaTeX, MD and TXT can.");
     });
   const send = () =>
@@ -220,7 +227,7 @@ export function FromFile() {
       top={
         <>
           {pdf ? (
-            <Btn c="quiet bk" i="chevron-left" onClick={() => (setPdf(null), setLeaves([]), setBad(""))}>
+            <Btn c="quiet bk" i="chevron-left" onClick={() => ((now.current = null), setPdf(null), setLeaves([]), setBad(""))}>
               From a file
             </Btn>
           ) : (

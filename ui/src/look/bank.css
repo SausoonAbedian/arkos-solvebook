@@ -953,6 +953,14 @@ button.tk {
 .pft .link {
   margin-left: auto;
 }
+.pft > * {
+  flex: none;
+}
+/* a long name of a group ends in dots */
+.pft > .btn {
+  flex: 0 1 auto;
+  min-width: 0;
+}
 .who {
   width: 102px;
   height: 102px;

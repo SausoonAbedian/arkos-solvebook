@@ -11,6 +11,7 @@ import {
   marksOn,
   middle,
   nameAt,
+  cropped,
   onPaper,
   seen,
   smooth,
@@ -212,10 +213,10 @@ export const gridAt = (o: P | undefined, x: number, y: number, h: number): Recor
   o
     ? { "--x": "0px", "--y": "100%", "--gl": `${n3((o[0] - x) * K)}px`, "--gb": `${n3((y + h - o[1]) * K)}px` }
     : { "--x": `${n3(-x * K)}px`, "--y": `${n3(-y * K)}px` };
-/** A figure as it lies on its paper: all of its squares, the same as in the designer. Nothing of it is cut off, however little is drawn on it. */
-export function Figure({ fig, children }: { fig: Fig; children?: ReactNode }) {
+/** A finished figure, as large as what is drawn on it. whole: with all of its paper, because its squares are seen. */
+export function Figure({ fig, whole, children }: { fig: Fig; whole?: boolean; children?: ReactNode }) {
   const u = fig.u ?? 1,
-    f = onPaper(fig),
+    f = onPaper(whole ? fig : cropped(fig)),
     items = seen(f),
     { w, h, o } = f;
   if (!items.length && !f.inst.length && !o) return <p className="dim">An empty figure</p>;
