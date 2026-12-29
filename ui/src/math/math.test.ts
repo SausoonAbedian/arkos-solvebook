@@ -129,3 +129,26 @@ test("in a text one can go to the ends of a line and delete ahead", () => {
   expect(ahead(f, { path: [], at: 0 })).toEqual([f, { path: [0, "a"], at: 0 }]);
   expect(ahead([{ k: "sup", a: [] }], { path: [], at: 0 })).toEqual([[], { path: [], at: 0 }]);
 });
+test("a decimal may only be rounded where it has to be", () => {
+  const is = (t: string) => plainlyTrue(fromTex(t));
+  // what comes out even has to be written exactly
+  for (const t of ["1.2+1.24=2.4", "0.5+0.04=0.5", "3.04=3.0", "1.5\\times 1.5=2.3", "2.4=2.36", "10-0.04=10.0", "7=7.4"])
+    expect([t, is(t)]).toEqual([t, false]);
+  for (const t of ["1.2+1.24=2.44", "1.5\\times 1.5=2.25", "2.50=2.5", "\\frac{1}{2}=0.5", "0.5=\\frac{1}{2}", "0.1+0.2=0.3", "50\\%=0.5"])
+    expect([t, is(t)]).toEqual([t, true]);
+  // a division, a root or pi may be rounded
+  for (const t of ["10\\div 3=3.33", "\\frac{2}{3}=0.67", "\\sqrt{2}=1.41", "\\pi=3.14", "7\\div 8=0.88", "3\\times\\frac{1}{3}=1.0"])
+    expect([t, is(t)]).toEqual([t, true]);
+  for (const t of ["10\\div 3=3.34", "\\sqrt{2}=1.42", "\\frac{1}{2}=0.6"]) expect([t, is(t)]).toEqual([t, false]);
+});
+test("plain calculations are compared exactly, however large, and a number before a fraction is a mixed number", () => {
+  const is = (t: string) => plainlyTrue(fromTex(t));
+  const wrong = ["88291^{2}=7795300682", "123456789\\times 10=1234567891", "1000000000=1000000001", "10\\div 4=2.5=2.46", "1\\div 2=0.5=0.54", "6\\div 2=3.0=2.96", "2\\frac{1}{2}=1", "\\frac{3}{10}=0.5^{2}", "3!+0.04=6.0", "\\frac{1}{3}=34\\%"]; // prettier-ignore
+  const right = ["88291^{2}=7795300681", "123456789\\times 10=1234567890", "100000000.1-100000000=0.1", "0.1+0.7=0.8", "2\\frac{1}{2}=2.5", "2\\frac{1}{2}=\\frac{5}{2}", "1\\frac{1}{2}+2\\frac{1}{3}=3\\frac{5}{6}", "10\\div 4=2.5=5\\div 2", "\\frac{1}{3}=0.33=0.3333", "0.67=\\frac{2}{3}", "\\frac{1}{3}=33.3\\%", "2^{10}=1024", "2^{-1}=0.5", "3!=6", "(2+3)\\times 4=20", "2(3+4)=14", "-3+5=2", "\\sqrt{16}=4", "\\frac{\\frac{1}{2}}{3}=\\frac{1}{6}"]; // prettier-ignore
+  expect(wrong.filter((t) => is(t) !== false)).toEqual([]);
+  expect(right.filter((t) => is(t) !== true)).toEqual([]);
+  expect(evaluate(fromTex("2\\frac{1}{2}"))).toBe(2.5);
+  // with a letter it stays a product
+  expect(evaluate(fromTex("2\\frac{x}{2}"), { x: 3 })).toBe(3);
+  expect(is("1\\div 0=1")).toBeNull();
+});

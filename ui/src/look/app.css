@@ -132,6 +132,8 @@
   body {
     overflow: visible !important;
     zoom: 1 !important;
+    /* otherwise the page is as wide as the window, and everything on it gets smaller to fit onto the paper */
+    min-width: 0 !important;
     background: #fff !important;
   }
   #app > *:not(#print),

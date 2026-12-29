@@ -31,40 +31,59 @@ export const letters = (fs: Row[]): string[] => {
 /** Where a curve changes its sign: its roots, or with g the crossings of two curves. */
 export function zeros(f: (x: number) => number | null, x0: number, x1: number): number[] {
   const out: number[] = [],
-    n = 600;
-  let was = f(x0),
-    before: number | null = null;
-  if (was == 0) out.push(x0);
-  for (let i = 1; i <= n; i++) {
-    let a = x0 + ((x1 - x0) * (i - 1)) / n,
-      b = x0 + ((x1 - x0) * i) / n;
-    const v = f(b);
-    if (v == 0) out.push(b);
-    else if (v != null && was != null && was != 0 && v * was < 0) {
-      for (let k = 0; k < 50; k++) {
-        const m = (a + b) / 2,
-          y = f(m);
-        if (y == null) break;
-        if (y * was > 0) a = m;
-        else b = m;
-      }
-      // a jump, as of tan x, is no root
-      if (Math.abs(f(b) ?? 1) < 1e-3 * Math.max(1, Math.abs(v), Math.abs(was))) out.push((a + b) / 2);
+    n = 600,
+    // a little beyond the view, so that nothing at its edges is missed
+    at = Array.from({ length: n + 5 }, (_, i) => x0 + ((x1 - x0) * (i - 2)) / n),
+    y = at.map(f);
+  // a curve that lies on the axis has no single roots
+  if (y.filter((v) => v == 0).length > n / 2) return [];
+  /** Between a and b the sign changes. */
+  const cross = (a: number, b: number) => {
+    const [l, r] = [f(a)!, f(b)!];
+    for (let k = 0; k < 60; k++) {
+      const m = (a + b) / 2,
+        v = f(m);
+      if (v == null) return;
+      if (v * l > 0) a = m;
+      else b = m;
     }
-    // where it comes near zero and turns back, it may touch it without a change of sign
-    else if (v && was && before && Math.abs(was) <= Math.abs(before) && Math.abs(was) <= Math.abs(v) && v * before > 0) {
-      let l = x0 + ((x1 - x0) * (i - 2)) / n,
-        r = b;
-      for (let k = 0; k < 80; k++) {
+    // a jump, as of tan x, is no root
+    if (Math.abs(f(b) ?? 1) < 1e-3 * Math.max(Math.min(1, Math.abs(l) + Math.abs(r)), Math.abs(l), Math.abs(r))) out.push((a + b) / 2);
+  };
+  for (let i = 1; i < at.length; i++) {
+    const [was, v] = [y[i - 1], y[i]];
+    if (v == 0) out.push(at[i]);
+    if ((v == null) != (was == null)) {
+      // the curve begins or ends here, as a root does: is it zero there?
+      let [there, gone] = v == null ? [at[i - 1], at[i]] : [at[i], at[i - 1]];
+      for (let k = 0; k < 60; k++) {
+        const m = (there + gone) / 2;
+        if (f(m) == null) gone = m;
+        else there = m;
+      }
+      if (f(there) != 0 || !out.includes(there)) if (Math.abs(f(there)!) < 1e-6) out.push(there);
+    } else if (v && was && v * was < 0) cross(at[i - 1], at[i]);
+    else if (i > 1 && v && was && y[i - 2]! * v > 0 && Math.abs(was) <= Math.abs(y[i - 2]!) && Math.abs(was) <= Math.abs(v)) {
+      // where it comes near zero and turns back, it may touch it, or go through it twice
+      let [l, r] = [at[i - 2], at[i]];
+      const s = Math.sign(v);
+      for (let k = 0; k < 90; k++) {
         const [p, q] = [l + (r - l) / 3, r - (r - l) / 3];
-        if (Math.abs(f(p) ?? Infinity) < Math.abs(f(q) ?? Infinity)) r = q;
+        if (s * (f(p) ?? Infinity) < s * (f(q) ?? Infinity)) r = q;
         else l = p;
       }
-      if (Math.abs(f((l + r) / 2) ?? 1) < 1e-9 * Math.max(1, Math.abs(before), Math.abs(v))) out.push((l + r) / 2);
+      const low = f((l + r) / 2);
+      if (low == null) continue;
+      if (Math.abs(low) < 1e-9 * Math.max(Math.abs(y[i - 2]!), Math.abs(v))) out.push((l + r) / 2);
+      else if (low * v < 0) (cross(at[i - 2], (l + r) / 2), cross((l + r) / 2, at[i]));
     }
-    [before, was] = [was, v];
   }
-  return out.map((x) => Math.round(x * 1e6) / 1e6 || 0).filter((x, i, l) => !i || x - l[i - 1] > 1e-6);
+  const eps = (x1 - x0) * 1e-9;
+  return out
+    .map((x) => Math.round(x * 1e6) / 1e6 || 0)
+    .filter((x) => x >= x0 - eps && x <= x1 + eps)
+    .sort((a, b) => a - b)
+    .filter((x, i, l) => !i || x - l[i - 1] > 1.5e-6);
 }
 export const numbers = (c: Chart, k: 0 | 1) => c.cells.map((r) => r[k].trim().replace(",", ".").replace("−", "-")).filter(Boolean).map(Number).filter(Number.isFinite); // prettier-ignore
 /** Pairs of numbers from the table, in the order of x. */

@@ -75,7 +75,8 @@ Read each line. If it is not what you want, say so: your correction decides what
 | A right result that can be written in a simpler way counts as right, and the app says so | Tested |
 | The full solution of a calculation with fractions is right after every part | Tested |
 | You can go back to a step, go on from there or add one in between | Checked in the running app |
-| 0.5 is accepted where the answer is 1/2 | **I found no test for this** |
+| 0.5 is the same as 1/2, and 2½ the same as 2.5 | Tested |
+| Plain calculations are compared exactly, however large. Only what need not come out even may be rounded: 1.2 + 1.24 is not 2.4 | Tested |
 
 ## Geometry and charts
 
@@ -88,7 +89,9 @@ Read each line. If it is not what you want, say so: your correction decides what
 | Crossing shapes make areas you can choose and shade | Tested |
 | Angles, marks, letters and measures stay true when things move | Tested |
 | Charts accept a comma or a minus sign as written, and skip what is no number | Tested |
-| Roots of a curve are found, and jumps are not counted as roots | Tested |
+| Roots of a curve are found, also where it only touches the axis, and jumps are not counted as roots | Tested |
+| The labels of roots and crossings can all be read | Tested, and looked at |
+| The buttons of an instrument never lie on it, however it is turned | Tested |
 | Each chart type looks right on screen | Looked at once, all nine |
 | Trying another kind of chart keeps the equation and the table | Tested |
 
@@ -114,7 +117,9 @@ The tests use a pretend AI, not a real one. A real one was tried once, on 2026-1
 | Text of a Word file is read; a broken one is refused | Tested |
 | A saved LaTeX sheet keeps figures, letters and marks | Tested |
 | That LaTeX file compiles | **Not tested** |
-| Printing and saving as other formats work | **Not tested** |
+| A PDF fills its page, and a centimeter in a figure is a centimeter | Looked at in a real PDF, from a browser of the same kind as the one inside the app |
+| A saved picture keeps its shape: a circle stays round | Measured in a saved picture |
+| Choosing where to save, in the window of Windows | **Not tested** |
 
 ## Screens
 

@@ -71,3 +71,15 @@ test("whole numbers have whole marks at the axis", () => {
   expect(ticks(0, 3, 6, true)).toEqual([0, 1, 2, 3]);
   expect(ticks(0, 0.5, 5)).toEqual([0, 0.1, 0.2, 0.3, 0.4, 0.5]);
 });
+test("roots close together, at the edges and at the end of a curve are found, and none is invented", () => {
+  const z = (t: string, a = -3, b = 6) => zeros((x) => value(fromTex(t), x, {}), a, b).map((x) => +x.toFixed(3));
+  expect(z("(x-1.001)(x-1.004)")).toEqual([1.001, 1.004]);
+  expect(z("(x+2.995)^2")).toEqual([-2.995]);
+  expect(z("(x-5.995)^2")).toEqual([5.995]);
+  expect(z("\\sqrt{x-1.234}")).toEqual([1.234]);
+  expect(z("\\sqrt{4-x^2}", -3.1, 6)).toEqual([-2, 2]);
+  expect(z("x^2+0.0000000001")).toEqual([]);
+  expect(z("0.0000000001x^2+0.0000000001")).toEqual([]);
+  expect(z("x-x")).toEqual([]);
+  expect([z("\\ln x"), z("\\tan x", -2, 2), z("\\frac{1}{x}"), z("x^2-4")]).toEqual([[1], [0], [], [-2, 2]]);
+});
