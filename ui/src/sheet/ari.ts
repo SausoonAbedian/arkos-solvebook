@@ -58,52 +58,111 @@ const tidy = (s: string) => {
 };
 
 export type Verdict = { state: "right" | "sofar" } | { state: "wrong"; at: Spot | null };
+/** What is written in a row, without the empty boxes. A plus in front only says that the row is added. */
+const text = (c: string[]) =>
+  c
+    .map((x) => x.split("/").at(-1)!)
+    .join("")
+    .replace(/^\+/, "");
+/** Where lines are drawn. */
+const linesOf = (a: Ari) => a.rows.flatMap((x, i) => (x.t == "l" ? [i] : []));
+/** The rows a learner has written: below the first line, and in a division below the number. */
+const worked = (a: Ari) => a.rows.slice(a.op == "÷" ? 1 : linesOf(a)[0] + 1).filter((x) => x.t == "d" && text(x.c));
+
 /** The app checks written arithmetic itself, without an AI. */
 export function check(a: Ari): Verdict {
   if (!a.op) return { state: "sofar" };
   if (a.op == "÷") return checkDivision(a);
-  const line = a.rows.findLastIndex((r) => r.t == "l"),
-    r = a.rows.findLastIndex((x, i) => i > line && x.t == "d");
-  if (r < 0 || !read(a.rows[r].c)) return { state: "sofar" };
-  const c = a.rows[r].c,
-    want = result(a.op, a.nums);
-  if (tidy(read(c)) == want && !want.startsWith("−")) return { state: "right" };
-  // with several digits each has a row of its own first: only what stands below a second line, or is one row more, is the sum
-  if (a.op == "×") {
-    const first = a.rows.findIndex((x) => x.t == "l"),
-      own = a.nums[1].replace(".", "").length;
-    if (own > 1 && line == first && worked(a).length <= own) return { state: "sofar" };
-  }
-  // from the right, digit by digit, against what should stand there; 1.5 + 1.5 may be written as 3.0, and 2.5 × 4 as 10 too
+  const all = worked(a),
+    row = all.at(-1);
+  if (!row) return { state: "sofar" };
+  const want = result(a.op, a.nums),
+    below = want.startsWith("−"),
+    plain = want.replace("−", ""),
+    said = text(row.c);
+  if (/^−?\d+\.?\d*$/.test(said) && said.startsWith("−") == below && tidy(said.replace("−", "")) == plain) return { state: "right" };
+  const lines = linesOf(a),
+    r = a.rows.indexOf(row);
+  // rows that are only added later are no result yet: with a second line it stands below that one
+  if (lines.length > 1 ? r < lines.at(-1)! : all.length > 1 || (a.op == "×" && a.nums[1].replace(".", "").length > 1)) return { state: "sofar" };
+  // from the right, digit by digit, against what should stand there; 1.5 + 1.5 may be written as 3.0
   const [v, p] = exact(a.op, a.nums),
-    all = String(v < 0n ? -v : v).padStart(p + 1, "0"),
-    last = c.findLastIndex((x) => x && x != "."),
-    off = [p ? `${all.slice(0, -p)}.${all.slice(-p)}` : all, ...(a.op == "×" ? [want] : [])].map((s) => {
-      const should = digits(s, c.length);
-      return c.findLastIndex((x, i) => x && i <= last && x.split("/").at(-1) != (should[i] || "0"));
+    raw = String(v < 0n ? -v : v).padStart(p + 1, "0"),
+    full = p ? `${raw.slice(0, -p)}.${raw.slice(-p)}` : raw,
+    // in a multiplication the end can stand anywhere: 25.00, 25.0 or 25, and the point may come last of all
+    ways = a.op == "×" && p ? [full, ...Array.from({ length: full.length - plain.length }, (_, i) => full.slice(0, -i - 1)), raw] : [full],
+    first = row.c.findIndex(Boolean),
+    last = row.c.findLastIndex((x) => x && x != "."),
+    off = ways.map((s) => {
+      const should = digits(s, row.c.length);
+      return row.c.findLastIndex((x, i) => {
+        const now = x.split("/").at(-1)!;
+        return now && i <= last && !(i == first && (now == "+" || (now == "−" && below))) && now != (should[i] || "0");
+      });
     });
-  return off.includes(-1) ? { state: "sofar" } : { state: "wrong", at: { r, c: off[0] } };
+  return off.includes(-1) && said.split(".").length < 3 ? { state: "sofar" } : { state: "wrong", at: { r, c: off[0] < 0 ? last : off[0] } };
 }
-/** The rows a learner has written: below the first line, and in a division below the number. */
-const worked = (a: Ari) => a.rows.slice(a.op == "÷" ? 1 : a.rows.findIndex((x) => x.t == "l") + 1).filter((x) => x.t == "d" && read(x.c));
 /** Does the app know every row between the numbers and the result? There are more ways than one, so a row it doesn't know is not wrong, but it can't be called right either. */
 export function sure(a: Ari): boolean {
   const rows = worked(a);
-  if (a.op == "+" || a.op == "−" || !a.op || !rows.length || (a.op == "×" && a.nums[1].length == 1)) return true;
-  const known = [a.nums, ...(a.op == "×" ? [[...a.nums].reverse()] : [])].flatMap((n) => {
-    const s = solve(a.op!, n);
-    return s ? worked(played(s, s.moves.length)).map((x) => read(x.c)) : [];
+  if (!a.op || !rows.length) return true;
+  if (a.op == "÷") return known(a.nums).some((l) => rows.every((x, i) => (i < rows.length - 1 ? l[i] == rest(x.c) : l[i]?.startsWith(rest(x.c)))));
+  const [n, m] = a.nums.map((x) => x.replace(".", "")),
+    several = a.op == "×" && m.length > 1;
+  // one row is the result, which check judges
+  if (rows.length == 1 && (!several || check(a).state == "right")) return true;
+  if (!several) return false;
+  const lines = linesOf(a),
+    summed = lines.length > 1,
+    // what stands below a second line is the sum
+    parts = summed ? rows.filter((x) => a.rows.indexOf(x) < lines.at(-1)!) : rows;
+  // each digit has a row of its own, further left each time; the numbers can change places
+  return [
+    [n, m],
+    [m, n],
+  ].some(([x, by]) => {
+    const left = [...by].reverse().map((d, i) => ({ d, s: String(BigInt(x) * BigInt(d)) + "0".repeat(i) }));
+    const fits = parts.every((row, k) => {
+      const c = row.c.map((y) => y.split("/").at(-1)!),
+        sign = c.findIndex(Boolean);
+      if (c[sign] == "+") c[sign] = "";
+      const from = c.findIndex(Boolean),
+        to = c.findLastIndex(Boolean),
+        // only the last one can still be half written
+        half = !summed && k == parts.length - 1,
+        i = left.findIndex(({ s }) =>
+          digits(s, c.length).every((y, j) => (c[j] ? c[j] == (y || "0") : j < from ? half || !y || !+s : j > to && (!y || y == "0"))),
+        );
+      return i >= 0 && left.splice(i, 1).length;
+    });
+    return fits && (!summed || left.every((y) => y.d == "0"));
   });
-  const plain = (s: string) => (a.op == "×" ? s.replace(/^0+|0+$/g, "") : s.replace(/^0+/, ""));
-  // one that is still being written counts: a multiplication from the right, a division from the left
-  return rows.every((x) => known.some((k) => (a.op == "×" ? plain(k).endsWith(plain(read(x.c))) : plain(k).startsWith(plain(read(x.c))))));
+}
+/** A row of a division without the zeros in front. */
+const rest = (c: string[]) => read(c).replace(/^0+(?=\d)/, "");
+/** The rows of a division, as one writes them: with those of a zero in the result, and without. */
+function known(nums: string[]): string[][] {
+  const s = solve("÷", nums);
+  if (!s) return [];
+  const done = played(s, s.moves.length),
+    all = worked(done).map((x) => rest(x.c)),
+    short: string[] = [];
+  done.q.forEach((d, i) => {
+    // without them the next digit is brought down into the row before
+    if (d == "0" && i) short[short.length - 1] = all[2 * i + 1];
+    else short.push(all[2 * i], all[2 * i + 1]);
+  });
+  return [all, short];
 }
 /** A number of a calculation, with one more sign behind it. */
 export const typed = (n: string, v: string) => (/^\d$/.test(v) ? n + v : v == "." && !n.includes(".") ? (n || "0") + v : n);
 /** What is written above a crossed out digit. A 1 there can become a ten, as when one borrows. */
 export const borrowed = (old: string, v: string) => (/\/1$/.test(old) ? old : old.split("/")[0] + "/") + v;
 function checkDivision(a: Ari): Verdict {
-  const q = a.q.join("");
+  // a bracket that is still open: its digits count like any others, but it is not finished
+  const all = a.q.join(""),
+    open = all.includes("(") && !all.includes(")"),
+    q = open ? all.replace("(", "") : all;
   if (!q || a.nums.some((s) => !isNumber(s))) return { state: "sofar" };
   const [x, p] = big(a.nums[0]),
     [y, r] = big(a.nums[1]);
@@ -120,7 +179,7 @@ function checkDivision(a: Ari): Verdict {
     return num * low == top * den * nines ? { state: "right" } : { state: "wrong", at: { r: Q, c: q.length - 2 } };
   }
   const v = BigInt(i + f);
-  if (v * low == top * den) return { state: "right" };
+  if (v * low == top * den) return { state: open ? "sofar" : "right" };
   // so far right if these are the first digits of the true result
   const full = (top * den) / low;
   if (v == full) {
@@ -135,8 +194,10 @@ function checkDivision(a: Ari): Verdict {
       ? { state: "right" }
       : { state: "sofar" };
   }
-  const whole = String(top / low);
-  for (let k = 0; k < i.length; k++) if (whole[k] != i[k]) return { state: "wrong", at: { r: Q, c: k } };
+  const whole = String(top / low),
+    // some write a zero as long as the number doesn't fit yet
+    zeros = q.includes(".") ? 0 : i.match(/^0*/)![0].length;
+  for (let k = zeros; k < i.length; k++) if (whole[k - zeros] != i[k]) return { state: "wrong", at: { r: Q, c: k } };
   return f || q.includes(".") ? { state: "wrong", at: { r: Q, c: q.length - 1 } } : { state: "sofar" };
 }
 
