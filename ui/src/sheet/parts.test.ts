@@ -852,3 +852,12 @@ test("the buttons of an instrument never lie on it, however it is turned", () =>
         expect([k, r, y, at >= Math.max(...l) - 1e-9 || at + 2.4 <= Math.min(...l) + 1e-9, at >= 0 && at + 2.4 <= 36]).toEqual([k, r, y, true, true]);
       }
 });
+test("what goes beyond the paper that is seen makes the figure larger, so that nothing disappears", () => {
+  const f: Fig = { ...newFig(), w: 48, h: 36, u: 0.5 };
+  inRoom(f, [60, 40], (g) => void work(g, (x) => add(x, "tri", [30, 10], [44, 20])));
+  // mirrored in an upright line at 45: it reaches to 60, and further
+  inRoom(f, [60, 40], (g) => place(g, g.items.filter((s) => s.t == "poly").map((s) => s.id), (p) => [2 * 50 - p[0], p[1]])); // prettier-ignore
+  const x = Math.max(...f.items.flatMap((s) => s.p.map((p) => p[0])));
+  expect(x).toBeGreaterThan(60);
+  expect(f.w).toBeGreaterThanOrEqual(x);
+});

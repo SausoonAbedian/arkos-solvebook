@@ -544,7 +544,7 @@ export function inRoom(f: Fig, [w, h]: P, change: (f: Fig) => void) {
   Object.assign(f, own);
   // only to the right and down, so that nothing moves away under the pointer
   for (const [x, y] of [...f.items.flatMap(extent), ...f.inst.map((i): P => [i.x, i.y])])
-    ((f.w = Math.max(f.w, Math.min(w, Math.ceil(x - 1e-6)))), (f.h = Math.max(f.h, Math.min(h, Math.ceil(y - 1e-6)))));
+    ((f.w = Math.max(f.w, Math.ceil(x - 1e-6))), (f.h = Math.max(f.h, Math.ceil(y - 1e-6))));
 }
 function shift(f: Fig, by: P) {
   for (const s of f.items) s.p = moved(s, by);

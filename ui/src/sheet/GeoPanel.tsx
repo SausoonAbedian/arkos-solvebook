@@ -173,7 +173,16 @@ function HowFar({ t, go }: { t: How; go: (a: number, b: number) => void }) {
     n = v.map((x) => Number(x.replace(",", ".").replace("−", "-"))),
     ok = v.every((x, i) => x.trim() && Number.isFinite(n[i])) && (t != "enl" || n[0] > 0);
   return (
-    <form className="howfar" onSubmit={(e) => (e.preventDefault(), ok && go(n[0], n[1] ?? 0))}>
+    <form
+      className="howfar"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!ok) return;
+        go(n[0], n[1] ?? 0);
+        // the keyboard goes back to the figure: Ctrl + Z then takes this back, and not what was typed
+        (document.activeElement as HTMLElement | null)?.blur();
+      }}
+    >
       {fields.map(([unit, label], i) => (
         <label className="field" key={label}>
           <input value={v[i]} aria-label={label} title={label} onChange={(e) => setV(v.with(i, e.target.value))} />

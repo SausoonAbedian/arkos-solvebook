@@ -43,6 +43,7 @@ import {
   border,
   drag as dragTo,
   drop,
+  fit,
   framed,
   get,
   inRoom,
@@ -240,7 +241,7 @@ export function GeoEditor({
     if (tool == "m:ruler") return setValue(line ? { p: [mid(...line)[0], mid(...line)[1] + 0.55 / u], t: `${show(dist(...line))} cm` } : null);
     if (tool == "t:refl") {
       // beside every line the tool stays, for another try
-      if (line && sel.length) (edit((g) => place(g, sel, (q) => reflected(q, line), line)), setTool("sel"));
+      if (line && sel.length) (edit((g) => (place(g, sel, (q) => reflected(q, line), line), fit(g))), setTool("sel"));
       return;
     }
     // of a shape it is the side below the pointer, and of a line with points on it the section
