@@ -29,7 +29,8 @@ jobs:
       - name: The last release, so that an update only holds what changed
         run: dotnet tool exec $env:VPK --yes -- download github --outputDir releases --repoUrl "https://github.com/$env:GITHUB_REPOSITORY"
       - run: ./pack.ps1
-      - run: npm --prefix ui test
+      # this PC is slower than one's own: a test with thousands of changes takes longer than the usual 5 seconds
+      - run: npm --prefix ui test -- --testTimeout=60000
       - run: dotnet test --project tests/Solvebook.Tests
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.ref_type == 'tag'
