@@ -17,6 +17,8 @@ import {
   type Fig,
   type Item,
   type P,
+  buttonsAt,
+  reach,
 } from "./geo";
 import {
   NONE,
@@ -839,4 +841,14 @@ test("a finished figure is as large as what is drawn on it, and nothing of it is
     i: Fig = { ...f, inst: [{ id: 50, k: "ruler", x: 1, y: 1, r: 0 }] };
   expect(cropped(o)).toBe(o);
   expect(cropped(i)).toBe(i);
+});
+test("the buttons of an instrument never lie on it, however it is turned", () => {
+  for (const k of ["prot", "prot360", "sq45", "sq30", "comp", "div", "curve", "ruler", "trace"])
+    for (const r of [0, 45, 90, 180, 270])
+      for (const y of [12, 22]) {
+        const i = { id: 1, k, x: 24, y, r, ...(k == "comp" || k == "div" ? { open: 3 } : {}) },
+          l = reach(i).map((p) => p[1]),
+          [, at] = buttonsAt(i, 36, 2.4);
+        expect([k, r, y, at >= Math.max(...l) - 1e-9 || at + 2.4 <= Math.min(...l) + 1e-9, at >= 0 && at + 2.4 <= 36]).toEqual([k, r, y, true, true]);
+      }
 });

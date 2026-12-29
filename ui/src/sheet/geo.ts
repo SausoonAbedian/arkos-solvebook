@@ -254,6 +254,13 @@ export function reach(i: Inst): P[] {
     more = i.open == null ? 0 : i.open - 2.6;
   return ([[x, y], [x + w + more, y], [x + w + more, y + h], [x, y + h]] as P[]).map((p) => turn(plus(p, [i.x, i.y]), [i.x, i.y], -i.r)); // prettier-ignore
 }
+/** Where the buttons of an instrument stand, in squares: below it, or above it where the figure ends. h: how high the figure is, room: what the buttons need. */
+export function buttonsAt(i: Inst, h: number, room: number): P {
+  // of a compass and of dividers the handle that turns them stands below the needle
+  const l = [...reach(i), ...(i.open == null ? [] : [turn([i.x, i.y + 1.2], [i.x, i.y], -i.r)])],
+    [x, top, low] = [Math.min(...l.map((p) => p[0])), Math.min(...l.map((p) => p[1])), Math.max(...l.map((p) => p[1]))];
+  return [x, low + room <= h ? low : top >= room ? top - room : h - room];
+}
 /** The end of an arc lies on its circle, wherever its handle is. */
 export const arcEnd = (s: Item): P => {
   const r = dist(s.p[0], s.p[1]),

@@ -8,6 +8,7 @@ import {
   arcOf,
   away,
   bent,
+  buttonsAt,
   crossing,
   depth,
   dist,
@@ -694,7 +695,7 @@ export function GeoEditor({
           </span>
         )}
         {value && (
-          <div className="meas" style={{ left: n3(value.p[0] * u * K), top: n3((value.p[1] * u - 0.3) * K) }}>
+          <div className="meas" style={{ left: n3(value.p[0] * u * K), top: n3((value.p[1] * u - 0.05) * K) }}>
             {value.t}
             <button
               title="Keep it on the sheet"
@@ -709,8 +710,8 @@ export function GeoEditor({
           <div
             className="bubble"
             style={{
-              left: n3(Math.min(page.w - (inst.open == null ? 5 : 8), Math.max(0.2, inst.x * u)) * K),
-              top: n3(Math.min(page.h - 1, Math.max(0.2, inst.y * u + (inst.k == "ruler" ? 1.5 * u : 0.5))) * K),
+              left: n3(Math.min(page.w - (inst.open == null ? 5 : 8), Math.max(0.2, buttonsAt(inst, fig.h, 1.2 / u)[0] * u)) * K),
+              top: n3((buttonsAt(inst, fig.h, 1.2 / u)[1] * u + 0.12) * K),
             }}
           >
             {inst.open != null && (
