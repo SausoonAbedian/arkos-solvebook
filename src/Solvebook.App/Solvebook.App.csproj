@@ -6,6 +6,11 @@
     <AssemblyName>Arkos Solvebook</AssemblyName>
     <RootNamespace>Solvebook.App</RootNamespace>
     <Version>0.1.0</Version>
+    <Company>Arkos</Company>
+    <Product>Arkos Solvebook</Product>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <StartupObject>Solvebook.App.App</StartupObject>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Solvebook.Core\Solvebook.Core.csproj" />
@@ -13,6 +18,12 @@
     <Content Include="..\..\ui\dist\**" LinkBase="screens" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
+    <!-- App.xaml.cs has its own Main, so that the installer is answered before a window opens -->
+    <ApplicationDefinition Remove="App.xaml" />
+    <Page Include="App.xaml" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Velopack" Version="1.2.161" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4443.33" />
   </ItemGroup>
 </Project>

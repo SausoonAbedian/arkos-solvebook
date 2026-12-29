@@ -4,7 +4,15 @@ A notebook for learning and doing math on a Windows PC. Everything is made with 
 
 **The AI needs your own key,** which you put in under Settings. Without one, everything but the AI works. It is made for keys from Anthropic, OpenAI and Google, and for any AI that speaks like OpenAI's. Each check or hint is paid from your own account.
 
-This is an early version. There is no installer yet. What comes next is in the [roadmap](ROADMAP.md).
+This is an early version. What comes next is in the [roadmap](ROADMAP.md).
+
+## Install it
+
+The installer will be under [Releases](https://github.com/SausoonAbedian/arkos-solvebook/releases) with the first release; there is none yet. It is one file for Windows 10 and 11 (64-bit), asks nothing and needs no administrator. Windows will warn that it doesn't know the publisher, because the app is not signed: More info, then Run anyway.
+
+When there is a newer version, a line on Home says so, and nothing changes until you click it. To find out, the app asks GitHub when it starts, and later at most every six hours; GitHub then sees your internet address, as every website does, and nothing of your work. Removing the app in Windows' settings keeps your work.
+
+## The folders
 
 | Folder | What's in it |
 | --- | --- |
@@ -32,6 +40,16 @@ npm --prefix ui run sample
 ```
 
 The sample has a folder of its own, `%LOCALAPPDATA%\Arkos Solvebook sample`, and never touches your work. Delete that folder to begin anew.
+
+## Build the installer
+
+```
+powershell -ExecutionPolicy Bypass -File pack.ps1
+```
+
+It comes into `releases`. For a release, change the version in `src/Solvebook.App/Solvebook.App.csproj` and push a tag such as `v0.1.0`: GitHub builds it and makes a draft release, which is published by hand.
+
+To try an update, start the installed app with `SOLVEBOOK_FOLDER` set to an empty folder, so that your work is left alone, and `SOLVEBOOK_UPDATES` set to a folder with a newer version.
 
 ## Test it
 

@@ -2,12 +2,23 @@ using System.IO;
 using System.Windows;
 using Microsoft.Data.Sqlite;
 using Solvebook.Core;
+using Velopack;
 
 namespace Solvebook.App;
 
 public partial class App : Application
 {
     private Mutex? _only;
+
+    [STAThread]
+    private static void Main()
+    {
+        // Installing, updating and removing start the app with words of their own; it answers them here and ends, before it touches any work.
+        VelopackApp.Build().SetAutoApplyOnStartup(false).Run();
+        var app = new App();
+        app.InitializeComponent();
+        app.Run();
+    }
 
     protected override void OnStartup(StartupEventArgs e)
     {

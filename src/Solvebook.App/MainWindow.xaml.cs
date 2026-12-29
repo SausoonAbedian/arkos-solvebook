@@ -7,6 +7,8 @@ using System.Windows;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Win32;
 using Solvebook.Core;
+using Velopack;
+using Velopack.Sources;
 
 namespace Solvebook.App;
 
@@ -25,6 +27,13 @@ public partial class MainWindow : Window
     private string? _file;
     private bool _saved;
     private bool _closing;
+    // For tests: a folder with a newer version, instead of the releases on GitHub.
+    private readonly UpdateManager _updates = new(Environment.GetEnvironmentVariable("SOLVEBOOK_UPDATES") is { Length: > 0 } folder
+        ? new SimpleFileSource(new DirectoryInfo(folder))
+        : new GithubSource("https://github.com/SausoonAbedian/arkos-solvebook", null, false));
+    private UpdateInfo? _newer;
+    private UpdateInfo? _fetched;
+    private bool _update;
 
     public MainWindow(string folder, string? file)
     {
@@ -144,7 +153,21 @@ public partial class MainWindow : Window
                 var opened = _file;
                 _file = null;
                 return opened is null ? null : await File.ReadAllTextAsync(opened);
+            case "newVersion":
+                _newer = _updates.IsInstalled ? await _updates.CheckForUpdatesAsync() : null;
+                return _newer?.TargetFullRelease.Version.ToString();
+            case "update":
+                var newer = _newer ?? throw new AiException("There is no newer version.");
+                await _updates.DownloadUpdatesAsync(newer);
+                _fetched = newer;
+                return null;
+            case "restart":
+                _update = _fetched is not null;
+                _ = Dispatcher.BeginInvoke(Close);
+                return null;
             case "closed":
+                // A save that was stuck got through after the person chose to stay.
+                if (!_closing) return null;
                 _saved = true;
                 _ = Dispatcher.BeginInvoke(Close);
                 return null;
@@ -176,6 +199,23 @@ public partial class MainWindow : Window
             Close();
         }
         _closing = false;
+        if (!_saved) _update = false;
+    }
+
+    /// <summary>The new version is put in only now, when everything is saved: Velopack ends an app that is still open after a minute.</summary>
+    protected override void OnClosed(EventArgs e)
+    {
+        base.OnClosed(e);
+        if (!_update) return;
+        try
+        {
+            // Not silent: it shows that something is going on, so that nobody opens the app in between.
+            _updates.WaitExitThenApplyUpdates(_fetched!, silent: false, restart: true);
+        }
+        catch (Exception x)
+        {
+            MessageBox.Show($"The new version could not be put in. Your work is saved. Open the app again.\n\n{x.Message}", "Arkos Solvebook");
+        }
     }
 
     private sealed record Message(int Id, string Name, JsonElement Args);

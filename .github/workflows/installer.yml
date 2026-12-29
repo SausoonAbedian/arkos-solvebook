@@ -1,0 +1,58 @@
+# A tag such as v0.1.0 builds the installer and puts it into a draft release: nobody sees it before it is published by hand.
+# A pull request that changes how it is built only tries it.
+name: Installer
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths: [".github/workflows/installer.yml", "pack.ps1", "global.json", "src/Solvebook.App/Solvebook.App.csproj", "ui/package-lock.json"]
+permissions:
+  contents: read
+env:
+  VPK: vpk@1.2.161
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: The tag is the version of the app
+        if: github.ref_type == 'tag'
+        run: if ("v$(([xml](Get-Content src/Solvebook.App/Solvebook.App.csproj)).Project.PropertyGroup.Version)" -ne $env:GITHUB_REF_NAME) { throw "Change the version in Solvebook.App.csproj to $env:GITHUB_REF_NAME first" }
+      - name: The last release, so that an update only holds what changed
+        run: dotnet tool exec $env:VPK --yes -- download github --outputDir releases --repoUrl "https://github.com/$env:GITHUB_REPOSITORY"
+      - run: ./pack.ps1
+      # this PC is slower than one's own: a test with thousands of changes takes longer than the usual 5 seconds
+      - run: npm --prefix ui test -- --testTimeout=60000
+      - run: dotnet test --project tests/Solvebook.Tests
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.ref_type == 'tag'
+        with:
+          name: releases
+          path: releases
+          retention-days: 1
+  # Only this one may write, and it runs nothing of the project.
+  draft:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: releases
+          path: releases
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - env:
+          VPK_TOKEN: ${{ github.token }}
+        run: dotnet tool exec $env:VPK --yes -- upload github --outputDir releases --repoUrl "https://github.com/$env:GITHUB_REPOSITORY" --releaseName "Arkos Solvebook $env:GITHUB_REF_NAME" --tag $env:GITHUB_REF_NAME

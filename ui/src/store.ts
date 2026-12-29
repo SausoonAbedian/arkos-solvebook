@@ -90,10 +90,13 @@ export function flush(): Promise<void> {
   }));
 }
 /** The last save before the window closes: it fails loudly, so that the window can ask before work is lost. */
-export const saveToClose = () =>
-  flush().then(() => {
-    if (trouble.save) throw new Error(trouble.save);
-  });
+export async function saveToClose() {
+  let last = flush();
+  await last;
+  // again for what was changed while it was being saved
+  while (loaded && !trouble.save && (since || writing != last)) await (last = since ? flush() : writing);
+  if (trouble.save) throw new Error(trouble.save);
+}
 beforeClosing(saveToClose);
 
 const group = (n: string, kids: Group[] = []): Group => ({ k: newId(), n, l: [], kids });

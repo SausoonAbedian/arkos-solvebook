@@ -17,7 +17,7 @@ What each part should do, and which of it is tested, is in [BEHAVIOUR.md](BEHAVI
 ## Next
 
 - Going through the pages one by one until each is right
-- An installer for Windows, and updates
+- The first release on GitHub. The installer and its updates are built and tried; no release is out yet
 - Opening a sheet file with a double click
 
 ## After that

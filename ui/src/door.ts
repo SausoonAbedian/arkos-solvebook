@@ -19,6 +19,12 @@ export type Door = {
   wordText(args: { data: string }): Promise<string>;
   /** The sheet file that was opened with a double click, once. */
   opened(): Promise<string | null>;
+  /** The number of a newer version, if there is one. */
+  newVersion(): Promise<string | null>;
+  /** Fetches that version; nothing else happens yet. */
+  update(): Promise<void>;
+  /** Saves, closes the app and opens the version that was fetched. */
+  restart(): Promise<void>;
 };
 
 let hearing: ((p: Piece) => void) | null = null;
@@ -155,6 +161,9 @@ function browser(): Door {
     savePdf: async () => (window.print(), true),
     wordText: async () => "",
     opened: async () => null,
+    newVersion: async () => null,
+    update: async () => {},
+    restart: async () => {},
   };
 }
 export const door: Door = host ? windows(host) : browser();

@@ -1,10 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { door } from "../door";
 import { waySign } from "../look/drawings.js";
 import { Sketch } from "../look/sketch.js";
 import { calmly } from "../look/art.js";
 import { Btn, Entry, H1, Head, Icon, Menu, Pie, Search, useGo } from "../look/ui";
 import { when, type Sheet } from "../model";
 import { byDate, change, db as data, done, newId, newSheet, undoable, useDb } from "../store";
+import { getUpdate } from "../update";
 
 let played = false;
 /** The A of the crest, sketched with a pencil. When the app opens it draws itself, and then the rest of the page comes. */
@@ -91,8 +93,43 @@ function Way({
   );
 }
 
+let looked = 0,
+  newer: Promise<string | null> = Promise.resolve(null);
+/** Looks for a newer version, at most every six hours: the app can stay open for days. Without the internet nothing is said. */
+function useNewer() {
+  const [v, setV] = useState<string | null>(null);
+  useEffect(() => {
+    if (Date.now() - looked > 6 * 36e5) {
+      looked = Date.now();
+      newer = door.newVersion().catch(() => ((looked = 0), null));
+    }
+    void newer.then(setV);
+  }, []);
+  return v;
+}
+/** Nothing is fetched or changed before one says so. */
+function NewVersion({ v }: { v: string }) {
+  const [say, setSay] = useState(`Version ${v} is ready. Your work stays.`),
+    [busy, setBusy] = useState(false),
+    line = useRef<HTMLDivElement>(null);
+  const get = async () => {
+    setBusy(true);
+    await getUpdate(() => !!line.current).catch(() => setSay(`Version ${v} could not be fetched. Is the internet there?`));
+    setBusy(false);
+  };
+  return (
+    <div className="newver" role="status" ref={line}>
+      {say}
+      <button className="toall" disabled={busy} onClick={get}>
+        {busy ? "Getting it…" : "Update and restart"}
+      </button>
+    </div>
+  );
+}
+
 export function Home() {
   const db = useDb(),
+    newest = useNewer(),
     go = useGo(),
     list = useRef<HTMLElement>(null),
     days = week(db.sheets),
@@ -128,6 +165,7 @@ export function Home() {
                 act={() => go({ p: "progress" })}
               />
             </div>
+            {newest && <NewVersion v={newest} />}
             <section className="recent rows" aria-label="Recent sheets" ref={list}>
               {last.length ? (
                 <>

@@ -10,3 +10,5 @@ dist/
 /.claude/
 # Sheets and backups are personal work
 *.arkos
+# The installer, built by pack.ps1
+/releases/

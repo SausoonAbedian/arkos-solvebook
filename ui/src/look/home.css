@@ -404,16 +404,16 @@
 .opening.p-start #hero {
   transition: translate 0.45s 0.1s cubic-bezier(0.65, 0, 0.2, 1);
 }
-:is(.opening, .opened) :is(.head, #scr, .bt, .recent) {
+:is(.opening, .opened) :is(.head, #scr, .bt, .newver, .recent) {
   will-change: opacity, translate;
 }
-.opening :is(.head, #scr, .bt, .recent) {
+.opening :is(.head, #scr, .bt, .newver, .recent) {
   opacity: 0.004;
   pointer-events: none;
   interactivity: inert;
   transition: opacity 0.4s;
 }
-.opening.fresh :is(.head, #scr, .bt, .recent) {
+.opening.fresh :is(.head, #scr, .bt, .newver, .recent) {
   transition: none;
 }
 /* the formulas on the desk wait as well, and come with the bar */
@@ -437,7 +437,7 @@
 .opened :is(.head, #scr) {
   animation: dawn 0.35s ease-out backwards;
 }
-.opened :is(.bt, .recent) {
+.opened :is(.bt, .newver, .recent) {
   animation: come 0.35s ease-out var(--in, 0.18s) backwards;
 }
 .opened .bt:nth-child(1) {
