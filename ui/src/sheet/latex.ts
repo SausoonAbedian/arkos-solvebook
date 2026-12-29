@@ -3,7 +3,24 @@ import { textToTex, toTex } from "../math/tex";
 import type { Sheet, Step } from "../model";
 import { versionOf } from "../words";
 import { printed } from "./check";
-import { bowed, dist, lettersOf, lines, markLines, marksOn, middle, nameAt, said, seen, sweep, written, type Fig, type Item, type P } from "./geo";
+import {
+  bowed,
+  dist,
+  dotted,
+  lettersOf,
+  lines,
+  markLines,
+  marksOn,
+  middle,
+  nameAt,
+  onPaper,
+  seen,
+  sweep,
+  written,
+  type Fig,
+  type Item,
+  type P,
+} from "./geo";
 
 const n = (v: number) => String(Math.round(v * 1000) / 1000),
   at = (p: P) => `(${n(p[0])},${n(p[1])})`,
@@ -17,7 +34,7 @@ function item(s: Item, _: number, all: Item[]): string[] {
     node = (p: P, t: string) => `\\node at ${at(p)} {${plain(t)}};`,
     name = !s.n
       ? []
-      : s.t != "pt" && lettersOf(s).length
+      : lettersOf(s).length
         ? written(s, all).flatMap((l) => [...(s.t == "seg" ? [`\\fill ${at(l.p)} circle (0.06);`] : []), node(l.at, l.n)])
         : s.t == "ang"
           ? [node([nameAt(s)[0], nameAt(s)[1] - 0.18], s.n)]
@@ -27,7 +44,7 @@ function item(s: Item, _: number, all: Item[]): string[] {
   // the drawing hangs upside down, so an angle against the clock is counted backwards
   const from = () => (Math.atan2(a[1] - o[1], a[0] - o[0]) * 180) / Math.PI;
   const line: Record<Item["t"], () => string> = {
-    pt: () => `\\fill ${at(o)} circle (0.06);`,
+    pt: () => (dotted(s, all) ? `\\fill ${at(o)} circle (0.06);` : ""),
     lab: () => `\\node at ${at(o)} {${plain(s.n ?? "")}};`,
     seg: () => `${draw} ${at(o)} -- ${at(a)};`,
     vec: () => `${draw} ${at(o)} -- ${at(a)};`,
@@ -55,8 +72,10 @@ function item(s: Item, _: number, all: Item[]): string[] {
 const figure = (f: Fig) =>
   [
     "\\begin{tikzpicture}[yscale=-1]",
-    ...seen(said(f))
+    // in centimeters, however large its squares are
+    ...seen(onPaper(f))
       .flatMap(item)
+      .filter(Boolean)
       .map((l) => "  " + l),
     "\\end{tikzpicture}",
   ].join("\n");

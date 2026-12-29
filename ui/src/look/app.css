@@ -1556,3 +1556,50 @@ div:has(> .marks2) .end .ok {
 .play .pbar + .btn {
   margin-top: 12px;
 }
+/* while a person marks the steps, each says which one it is */
+.light div:has(> .marks2) .step .idx {
+  visibility: visible;
+}
+/* the drawing has room around it for letters, which must not pull it out of its frame */
+.ppw .geo {
+  display: flow-root;
+}
+/* these pages have the red margin line too, like every paper; what stands on them begins right of it */
+.light .onep .sheetw {
+  position: relative;
+}
+.light .onep .sheetw::before {
+  content: "";
+  position: absolute;
+  left: 56px;
+  top: 0;
+  bottom: 0;
+  width: 10px;
+  background: var(--pz-margin) 0 0/10px 240px repeat-y;
+}
+.light .onep .work .ph {
+  padding-left: 72px;
+}
+.light .onep .paper {
+  padding-left: 52px;
+}
+/* the name of a problem that was found stands over it, where it begins */
+.foundt {
+  margin: 0 0 4px;
+  padding: 0 4px 6px;
+  font: 600 16px var(--body);
+  border-bottom: 1px solid var(--line);
+}
+.found .step {
+  margin-left: -56px;
+}
+/* a page of a PDF is white, as the paper is: it needs an edge */
+.pg img {
+  border-radius: 3px;
+  box-shadow:
+    0 0 0 1px #1c3a2a33,
+    0 2px 6px #1c3a2a1f;
+}
+.onep .pages .pgs {
+  max-height: 58vh;
+}

@@ -157,6 +157,8 @@ export function useAi({ e, set, next, similar }: { e: Entry; set: (f: (e: Entry)
       <Words row={textFromTex(t)} />
     </p>
   );
+  /** The first step that is marked as wrong. */
+  const bad = e.steps.findIndex((s) => s.mark == "bad") + 1;
   let h: ReactNode;
   if (over && e.state < 2)
     h = (
@@ -310,7 +312,7 @@ export function useAi({ e, set, next, similar }: { e: Entry; set: (f: (e: Entry)
       </>
     );
   else if (mode.m == "where") {
-    const n = e.steps.findIndex((s) => s.mark == "bad") + 1;
+    const n = bad;
     h = (
       <>
         <Stat c="no" t={n ? `It is in step ${n}` : "Try it again"}>
@@ -387,7 +389,7 @@ export function useAi({ e, set, next, similar }: { e: Entry; set: (f: (e: Entry)
   else if (mode.m == "meno")
     h = (
       <>
-        <Stat c="no" t="Not right yet">
+        <Stat c="no" t={bad ? `It is in step ${bad}` : "Not right yet"}>
           A person checked it.
         </Stat>
         <Btn i="a-me" onClick={() => setMode({ m: "me" })}>

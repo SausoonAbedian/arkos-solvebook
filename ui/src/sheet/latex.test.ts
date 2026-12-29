@@ -5,6 +5,7 @@ import { newChart } from "./chart";
 import { printed } from "./check";
 import { newFig, type Fig } from "./geo";
 import { latex } from "./latex";
+import { add, work } from "./parts";
 
 test("the LaTeX of a figure keeps its letters, marks and angles", () => {
   const fig = newFig();
@@ -66,4 +67,28 @@ test("the shade of an area with a round side is filled without lines, along its 
   const fig: Fig = { ...newFig(), items: [{ id: 1, t: "poly", bare: true, shade: true, p: [[4, 7], [12, 7]], arc: [0, 9], rim: [[4, 7], [12, 7], [8, 5]] }] }; // prettier-ignore
   const t = latex({ id: 1, n: "s", at: "", open: 0, entries: [{ id: 1, no: null, v: 0, steps: [{ id: 1, k: "geo", fig }], state: 4, hints: [], past: [], next: [] }] }); // prettier-ignore
   expect(t).toContain("\\path[fill=black!10] (4,7) -- (12,7) -- (8,5) -- cycle;");
+});
+test("a figure is as large in LaTeX as on the sheet, and its letters stand outside of it", () => {
+  const fig: Fig = { ...newFig(), w: 48, h: 36, u: 0.5 };
+  work(fig, (g) => add(g, "rect", [8, 6], [24, 16]));
+  const t = latex({ id: 1, n: "s", at: "", open: 0, entries: [{ id: 1, no: null, v: 0, steps: [{ id: 1, k: "geo", fig }], state: 4, hints: [], past: [], next: [] }] }); // prettier-ignore
+  // 16 squares of half a centimeter
+  expect(t).toContain("\\draw (4,3) -- (12,3) -- (12,8) -- (4,8) -- cycle;");
+  const at = (c: string) =>
+    t
+      .match(new RegExp(`node at \\(([-\\d.]+),([-\\d.]+)\\) \\{${c}\\}`))!
+      .slice(1)
+      .map(Number);
+  expect([at("A")[1] < 3, at("B")[1] < 3, at("C")[1] > 8, at("D")[1] > 8, at("A")[0] < 4, at("C")[0] > 12]).toEqual([
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+  ]);
+  // the corners of a shape have no dots, a point of its own has one
+  expect(t).not.toContain("\\fill");
+  work(fig, (g) => add(g, "pt", [30, 20], [30, 20]));
+  expect(latex({ id: 1, n: "s", at: "", open: 0, entries: [{ id: 1, no: null, v: 0, steps: [{ id: 1, k: "geo", fig }], state: 4, hints: [], past: [], next: [] }] })).toContain("\\fill (15,10) circle (0.06);"); // prettier-ignore
 });

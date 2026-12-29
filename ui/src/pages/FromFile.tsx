@@ -63,7 +63,7 @@ function Cards({ first, src, back }: { first: Card[]; src: string; back: () => v
           <div className="end2">
             {n < l.length ? (
               <Btn c="pri" i="check" onClick={() => accept(l.filter((c) => !c.no))}>
-                {n ? "Accept the others" : l.length == 1 ? "Accept it" : `Accept all ${l.length}`}
+                {n ? (l.length - n > 1 ? "Accept the others" : "Accept the other one") : l.length == 1 ? "Accept it" : `Accept all ${l.length}`}
               </Btn>
             ) : (
               <Btn c="pri" i="layers" onClick={() => go({ p: "bank" })}>
@@ -82,9 +82,7 @@ function Cards({ first, src, back }: { first: Card[]; src: string; back: () => v
       {l.map((c, i) => (
         <article key={i} className={`found one ${c.no ? "yes" : ""}`} style={{ display: "block" }}>
           <div className="res">
-            <div className="fact">
-              <b>{c.t}</b>
-            </div>
+            <h3 className="foundt">{c.t}</h3>
             {c.steps.map((s, j) => (
               <StepBox key={s.id} n={j + 1} s={s} fixed />
             ))}
@@ -227,7 +225,7 @@ export function FromFile() {
       top={
         <>
           {pdf ? (
-            <Btn c="quiet bk" i="chevron-left" onClick={() => ((now.current = null), setPdf(null), setLeaves([]), setBad(""))}>
+            <Btn c="quiet bk" i="chevron-left" onClick={() => ((now.current = null), setPdf(null), setLeaves([]), setName(""), setBad(""))}>
               From a file
             </Btn>
           ) : (

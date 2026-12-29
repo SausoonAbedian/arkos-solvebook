@@ -104,6 +104,7 @@ async function alone(svg: SVGSVGElement, on: SVGSVGElement[]): Promise<string> {
   c.setAttribute("xmlns", "http://www.w3.org/2000/svg");
   return new XMLSerializer().serializeToString(c);
 }
+/** w and h: how large the drawing itself is. On the page it has more room around it, and would come out stretched. */
 async function png(svg: string, w: number, h: number): Promise<string> {
   const img = new Image();
   img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
@@ -185,7 +186,7 @@ export function SaveAs({ s, close }: { s: Sheet; close: () => void }) {
         t = await alone(svg, [...shown.current!.querySelectorAll<SVGSVGElement>("svg.inst")]);
       return fmt == "svg"
         ? door.saveFile({ name: s.n + ".svg", data: t, text: true })
-        : door.saveFile({ name: s.n + ".png", data: await png(t, svg.clientWidth, svg.clientHeight) });
+        : door.saveFile({ name: s.n + ".png", data: await png(t, svg.width.baseVal.value, svg.height.baseVal.value) });
     });
   };
   const press = (on: boolean, c: string, act: () => void, h: ReactNode, key?: string | number) => (
@@ -338,7 +339,15 @@ export function SaveAs({ s, close }: { s: Sheet; close: () => void }) {
             </div>
             <div className="pvw">
               <div className="pv" ref={view}>
+                {kind == "pdf" && !all.length && (
+                  <p className="dim">
+                    {what == "only" && s.entries.some((e) => e.steps.some(printed))
+                      ? "There is no problem from the bank on this sheet, only steps of your own."
+                      : "There is nothing to print yet."}
+                  </p>
+                )}
                 {kind == "pdf" &&
+                  all.length > 0 &&
                   pages.map((l, i) => (
                     <div className="ppw" key={i} style={{ width: w * fit, height: h * fit }}>
                       <Leaf {...{ l, w, h, m }} zoom={fit} />
@@ -360,7 +369,7 @@ export function SaveAs({ s, close }: { s: Sheet; close: () => void }) {
                   </div>
                 )}
               </div>
-              <div className="pvn">{kind == "pdf" && `${many(pages.length, "page")}, ${SIZES[size][0]}`}</div>
+              <div className="pvn">{kind == "pdf" && all.length > 0 && `${many(pages.length, "page")}, ${SIZES[size][0]}`}</div>
               {kind == "pdf" && (
                 <div
                   className="pp"
