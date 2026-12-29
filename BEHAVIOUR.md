@@ -71,6 +71,9 @@ Read each line. If it is not what you want, say so: your correction decides what
 | Written arithmetic gives the full solution and finds a wrong digit | Tested |
 | Right work is never called wrong while you are still writing it, also with several digits or decimals | Tested |
 | A row the app doesn't know is not called right: it says that it can't check it | Tested |
+| Fractions and mixed numbers can be added, subtracted, multiplied and divided, part by part, and every part is checked exactly | Tested, and checked in the running app |
+| A right result that can be written in a simpler way counts as right, and the app says so | Tested |
+| The full solution of a calculation with fractions is right after every part | Tested |
 | You can go back to a step, go on from there or add one in between | Checked in the running app |
 | 0.5 is accepted where the answer is 1/2 | **I found no test for this** |
 

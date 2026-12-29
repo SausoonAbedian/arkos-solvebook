@@ -1,8 +1,19 @@
+import { canStart, checkFractions, halfWritten, solveFractions, type Part } from "./fractions";
+
 /** Written arithmetic. A calculation is a grid of single digits, as children write it. */
 export type Op = "+" | "−" | "×" | "÷";
 /** d: digits, s: the small places above, l: a drawn line. A cell holds a digit, a sign, "" or "5/4": the 5 is crossed out and a 4 is written above it. */
 export type Line = { t: "d" | "s" | "l"; c: string[] };
-export type Ari = { op: Op | null; nums: string[]; rows: Line[]; q: string[]; help?: string; unit?: string; asked?: boolean };
+export type Ari = {
+  op: Op | null;
+  nums: string[];
+  rows: Line[];
+  q: string[];
+  /** With fractions there is no grid: the line of parts that are worth the same. The first one holds the numbers. */ fr?: Part[];
+  help?: string;
+  unit?: string;
+  asked?: boolean;
+};
 export type Spot = { r: number; c: number };
 /** The row of the quotient. */
 export const Q = -1;
@@ -58,6 +69,14 @@ const tidy = (s: string) => {
 };
 
 export type Verdict = { state: "right" | "sofar" } | { state: "wrong"; at: Spot | null };
+/** The full solution of any calculation, if the app knows it. */
+export function solution(a: Ari): { ari: Ari; moves: Move[] } | null {
+  if (!a.op) return null;
+  if (!a.fr) return solve(a.op, a.nums);
+  if (!canStart(a.fr[0], a.op)) return null;
+  const { l, says } = solveFractions(a.fr[0]);
+  return { ari: { ...a, fr: l }, moves: says.map((say) => ({ put: [], say })) };
+}
 /** What is written in a row, without the empty boxes. A plus in front only says that the row is added. */
 const text = (c: string[]) =>
   c
@@ -72,6 +91,7 @@ const worked = (a: Ari) => a.rows.slice(a.op == "÷" ? 1 : linesOf(a)[0] + 1).fi
 /** The app checks written arithmetic itself, without an AI. */
 export function check(a: Ari): Verdict {
   if (!a.op) return { state: "sofar" };
+  if (a.fr) return checkFractions(a.fr);
   if (a.op == "÷") return checkDivision(a);
   const all = worked(a),
     row = all.at(-1);
@@ -104,6 +124,7 @@ export function check(a: Ari): Verdict {
 }
 /** Does the app know every row between the numbers and the result? There are more ways than one, so a row it doesn't know is not wrong, but it can't be called right either. */
 export function sure(a: Ari): boolean {
+  if (a.fr) return !halfWritten(a.fr);
   const rows = worked(a);
   if (!a.op || !rows.length) return true;
   if (a.op == "÷") return known(a.nums).some((l) => rows.every((x, i) => (i < rows.length - 1 ? l[i] == rest(x.c) : l[i]?.startsWith(rest(x.c)))));
@@ -313,6 +334,7 @@ export const write = (a: Ari, s: Spot, v: string) => {
 /** The grid after the first few moves. */
 export function played(s: { ari: Ari; moves: Move[] }, n: number): Ari {
   const a = structuredClone(s.ari);
+  if (a.fr) a.fr = a.fr.slice(0, n + 1);
   for (const m of s.moves.slice(0, n)) for (const [at, v] of m.put) write(a, at, v);
   return a;
 }

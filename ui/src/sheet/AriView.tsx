@@ -1,4 +1,5 @@
 import { Q, width, type Ari, type Spot } from "./ari";
+import { FractionBars, FractionLine } from "./FractionView";
 
 const Bar = () => (
   <svg viewBox="0 0 100 4" preserveAspectRatio="none">
@@ -22,6 +23,7 @@ export function AriView({
   click?: (s: Spot) => void;
 }) {
   if (!a.op) return <p className="dim">A calculation without numbers yet</p>;
+  if (a.fr) return <FractionLine l={a.fr} />;
   const is = (s: Spot | null | undefined, r: number, c: number) => s?.r == r && s.c == c;
   const cell = (v: string, r: number, c: number, editable: boolean) => {
     const cls = [
@@ -88,6 +90,7 @@ export function AriView({
 export const dotted = (a: Ari) => a.nums.slice(0, 2).every((s) => Number.isInteger(+s) && +s > 0 && +s < 13);
 /** Pictures that help to think. They show the numbers, never the result. */
 export function Help({ k, a }: { k: string; a: Ari }) {
+  if (a.fr) return <FractionBars l={a.fr} />;
   const [x, y] = a.nums.map(Number);
   if (k == "place") {
     const names = ["ones", "tens", "hundreds", "thousands", "ten thousands", "hundred thousands", "millions"];
@@ -97,7 +100,7 @@ export function Help({ k, a }: { k: string; a: Ari }) {
     if (Math.max(x, y) > 999 || !Number.isInteger(x) || !Number.isInteger(y)) return <p>Blocks show whole numbers up to 999.</p>;
     const tens = (v: number) => (v > 99 ? 148 + Math.floor(v / 100) * 9 : 48),
       // the ones of both numbers stand below each other, behind the longest row of tens
-      ones = Math.max(292, ...[x, y].map((v) => tens(v) + Math.floor((v % 100) / 10) * 13 + 10)),
+      ones = Math.max(...[x, y].map((v) => tens(v) + Math.floor((v % 100) / 10) * 13 + 10)),
       wide = ones + 44;
     return (
       <svg viewBox={`0 0 ${wide} 226`} width={wide} height="226" fontSize="13">

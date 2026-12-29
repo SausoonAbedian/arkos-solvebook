@@ -5,8 +5,10 @@ import { ahead, back, end, held, inFormula, insert, left, lineEnd, right, type C
 import type { Chart, Step, StepKind } from "../model";
 import { newId, tell } from "../store";
 import { AriView, Help, dotted } from "./AriView";
-import { Q, borrowed, columnFor, isNumber, newAri, played, solve, start, typed, width, type Ari, type Op, type Spot } from "./ari";
+import { Q, borrowed, columnFor, isNumber, newAri, played, solution, start, typed, width, type Ari, type Op, type Spot } from "./ari";
 import { ChartView } from "./ChartView";
+import { FractionBoxes } from "./FractionView";
+import { frAt, isFraction, nextBox, valueOf, type Fr } from "./fractions";
 import { letters, turned } from "./chart";
 import { Dock, type Bench } from "./Dock";
 import { GeoEditor, type GeoMenu } from "./GeoEditor";
@@ -218,6 +220,18 @@ export function useWork({
   };
   const digit = (v: string) => {
     if (s?.k != "ari") return;
+    if (s.ari.fr) {
+      // once the calculation has begun, its numbers stay
+      if (!spot || (!spot.r && s.ari.op)) return;
+      const p = s.ari.fr[spot.r];
+      if (!p) return;
+      const [k, b] = [Math.floor(spot.c / 3), spot.c % 3];
+      // only between new fractions a division can become a multiplication
+      if (v == "×" || v == "÷") return void (spot.r && p.op && ari((a) => (a.fr![spot.r].op = v)));
+      if (v == "−") return void ari((a) => (a.fr![spot.r].t[k][0] = p.t[k][0].startsWith("−") ? p.t[k][0].slice(1) : "−" + p.t[k][0]));
+      if (/^\d$/.test(v) && p.t[k][b].length < 6) ari((a) => (a.fr![spot.r].t[k][b] += v), `box${spot.r},${spot.c}`);
+      return;
+    }
     if (!s.ari.op) {
       const i = numberAt(s.ari);
       return void ari((a) => (a.nums[i] = typed(a.nums[i], v)), "number" + i);
@@ -250,6 +264,8 @@ export function useWork({
     off: all && locked,
     asks: s?.k == "ari" && !s.ari.op,
     divides: s?.k == "ari" && s.ari.op == "÷",
+    fractions: s?.k == "ari" && !!s.ari.fr,
+    signs: s?.k == "ari" && s.ari.fr ? (s.ari.op == "÷" ? ["×", "÷"] : s.ari.op == "−" ? ["−"] : undefined) : undefined,
     add,
     tool,
     on(group, id) {
@@ -274,6 +290,24 @@ export function useWork({
     digit,
     move: (d) => row && place((d < 0 ? left : right)(row, cursor)),
     back() {
+      if (s?.k == "ari" && s.ari.fr) {
+        // once the calculation has begun, its numbers stay
+        if (!spot || (!spot.r && s.ari.op)) return;
+        const p = s.ari.fr[spot.r];
+        if (!p) return;
+        const [k, b] = [Math.floor(spot.c / 3), spot.c % 3];
+        if (p.t[k][b]) return void ari((a) => (a.fr![spot.r].t[k][b] = p.t[k][b].slice(0, -1)));
+        // what is empty goes: a part one has begun, or a number too many
+        if (spot.r && !p.t.flat().some(Boolean)) {
+          ari((a) => a.fr!.splice(spot.r, 1));
+          return setSpot(null);
+        }
+        if (!spot.r && p.t.length > 2 && !p.t[k].some(Boolean)) {
+          ari((a) => a.fr![0].t.splice(k, 1));
+          return setSpot({ r: 0, c: frAt(Math.max(0, k - 1), 2) });
+        }
+        return setSpot(nextBox(s.ari.fr, spot, -1, !spot.r));
+      }
       if (s?.k == "ari") {
         if (!s.ari.op) {
           const i = numberAt(s.ari);
@@ -301,6 +335,15 @@ export function useWork({
     },
     ari(what, v) {
       if (what == "help") return void using("ari", (x) => x.k == "ari" && (x.ari.help = x.ari.help == v ? undefined : v));
+      if (s?.k == "ari" && s.ari.fr) {
+        const l = s.ari.fr;
+        if (what == "next") return spot ? setSpot(nextBox(l, spot, 1, !s.ari.op)) : undefined;
+        if (!s.ari.op) return;
+        if (what == "whole") return spot ? setSpot({ r: spot.r, c: frAt(Math.floor(spot.c / 3), 0) }) : undefined;
+        const t = (what == "parts" ? l[0].t : [0]).map((): Fr => ["", "", ""]);
+        ari((a) => a.fr!.push({ op: what == "parts" ? s.ari.op : null, t }));
+        return setSpot({ r: l.length, c: 1 });
+      }
       if (s?.k != "ari" || !s.ari.op) return;
       const n = width(s.ari),
         empty = Array.from({ length: n }, () => "");
@@ -392,6 +435,8 @@ export function useWork({
     if (!s || ctrl) return;
     const done = () => e.preventDefault();
     if (s.k == "geo" && (e.key == "Delete" || e.key == "Backspace") && sel.length) return (done(), bench.mark("delete"));
+    if (s.k == "ari" && s.ari.fr && spot && e.key.startsWith("Arrow"))
+      return (done(), setSpot(nextBox(s.ari.fr, spot, e.key == "ArrowLeft" || e.key == "ArrowUp" ? -1 : 1, !s.ari.op)));
     if (s.k == "ari" && spot && e.key.startsWith("Arrow")) {
       const d = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[e.key]!;
       return (done(), setSpot({ r: Math.max(Q, Math.min(s.ari.rows.length - 1, spot.r + d[0])), c: Math.max(0, spot.c + d[1]) }));
@@ -662,6 +707,7 @@ export function useWork({
 }
 
 const firstSpot = (a: Ari): Spot | null => {
+  if (a.fr) return a.op && a.fr.length < 2 ? null : { r: a.fr.length - 1, c: 1 };
   if (!a.op) return null;
   if (a.op == "÷") return { r: Q, c: a.q.length };
   const r = a.rows.findLastIndex((x) => x.t == "d");
@@ -687,8 +733,11 @@ function AriEditor({
   const [play, setPlay] = useState<number | null>(null),
     [run, setRun] = useState(false),
     nums = a.nums,
-    ready = nums.every(isNumber) && nums.length > 1,
-    s = play == null || !a.op ? null : solve(a.op, nums);
+    given = a.fr?.[0].t,
+    ready = given ? given.every(isFraction) : nums.every(isNumber) && nums.length > 1,
+    many = (given ?? nums).length,
+    nothing = given ? !valueOf(given[1])?.[0] : !Number(nums[1]),
+    s = play == null || !a.op ? null : solution(a);
   useEffect(() => {
     if (!run || !s) return;
     if (play! >= s.moves.length) return setRun(false);
@@ -701,8 +750,9 @@ function AriEditor({
         <p className="dim" style={{ marginBottom: 14 }}>
           Which numbers, and what do you want to do with them?
         </p>
+        {a.fr && <FractionBoxes l={a.fr} on={spot} click={setSpot} choosing />}
         <div className="sizebar">
-          {nums.map((n, i) => (
+          {(a.fr ? [] : nums).map((n, i) => (
             <label key={i} className={`field ${n && !isNumber(n) ? "bad" : ""}`} style={{ height: 48, fontSize: 20 }}>
               <input
                 style={{ width: 130 }}
@@ -715,7 +765,30 @@ function AriEditor({
               />
             </label>
           ))}
-          {nums.length < 6 && <Sq c="quiet" i="plus" t="One more number to add" onClick={() => edit((x) => x.nums.push(""))} />}
+          {many < 6 && (
+            <Sq
+              c="quiet"
+              i="plus"
+              t="One more number to add"
+              onClick={() => {
+                edit((x) => (x.fr ? x.fr[0].t.push(["", "", ""]) : x.nums.push("")));
+                if (a.fr) setSpot({ r: 0, c: frAt(many, 1) });
+              }}
+            />
+          )}
+          <Btn
+            c="quiet kindb"
+            onClick={() => {
+              edit((x) => {
+                // a whole number stays, whichever way one goes
+                if (x.fr) ((x.nums = x.fr[0].t.map(([w, n]) => (n ? "" : w))), delete x.fr);
+                else x.fr = [{ op: null, t: x.nums.map((n): Fr => [/^\d+$/.test(n) ? n : "", "", ""]) }];
+              });
+              setSpot(a.fr ? null : { r: 0, c: 1 });
+            }}
+          >
+            {a.fr ? "Without fractions" : "With fractions"}
+          </Btn>
         </div>
         <div className="signs">
           {OPS.map((op) => (
@@ -723,11 +796,13 @@ function AriEditor({
               key={op}
               className="key"
               aria-label={{ "+": "Add", "−": "Subtract", "×": "Multiply", "÷": "Divide" }[op]}
-              disabled={!ready || (op != "+" && nums.length > 2) || (op == "÷" && !Number(nums[1]))}
+              disabled={!ready || (op != "+" && many > 2) || (op == "÷" && nothing)}
               onClick={() => {
-                const n = start(op, nums);
+                const n = a.fr
+                  ? { op, nums: given!.map((f) => `${f[0]} ${f[1] && `${f[1]}/${f[2]}`}`.trim()), fr: [{ op, t: given! }] }
+                  : start(op, nums);
                 edit((x) => Object.assign(x, n));
-                setSpot(op == "÷" ? { r: Q, c: 0 } : null);
+                setSpot(op == "÷" && !a.fr ? { r: Q, c: 0 } : null);
               }}
             >
               <span className="m">{op}</span>
@@ -736,72 +811,96 @@ function AriEditor({
         </div>
       </div>
     );
-  const can = solve(a.op, nums);
+  const can = solution(a);
   return (
-    <div className="arx">
-      {s ? (
-        <>
-          <AriView a={played(s, play!)} fresh={play ? s.moves[play - 1].put.map((x) => x[0]) : []} hot={play ? s.moves[play - 1].look : []} />
-          <div className="play">
-            {play ? s.moves[play - 1].say : "Watch it, move by move."}
-            <div className="player">
-              <Sq i="skip-back" t="Back" disabled={!play} onClick={() => (setRun(false), setPlay(play! - 1))} />
-              <Sq c="go" i={run ? "pause" : "play"} t={run ? "Pause" : "Play"} onClick={() => (play == s.moves.length && setPlay(0), setRun(!run))} />
-              <Sq i="skip-forward" t="Next" disabled={play == s.moves.length} onClick={() => (setRun(false), setPlay(play! + 1))} />
-              <span>
-                {play} of {s.moves.length}
-              </span>
-            </div>
-            <div className="pbar">
-              <i style={{ width: `${(play! / s.moves.length) * 100}%` }} />
-            </div>
-            <Btn onClick={() => setPlay(null)}>Back to my own</Btn>
-          </div>
-        </>
-      ) : (
-        <>
-          <div>
-            <AriView a={a} on={spot} click={setSpot} />
-            {cross && <p className="dim sml">Click a digit, then the button of the new one.</p>}
-            <div className="sizebar">
-              {!a.rows.some((r, i) => r.t == "d" && i >= nums.length) && a.op != "÷" && <span className="dim">“Add a row” begins the result.</span>}
-              <label className="field">
-                <span className="dim">Unit</span>
-                <input
-                  aria-label="Unit of the result, if there is one"
-                  value={a.unit ?? ""}
-                  onChange={(e) => edit((x) => (x.unit = e.target.value || undefined), "unit")}
+    <>
+      <div className="arx">
+        {s ? (
+          <>
+            <AriView a={played(s, play!)} fresh={play ? s.moves[play - 1].put.map((x) => x[0]) : []} hot={play ? s.moves[play - 1].look : []} />
+            <div className="play">
+              {play ? s.moves[play - 1].say : "Watch it, move by move."}
+              <div className="player">
+                <Sq i="skip-back" t="Back" disabled={!play} onClick={() => (setRun(false), setPlay(play! - 1))} />
+                <Sq
+                  c="go"
+                  i={run ? "pause" : "play"}
+                  t={run ? "Pause" : "Play"}
+                  onClick={() => (play == s.moves.length && setPlay(0), setRun(!run))}
                 />
-              </label>
-              <Btn c="quiet" i="undo-2" onClick={() => edit((x) => Object.assign(x, newAri(), { nums, rows: [], q: [], op: null }))}>
-                Other numbers
-              </Btn>
-              {can && a.asked && (
-                <Btn c="quiet" i="play" onClick={() => (setPlay(0), setRun(true))}>
-                  Watch the solution
-                </Btn>
-              )}
+                <Sq i="skip-forward" t="Next" disabled={play == s.moves.length} onClick={() => (setRun(false), setPlay(play! + 1))} />
+                <span>
+                  {play} of {s.moves.length}
+                </span>
+              </div>
+              <div className="pbar">
+                <i style={{ width: `${(play! / s.moves.length) * 100}%` }} />
+              </div>
+              <Btn onClick={() => setPlay(null)}>Back to my own</Btn>
             </div>
-          </div>
-          {a.help && (
-            <div className="help">
-              <h5>
-                <Icon k={a.help} />
-                {
-                  { blocks: "Blocks", jumps: "Number line", dots: dotted(a) ? `${nums[0]} rows of ${nums[1]}` : "Dots", place: "Place values" }[
-                    a.help
-                  ]
-                }
-                <button aria-label="Hide" title="Hide" onClick={() => edit((x) => (x.help = undefined))}>
-                  <Icon k="x" />
-                </button>
-              </h5>
-              <Help k={a.help} a={a} />
+          </>
+        ) : (
+          <>
+            <div>
+              {a.fr ? <FractionBoxes l={a.fr} on={spot} click={setSpot} /> : <AriView a={a} on={spot} click={setSpot} />}
+              {cross && <p className="dim sml">Click a digit, then the button of the new one.</p>}
             </div>
+            {a.help && (
+              <div className="help">
+                <h5>
+                  <Icon k={a.help == "bars" ? "fbar" : a.help} />
+                  {
+                    {
+                      bars: "Fraction bars",
+                      blocks: "Blocks",
+                      jumps: "Number line",
+                      dots: dotted(a) ? `${nums[0]} rows of ${nums[1]}` : "Dots",
+                      place: "Place values",
+                    }[a.help]
+                  }
+                  <button aria-label="Hide" title="Hide" onClick={() => edit((x) => (x.help = undefined))}>
+                    <Icon k="x" />
+                  </button>
+                </h5>
+                <Help k={a.help} a={a} />
+              </div>
+            )}
+          </>
+        )}
+      </div>
+      {!s && (
+        <div className="ariend">
+          <span className="dim">
+            {a.fr
+              ? a.fr.length < 2 && "“New fractions” or “Result” goes on."
+              : a.op != "÷" && !a.rows.some((r, i) => r.t == "d" && i >= nums.length) && "“Add a row” begins the result."}
+          </span>
+          <label className="field">
+            <span className="dim">Unit</span>
+            <input
+              aria-label="Unit of the result, if there is one"
+              value={a.unit ?? ""}
+              onChange={(e) => edit((x) => (x.unit = e.target.value || undefined), "unit")}
+            />
+          </label>
+          <Btn
+            c="quiet"
+            i="undo-2"
+            onClick={() => (
+              edit((x) => Object.assign(x, newAri(), a.fr ? { fr: [{ op: null, t: given! }] } : { nums })),
+              setSpot(a.fr ? { r: 0, c: 1 } : null)
+            )}
+          >
+            Other numbers
+          </Btn>
+          {can && a.asked && (
+            <Btn c="quiet" i="play" onClick={() => (setPlay(0), setRun(true))}>
+              Watch the solution
+            </Btn>
           )}
-        </>
+        </div>
       )}
-    </div>
+    </>
   );
 }
 

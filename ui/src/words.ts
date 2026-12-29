@@ -2,6 +2,7 @@ import type { Row } from "./math/row";
 import { fromTex, textFromTex, textToTex, toTex } from "./math/tex";
 import type { Problem, Step } from "./model";
 import type { Ari } from "./sheet/ari";
+import { lineOf } from "./sheet/fractions";
 import { arcEnd, dist, marksOn, middle, newFig, seen, show, slope, steep, sweep, type Fig, type Inst, type Item, type P } from "./sheet/geo";
 import { allLines, ends, get, kindOf, nameOf } from "./sheet/parts";
 import { db, newId } from "./store";
@@ -90,7 +91,7 @@ function marked(f: Fig): string[] {
   }
   return out;
 }
-const written = (a: Ari) => (a.op ? `written calculation ${a.nums.join(` ${a.op} `)}\n${a.rows.map((r) => (r.t == "l" ? "-----" : r.c.map((c) => c || " ").join(""))).join("\n")}${a.op == "÷" ? `\nresult: ${a.q.join("")}` : ""}${a.unit ? `\nunit: ${a.unit}` : ""}` : "an empty calculation"); // prettier-ignore
+const written = (a: Ari) => (a.op && a.fr ? `written calculation with fractions, part by part: ${toTex(lineOf(a.fr))}${a.unit ? `\nunit: ${a.unit}` : ""}` : a.op ? `written calculation ${a.nums.join(` ${a.op} `)}\n${a.rows.map((r) => (r.t == "l" ? "-----" : r.c.map((c) => c || " ").join(""))).join("\n")}${a.op == "÷" ? `\nresult: ${a.q.join("")}` : ""}${a.unit ? `\nunit: ${a.unit}` : ""}` : "an empty calculation"); // prettier-ignore
 /** A step in words that an AI can read. */
 export function describe(s: Step): string {
   if (s.k == "text") return `text: ${textToTex(s.row, true)}`;

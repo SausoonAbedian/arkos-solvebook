@@ -19,6 +19,10 @@ export type Bench = {
   asks?: boolean;
   /** Only a division has brackets, for digits that repeat: 3.(3). */
   divides?: boolean;
+  /** The calculation is one with fractions. */
+  fractions?: boolean;
+  /** Other signs than the usual ones. */
+  signs?: string[];
   add: (k: StepKind) => void;
   tool: string;
   setTool: (t: string) => void;
@@ -32,7 +36,7 @@ export type Bench = {
   digit: (v: string) => void;
   back: () => void;
   move: (d: -1 | 1) => void;
-  ari: (what: "row" | "small" | "line" | "cross" | "help" | "unit", v?: string) => void;
+  ari: (what: "row" | "small" | "line" | "cross" | "help" | "unit" | "next" | "parts" | "result" | "whole", v?: string) => void;
   mark: (what: string, v?: number) => void;
   place: (inst: string) => void;
   chart: (what: string) => void;
@@ -76,10 +80,10 @@ const TOOLS: Record<string, Tool[]> = {
   construct: T("c:mid,mid,Midpoint|c:perp,perp,Perpen­dicular|c:parl,parl,Parallel|c:bis,bis,Bisector|c:tang,tang,Tangent"),
   graphs: T("fx,fx,From an equation|line,tab,From a value table|pts,pts,Points by hand|roots,roots,Roots|cross,cross,Crossings|shade,under,Shaded area|nline,nline,Number line"),
   stats: T("bars,bars,Bar chart|hist,hist,Histogram|pie,pie,Pie chart|box,box,Box plot|scat,scat,Scatter plot"),
-  helps: T("blocks,blocks,Blocks|jumps,jumps,Number line|dots,dots,Groups and rows of dots|place,place,Place value names"),
+  helps: T("bars,fbar,Fraction bars|blocks,blocks,Blocks|jumps,jumps,Number line|dots,dots,Groups and rows of dots|place,place,Place value names"),
   aids: T("calc,calculator,Calculator|times,mul,Multiplica­tion table|add,addh,Addition table|frac,fbar,Fraction bars|dice,dices,Dice"),
 }; // prettier-ignore
-TOOLS.helps[0] = ["blocks", "blocks", "Blocks of 1, 10 and 100"];
+TOOLS.helps[1] = ["blocks", "blocks", "Blocks of 1, 10 and 100"];
 export const INSTRUMENTS: [string, string, string, () => string][] = [
   ["prot", "Protractor, 180°", "1/1/2/9", () => ART.prot()],
   ["prot360", "Protractor, 360°", "1/9/2/15", () => ART.prot(1)],
@@ -228,9 +232,11 @@ function Panel({ k, b, close }: { k: string; b: Bench; close: () => void }) {
         </p>
       )}
       <Grid n={b.all ? 3 : 2}>
-        {TOOLS[k].map(([id, i, n]) => (
-          <FTool key={id} i={i} n={n} on={b.on(k, id)} act={() => act(id)} />
-        ))}
+        {TOOLS[k]
+          .filter(([id]) => k != "helps" || (id == "bars") == !!b.fractions)
+          .map(([id, i, n]) => (
+            <FTool key={id} i={i} n={n} on={b.on(k, id)} act={() => act(id)} />
+          ))}
       </Grid>
     </>
   );
@@ -402,31 +408,52 @@ export function Dock({
               {group(
                 "Digits",
                 <div className="g3">
-                  {[..."123456789.0"].map(key)}
+                  {[..."123456789"].map(key)}
+                  {b.fractions ? (
+                    <button className="key" title="To the next box" aria-label="To the next box" onClick={() => b.ari("next")}>
+                      <Icon k="arrow-right" />
+                    </button>
+                  ) : (
+                    key(".")
+                  )}
+                  {key("0")}
                   <button className="key" title="Take out the last digit" aria-label="Take out the last digit" onClick={b.back}>
                     <Icon k="delete" />
                   </button>
                 </div>,
               )}
             </div>
-            {!b.asks && group("Signs", <div className="g3">{(b.divides ? ["−", "(", ")"] : ["+", "−"]).map(key)}</div>)}
+            {!b.asks &&
+              (!b.fractions || b.signs) &&
+              group("Signs", <div className="g3">{(b.signs ?? (b.divides ? ["−", "(", ")"] : ["+", "−"])).map(key)}</div>)}
             {!b.asks &&
               group(
                 "Write",
                 <>
-                  {(
-                    [
-                      ["row", <Icon k="plus" />, "Add a row"],
-                      ["line", <Icon k="minus" />, "Draw a line"],
-                      [
-                        "small",
-                        <span className="m" style={{ fontSize: 11 }}>
-                          1
-                        </span>,
-                        "Small digit",
-                      ],
-                      ["cross", <span className="m crossd">5</span>, "Cross out"],
-                    ] as const
+                  {(b.fractions
+                    ? ([
+                        ["parts", <Icon k="plus" />, "New fractions"],
+                        ["result", <span className="m">=</span>, "Result"],
+                        [
+                          "whole",
+                          <span className="m" style={{ fontSize: 13 }}>
+                            1½
+                          </span>,
+                          "Whole number",
+                        ],
+                      ] as const)
+                    : ([
+                        ["row", <Icon k="plus" />, "Add a row"],
+                        ["line", <Icon k="minus" />, "Draw a line"],
+                        [
+                          "small",
+                          <span className="m" style={{ fontSize: 11 }}>
+                            1
+                          </span>,
+                          "Small digit",
+                        ],
+                        ["cross", <span className="m crossd">5</span>, "Cross out"],
+                      ] as const)
                   ).map(([k, i, n]) =>
                     // prettier-ignore
                     <button key={k} className="grow" onClick={() => b.ari(k)}>

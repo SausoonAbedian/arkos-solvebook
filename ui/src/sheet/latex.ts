@@ -1,3 +1,4 @@
+import { lineOf } from "./fractions";
 import { textToTex, toTex } from "../math/tex";
 import type { Sheet, Step } from "../model";
 import { versionOf } from "../words";
@@ -65,6 +66,7 @@ function step(s: Step): string {
   if (s.k == "geo") return figure(s.fig);
   if (s.k == "ari") {
     if (!s.ari.op) return "";
+    if (s.ari.fr) return `\\[ ${toTex(lineOf(s.ari.fr))} \\]${s.ari.unit ? ` ${plain(s.ari.unit)}` : ""}`;
     const rows = s.ari.rows.map((r) => (r.t == "l" ? "\\hline" : r.c.map((c) => ({ "−": "$-$", "×": "$\\times$", "÷": "$\\div$", "+": "$+$" })[c] ?? c.split("/").at(-1)).join(" & ") + " \\\\")); // prettier-ignore
     return `\\begin{tabular}{${"c".repeat(s.ari.rows[0].c.length)}}\n${rows.join("\n")}\n\\end{tabular}${s.ari.op == "÷" ? `\\quad $\\div\\ ${s.ari.nums[1]} = ${s.ari.q.join("")}$` : ""}${s.ari.unit ? ` ${plain(s.ari.unit)}` : ""}`;
   }

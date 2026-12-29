@@ -1466,3 +1466,93 @@ div:has(> .marks2) .end .ok {
 .newver .toall {
   margin: 0;
 }
+/* below a calculation: what to do next, and small at the edge what one rarely needs */
+.ariend {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 34px;
+  padding: 0 10px 8px 6px;
+  font-size: 14px;
+}
+.ariend > .dim {
+  margin-right: auto;
+}
+.ariend .field {
+  height: 28px;
+  width: auto;
+  padding: 0 8px;
+  font-size: 13px;
+}
+.ariend .field input {
+  width: 46px;
+  flex: none;
+}
+.ariend .btn,
+.sizebar .kindb {
+  height: 28px;
+  font-size: 13px;
+  color: var(--dim);
+}
+/* fractions: every number has a box, as wide as it needs */
+.fre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 13px;
+  padding: 4px 0;
+  font: 34px/1.15 var(--math);
+}
+.fre .s {
+  color: var(--ink2, inherit);
+}
+.fre .fr1 {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.fre .f {
+  display: inline-grid;
+  justify-items: center;
+  gap: 5px;
+}
+.fre .fr1 .bar {
+  width: 100%;
+  min-width: 46px;
+  height: 4px;
+}
+.fb1 {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 42px;
+  height: 44px;
+  padding: 0 7px;
+  font: inherit;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px #c9d9ec;
+  background: #fff;
+}
+.fb1.w {
+  height: 56px;
+}
+.fb1.on {
+  background-color: var(--mark);
+  box-shadow: 0 0 0 2px var(--sun);
+}
+.light .fre .math,
+.light .frline {
+  padding: 0;
+  font-size: 34px;
+}
+/* a line of fractions stays whole: a picture then goes below it */
+.arx:has(.fre, .frline) {
+  flex-wrap: wrap;
+}
+.light .fre .frac {
+  font-size: 32px;
+}
+.play .pbar + .btn {
+  margin-top: 12px;
+}

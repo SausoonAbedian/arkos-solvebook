@@ -354,7 +354,7 @@
 .arx {
   display: flex;
   align-items: flex-start;
-  gap: 56px;
+  gap: 34px;
   padding: 12px 0 14px 6px;
 }
 .small .arx {

@@ -691,7 +691,7 @@
   padding: 0 1px;
   border-image: var(--pz-mark) 20 fill/7px/3px 2px stretch;
 }
-.light.handmade :is(.slot.on, .ar .on, .ar .hot, .pickop .big.on, .snapw, .meas:not(.kept), .kline u) {
+.light.handmade :is(.slot.on, .ar .on, .fb1.on, .ar .hot, .pickop .big.on, .snapw, .meas:not(.kept), .kline u) {
   background: #fffdf3;
   box-shadow: none !important;
   border: 0 solid transparent;

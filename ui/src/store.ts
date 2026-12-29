@@ -1,3 +1,4 @@
+import { soundFractions } from "./sheet/fractions";
 import { useSyncExternalStore } from "react";
 import armenia from "./data/armenia.json";
 import { beforeClosing, door, type Ai } from "./door";
@@ -125,7 +126,7 @@ const list = Array.isArray,
         : s?.k == "geo"
           ? list(s.fig?.items) && list(s.fig.inst)
           : s?.k == "ari"
-            ? list(s.ari?.rows) && list(s.ari.nums)
+            ? list(s.ari?.rows) && list(s.ari.nums) && (s.ari.fr == null || soundFractions(s.ari.fr, s.ari.op))
             : s?.k == "chart" && list(s.chart?.fs) && list(s.chart.cells),
     ),
   isGroup = (g: Group): boolean => typeof g?.k == "number" && list(g.l) && list(g.kids) && g.kids.every(isGroup);
