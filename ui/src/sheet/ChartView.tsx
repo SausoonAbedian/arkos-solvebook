@@ -1,5 +1,5 @@
 import type { Chart } from "../model";
-import { classes, five, named, numbers, pairs, ticks, value, zeros } from "./chart";
+import { classes, five, named, numbers, pairs, spread, ticks, value, zeros } from "./chart";
 
 const INK = "#c4f6d8",
   AXIS = "#2fae69",
@@ -44,6 +44,7 @@ export function Plane({ c, on, children }: { c: Chart; on?: (x: number, y: numbe
     for (let i = 0; i < fs.length; i++)
       for (let j = 0; j < i; j++)
         for (const x of zeros((x) => { const [a, b] = [at(fs[i])(x), at(fs[j])(x)]; return a == null || b == null ? null : a - b; }, x0, x1).slice(0, 12)) marks.push([x, at(fs[i])(x) ?? 0, `${say(x)}, ${say(at(fs[i])(x) ?? 0)}`]); // prettier-ignore
+  const places = spread(marks.map(([x, y, t]) => ({ x: X(x), y: Y(y), half: t.length * 4 + 6 })), W, H); // prettier-ignore
   const steps = (a: number, b: number) => Array.from({ length: Math.floor(b) - Math.ceil(a) + 1 }, (_, i) => Math.ceil(a) + i);
   let under = "";
   if (c.shade && fs[0]) {
@@ -113,14 +114,12 @@ export function Plane({ c, on, children }: { c: Chart; on?: (x: number, y: numbe
       </svg>
       {marks.map(([x, y, t], i) => {
         const half = t.length * 4 + 6,
-          // at the edges the label moves in, so that all of it can be read
-          dx = Math.min(W - half, Math.max(half, X(x))) - X(x),
-          dy = Y(y) < 32 ? 44 : 0;
+          [dx, dy] = places[i];
         return (
           <g key={i} transform={`translate(${X(x)} ${Y(y)})`}>
             <circle r="4.400" style={{ fill: "#fff" }} stroke="#23262b" strokeWidth="2" />
-            <rect x={dx - half} y={dy - 31} width={2 * half} height="20" rx="5" style={{ fill: "#fff" }} stroke="#23262b" />
-            <text x={dx} y={dy - 16.5} textAnchor="middle" fontSize="13" fontWeight="600" fill="#23262b">
+            <rect x={dx - half} y={dy} width={2 * half} height="20" rx="5" style={{ fill: "#fff" }} stroke="#23262b" />
+            <text x={dx} y={dy + 14.5} textAnchor="middle" fontSize="13" fontWeight="600" fill="#23262b">
               {t}
             </text>
           </g>
@@ -228,8 +227,9 @@ export function ChartView({ c, on }: { c: Chart; on?: (x: number, y: number) => 
   if (c.t == "line" || c.t == "scat") {
     const p = pairs(c);
     if (!p.length) return none;
-    const xs = ticks(Math.min(...p.map((q) => q[0])), Math.max(...p.map((q) => q[0]))),
-      ys = ticks(Math.min(0, ...p.map((q) => q[1])), Math.max(...p.map((q) => q[1]))),
+    const whole = (k: 0 | 1) => p.every((q) => Number.isInteger(q[k])),
+      xs = ticks(Math.min(...p.map((q) => q[0])), Math.max(...p.map((q) => q[0])), 6, whole(0)),
+      ys = ticks(Math.min(0, ...p.map((q) => q[1])), Math.max(...p.map((q) => q[1])), 6, whole(1)),
       X = (v: number) => 58 + ((v - xs[0]) / (xs.at(-1)! - xs[0])) * (W - 90),
       Y = (v: number) => H - 40 - ((v - ys[0]) / (ys.at(-1)! - ys[0])) * (H - 66);
     return wrap(
@@ -305,9 +305,17 @@ export function ChartView({ c, on }: { c: Chart; on?: (x: number, y: number) => 
     );
   }
   // bars and histogram
-  const l: [string, number][] = c.t == "hist" ? classes(c).map(([a, n]) => [say(a), n]) : named(c);
+  const k = c.t == "hist" ? classes(c) : [],
+    // the last class is as wide as the one before it
+    end = k.length > 1 ? 2 * k.at(-1)![0] - k.at(-2)![0] : null,
+    l: [string, number][] = c.t == "hist" ? k.map(([a, n]) => [say(a), n]) : named(c);
   if (!l.length) return none;
-  const ys = ticks(Math.min(0, ...l.map((x) => x[1])), Math.max(...l.map((x) => x[1]))),
+  const ys = ticks(
+      Math.min(0, ...l.map((x) => x[1])),
+      Math.max(...l.map((x) => x[1])),
+      6,
+      l.every((x) => Number.isInteger(x[1])),
+    ),
     Y = (v: number) => H - 40 - ((v - ys[0]) / (ys.at(-1)! - ys[0])) * (H - 66),
     room = (W - 70) / l.length,
     cut = (n: string) => (n.length > 14 ? n.slice(0, 13) + "…" : n),
@@ -337,6 +345,11 @@ export function ChartView({ c, on }: { c: Chart; on?: (x: number, y: number) => 
           </g>
         );
       })}
+      {end != null && !lean && (
+        <text x={54 + l.length * room} y={H - 22} textAnchor="middle" fill={INK}>
+          {say(end)}
+        </text>
+      )}
     </>,
     W,
     high,

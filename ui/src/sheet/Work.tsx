@@ -1027,7 +1027,8 @@ function ChartEditor({
             ))}
           </div>
           <p className="dim sml">
-            Letters other than x get a slider. A click on the {c.t == "fx" ? "squares" : "line"} sets a point, another one takes it off.
+            {c.t == "fx" && "Letters other than x get a slider. "}A click on the {c.t == "fx" ? "squares" : "line"} sets a point, another one takes it
+            off.
           </p>
           <div style={{ display: "flex", gap: 2, marginTop: 8 }}>
             <Sq c="quiet" i="minus" t="Show more" onClick={() => view(1.5)} />

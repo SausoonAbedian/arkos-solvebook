@@ -32,7 +32,8 @@ export const letters = (fs: Row[]): string[] => {
 export function zeros(f: (x: number) => number | null, x0: number, x1: number): number[] {
   const out: number[] = [],
     n = 600;
-  let was = f(x0);
+  let was = f(x0),
+    before: number | null = null;
   if (was == 0) out.push(x0);
   for (let i = 1; i <= n; i++) {
     let a = x0 + ((x1 - x0) * (i - 1)) / n,
@@ -50,7 +51,18 @@ export function zeros(f: (x: number) => number | null, x0: number, x1: number): 
       // a jump, as of tan x, is no root
       if (Math.abs(f(b) ?? 1) < 1e-3 * Math.max(1, Math.abs(v), Math.abs(was))) out.push((a + b) / 2);
     }
-    was = v;
+    // where it comes near zero and turns back, it may touch it without a change of sign
+    else if (v && was && before && Math.abs(was) <= Math.abs(before) && Math.abs(was) <= Math.abs(v) && v * before > 0) {
+      let l = x0 + ((x1 - x0) * (i - 2)) / n,
+        r = b;
+      for (let k = 0; k < 80; k++) {
+        const [p, q] = [l + (r - l) / 3, r - (r - l) / 3];
+        if (Math.abs(f(p) ?? Infinity) < Math.abs(f(q) ?? Infinity)) r = q;
+        else l = p;
+      }
+      if (Math.abs(f((l + r) / 2) ?? 1) < 1e-9 * Math.max(1, Math.abs(before), Math.abs(v))) out.push((l + r) / 2);
+    }
+    [before, was] = [was, v];
   }
   return out.map((x) => Math.round(x * 1e6) / 1e6 || 0).filter((x, i, l) => !i || x - l[i - 1] > 1e-6);
 }
@@ -93,11 +105,35 @@ export function five(l: number[]): number[] | null {
   return h ? [s[0], m(s.slice(0, h)), m(s), m(s.slice(-h)), s.at(-1)!] : [s[0], s[0], s[0], s[0], s[0]];
 }
 /** Round steps for an axis, about n of them. */
-export function ticks(lo: number, hi: number, n = 6): number[] {
+/** whole: no marks between whole numbers. */
+export function ticks(lo: number, hi: number, n = 6, whole = false): number[] {
   if (!(hi > lo)) hi = lo + 1;
   const raw = (hi - lo) / n,
     p = 10 ** Math.floor(Math.log10(raw)),
-    step = [1, 2, 5, 10].find((k) => k * p >= raw)! * p,
+    step = Math.max([1, 2, 5, 10].find((k) => k * p >= raw)! * p, whole ? 1 : 0),
     from = Math.floor(lo / step + 1e-9);
   return Array.from({ length: Math.ceil(hi / step - 1e-9) - from + 1 }, (_, i) => +((from + i) * step).toPrecision(12));
+}
+/** Where the labels of points stand, so that all can be read: how far to the side of the point, and how far down their upper edge is. They are 20 high. */
+export function spread(l: { x: number; y: number; half: number }[], W: number, H: number): [number, number][] {
+  const put: number[][] = [];
+  return l.map(({ x, y, half }) => {
+    // above it, below, at its sides, and then further away
+    const ways = [0, 1, 2, 3, 4].flatMap(
+      (k) =>
+      [[0, -31 - k * 22], [0, 11 + k * 22], [half + 10, -10 - k * 22], [-half - 10, -10 - k * 22], [half + 10, -10 + k * 22], [-half - 10, -10 + k * 22]], // prettier-ignore
+    );
+    let best: { by: [number, number]; b: number[]; bad: number } | undefined;
+    for (const [dx, dy] of ways) {
+      // at the edges it moves in
+      const mid = Math.min(W - half, Math.max(half, x + dx)),
+        b = [mid - half, y + dy, mid + half, y + dy + 20],
+        over = (o: number[]) => Math.max(0, Math.min(b[2], o[2]) - Math.max(b[0], o[0])) * Math.max(0, Math.min(b[3], o[3]) - Math.max(b[1], o[1])),
+        bad = put.reduce((n, o) => n + over(o), 0) + l.reduce((n, p) => n + over([p.x - 5, p.y - 5, p.x + 5, p.y + 5]), 0) + (b[1] < 0 || b[3] > H ? 1e6 : 0); // prettier-ignore
+      if (!best || bad < best.bad) best = { by: [mid - x, dy], b, bad };
+      if (!bad) break;
+    }
+    put.push(best!.b);
+    return best!.by;
+  });
 }
