@@ -5,7 +5,7 @@ import { ahead, back, end, held, inFormula, insert, left, lineEnd, right, type C
 import type { Chart, Step, StepKind } from "../model";
 import { newId, tell } from "../store";
 import { AriView, Help, dotted } from "./AriView";
-import { Q, borrowed, isNumber, newAri, played, solve, start, typed, width, type Ari, type Op, type Spot } from "./ari";
+import { Q, borrowed, columnFor, isNumber, newAri, played, solve, start, typed, width, type Ari, type Op, type Spot } from "./ari";
 import { ChartView } from "./ChartView";
 import { letters, turned } from "./chart";
 import { Dock, type Bench } from "./Dock";
@@ -229,14 +229,17 @@ export function useWork({
       return setSpot({ r: Q, c: spot.c + 1 });
     }
     if (v == "(" || v == ")") return;
-    const line = s.ari.rows[spot.r],
-      old = line.c[spot.c],
+    const at = columnFor(s.ari, spot.c, v),
+      line = s.ari.rows[spot.r],
+      old = line.c[at],
       // only in the numbers above the line one borrows
       ten = old.endsWith("/1") && spot.r < s.ari.rows.findIndex((x) => x.t == "l");
-    ari((a) => (a.rows[spot.r].c[spot.c] = /\d/.test(old) && /\d/.test(v) && (small || ten) ? borrowed(old, v) : v));
+    ari((a) => (a.rows[spot.r].c[at] = /\d/.test(old) && /\d/.test(v) && (small || ten) ? borrowed(old, v) : v));
     setSmall(false);
     // on paper one goes from right to left in columns, and in a division from left to right
-    const c = spot.c + (s.ari.op == "÷" ? 1 : -1);
+    // a minus in front of a row leaves the cursor where it was
+    if (s.ari.op == "÷" && v == "−") return;
+    const c = at + (s.ari.op == "÷" ? 1 : -1);
     if (!small && line.t == "d" && c >= 0 && c < width(s.ari)) setSpot({ r: spot.r, c });
   };
   const bench: Bench = {
@@ -246,6 +249,7 @@ export function useWork({
     alone: !!s,
     off: all && locked,
     asks: s?.k == "ari" && !s.ari.op,
+    divides: s?.k == "ari" && s.ari.op == "÷",
     add,
     tool,
     on(group, id) {
@@ -302,7 +306,7 @@ export function useWork({
         empty = Array.from({ length: n }, () => "");
       if (what == "row") {
         ari((a) => a.rows.push({ t: "d", c: empty }));
-        setSpot({ r: s.ari.rows.length, c: s.ari.op == "÷" ? 0 : n - 1 });
+        setSpot({ r: s.ari.rows.length, c: s.ari.op == "÷" ? 1 : n - 1 });
       } else if (what == "line") ari((a) => a.rows.push({ t: "l", c: empty }));
       else if (what == "small") {
         if (s.ari.rows[0].t != "s") ari((a) => a.rows.unshift({ t: "s", c: empty }));

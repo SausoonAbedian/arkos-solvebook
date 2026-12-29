@@ -154,6 +154,8 @@ function known(nums: string[]): string[][] {
   });
   return [all, short];
 }
+/** Where a digit or sign goes. In a division the first column is only for the minus, so that the digits stand under those of the number. */
+export const columnFor = (a: Ari, c: number, v: string) => (a.op != "÷" ? c : v == "−" ? 0 : Math.max(1, c));
 /** A number of a calculation, with one more sign behind it. */
 export const typed = (n: string, v: string) => (/^\d$/.test(v) ? n + v : v == "." && !n.includes(".") ? (n || "0") + v : n);
 /** What is written above a crossed out digit. A 1 there can become a ten, as when one borrows. */

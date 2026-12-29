@@ -1,7 +1,7 @@
 import src from "./AiPanel.tsx?raw";
 import { tools } from "../look/tools.js";
 import { expect, test } from "vitest";
-import { borrowed, check, played, read, result, solve, start, sure, typed, type Ari, type Op } from "./ari";
+import { borrowed, check, columnFor, played, read, result, solve, start, sure, typed, type Ari, type Op } from "./ari";
 import { angle, away, bent, bowed, dist, extent, isRect, loop, marked, marksOn, meet, middle, mirror, mirrored, nameAt, nearlyRect, nextLetter, newFig, reach, shape, sizes, snap, straighten, sweep, tangents, within, written, type Item, type Fig, type P } from "./geo"; // prettier-ignore
 import { add, makeShape, ready, work } from "./parts";
 
@@ -330,4 +330,16 @@ test("what a second reviewer found in the checking of calculations", () => {
   expect(sure(div("612", "6", "102", "6", "01", "0", "12", "12", "0"))).toBe(true);
   expect(sure(div("612", "6", "102", "6", "012", "12", "0"))).toBe(true);
   expect(sure(div("612", "6", "102", "6", "012", "13", "0"))).toBe(false);
+});
+test("in a division the first column is for the sign, and the digits stand under the number", () => {
+  const d = start("÷", ["156", "12"]);
+  // 156 itself begins in column 1
+  expect(d.rows[0].c.slice(0, 2)).toEqual(["", "1"]);
+  expect(columnFor(d, 0, "1")).toBe(1);
+  expect(columnFor(d, 2, "5")).toBe(2);
+  expect(columnFor(d, 2, "−")).toBe(0);
+  expect(columnFor(d, 3, ".")).toBe(3);
+  // everywhere else a sign or digit goes where the cursor is
+  const m = start("×", ["12", "34"]);
+  expect([columnFor(m, 0, "1"), columnFor(m, 3, "−")]).toEqual([0, 3]);
 });

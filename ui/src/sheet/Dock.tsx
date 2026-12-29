@@ -17,6 +17,8 @@ export type Bench = {
   off?: boolean;
   /** A calculation still needs its numbers: only the digits are of use. */
   asks?: boolean;
+  /** Only a division has brackets, for digits that repeat: 3.(3). */
+  divides?: boolean;
   add: (k: StepKind) => void;
   tool: string;
   setTool: (t: string) => void;
@@ -407,7 +409,7 @@ export function Dock({
                 </div>,
               )}
             </div>
-            {!b.asks && group("Signs", <div className="g3">{["+", "−", "(", ")"].map(key)}</div>)}
+            {!b.asks && group("Signs", <div className="g3">{(b.divides ? ["−", "(", ")"] : ["+", "−"]).map(key)}</div>)}
             {!b.asks &&
               group(
                 "Write",
